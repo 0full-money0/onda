@@ -357,8 +357,10 @@ const PLAYER_INIT: &str = r#"(function () {
   }
   var send = function (out) { location.hash = 'vesper=' + encodeURIComponent(JSON.stringify(out)); };
   // Testé : dans une fenêtre cachée, le lecteur du service démarre en muet. On rend le son, et on le surveille.
-  var unmute = function () { document.querySelectorAll('audio, video').forEach(function (e) { if (e.muted) e.muted = false; if (e.volume < 1) e.volume = 1; }); };
-  if (!window.__ondaUnmute) window.__ondaUnmute = setInterval(function () { if (document.querySelector('audio:not([paused]), video')) unmute(); }, 1000);
+  var unmute = function () { if (window.__ondaSilent) return; document.querySelectorAll('audio, video').forEach(function (e) { if (e.muted) e.muted = false; if (e.volume < 1) e.volume = 1; }); };
+  // Silence forcé : quand Onda passe au son du clip, rien ne doit sortir de cette page, même un titre qui démarre en retard.
+  var hush = function () { document.querySelectorAll('audio, video').forEach(function (e) { e.muted = true; try { e.pause(); } catch (x) {} }); };
+  if (!window.__ondaUnmute) window.__ondaUnmute = setInterval(function () { if (window.__ondaSilent) hush(); else if (document.querySelector('audio, video')) unmute(); }, 500);
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   // --- Spotify ---
   var spImg = function (imgs) { imgs = imgs || []; return (imgs[1] || imgs[0] || {}).url || ''; };
@@ -517,6 +519,13 @@ const PLAYER_INIT: &str = r#"(function () {
   window.__vesperSvc = async function (a) {
     var out = { ok: false, why: '' };
     try {
+      if (a.op === 'silence') {   // Onda passe au son du clip : cette page se tait pour de bon
+        window.__ondaSilent = true; hush();
+        try { var mk0 = window.MusicKit && MusicKit.getInstance && MusicKit.getInstance(); if (mk0) { mk0.volume = 0; mk0.pause(); mk0.stop && mk0.stop().catch && mk0.stop().catch(function () {}); } } catch (x) {}
+        try { var pp0 = document.querySelector('[data-testid="control-button-playpause"]'); if (pp0 && /pause/i.test(pp0.getAttribute('aria-label') || '')) pp0.click(); } catch (x) {}
+        out.ok = true; return send(out);
+      }
+      if (a.op === 'play') window.__ondaSilent = false;   // nouvelle demande de lecture : le son est de nouveau permis
       if (location.hostname === 'soundcloud.com' && a.op === 'play') {   // trouve le titre : Onda le joue avec le lecteur officiel de SoundCloud
         for (var w = 0; w < 100 && !window.__scId; w++) await sleep(100);
         if (!window.__scId) throw 'jeton';
@@ -808,7 +817,7 @@ async fn update_install(app: AppHandle) -> Result<(), String> {
 /// Commande de lecture envoyée au service connecté (lecture sur le compte de la personne).
 #[tauri::command]
 async fn svc_cmd(app: AppHandle, op: String, q: Option<String>) -> Result<String, String> {
-    if !["play", "pause", "resume", "seek", "state", "mstate", "mtoggle", "mtoggle_off"].contains(&op.as_str()) {
+    if !["play", "pause", "resume", "seek", "state", "mstate", "mtoggle", "mtoggle_off", "silence"].contains(&op.as_str()) {
         return Err("commande inconnue".into());
     }
     let w = app.get_webview_window("player").ok_or("lecteur absent")?;
@@ -1459,19 +1468,23 @@ fn audio_thread(app: AppHandle) {
     let sr = cfg.sample_rate().0 as f32;
     let alpha = 1.0 - (-2.0 * std::f32::consts::PI * 150.0 / sr).exp(); // passe-bas ~150 Hz : les basses
 
-    // (énergie des basses, énergie totale, nombre d'échantillons, dernier son reçu)
-    let acc = Arc::new(Mutex::new((0f32, 0f32, 0u32, Instant::now())));
+    // (énergie des basses, énergie totale, nombre d'échantillons, dernier son reçu, énergie des aigus)
+    let acc = Arc::new(Mutex::new((0f32, 0f32, 0u32, Instant::now(), 0f32)));
     let acc2 = acc.clone();
     let mut lp = 0f32;
+    let mut prev = 0f32;
     let stream = dev.build_input_stream(
         &cfg.config(),
         move |data: &[f32], _: &cpal::InputCallbackInfo| {
-            let (mut b, mut f, mut n) = (0f32, 0f32, 0u32);
+            let (mut b, mut f, mut n, mut h) = (0f32, 0f32, 0u32, 0f32);
             for frame in data.chunks(ch) {
                 let m = frame.iter().sum::<f32>() / ch as f32;
                 lp += alpha * (m - lp);
                 b += lp * lp;
                 f += m * m;
+                let d = m - prev; // différence entre deux échantillons : fait ressortir les aigus (voix, cymbales)
+                prev = m;
+                h += d * d;
                 n += 1;
             }
             let mut g = acc2.lock().unwrap();
@@ -1479,6 +1492,7 @@ fn audio_thread(app: AppHandle) {
             g.1 += f;
             g.2 += n;
             g.3 = Instant::now();
+            g.4 += h;
         },
         |_err| {},
         None,
@@ -1491,20 +1505,21 @@ fn audio_thread(app: AppHandle) {
     let mut silent = true;
     loop {
         thread::sleep(Duration::from_millis(33));
-        let (b, f, n, last) = {
+        let (b, f, n, last, hi) = {
             let mut g = acc.lock().unwrap();
-            let v = (g.0, g.1, g.2, g.3);
+            let v = (g.0, g.1, g.2, g.3, g.4);
             g.0 = 0.0;
             g.1 = 0.0;
             g.2 = 0;
+            g.4 = 0.0;
             v
         };
-        let (bass, level) = if n > 0 {
-            ((b / n as f32).sqrt(), (f / n as f32).sqrt())
+        let (bass, level, treble) = if n > 0 {
+            ((b / n as f32).sqrt(), (f / n as f32).sqrt(), (hi / n as f32).sqrt())
         } else if last.elapsed() < Duration::from_millis(120) {
             continue;
         } else {
-            (0.0, 0.0)
+            (0.0, 0.0, 0.0)
         };
         if bass == 0.0 && level == 0.0 {
             if silent {
@@ -1514,7 +1529,7 @@ fn audio_thread(app: AppHandle) {
         } else {
             silent = false;
         }
-        let _ = app.emit("audio", json!({ "b": bass, "l": level }));
+        let _ = app.emit("audio", json!({ "b": bass, "l": level, "h": treble }));
     }
 }
 
