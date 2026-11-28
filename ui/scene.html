@@ -1028,13 +1028,13 @@ async function scPlay(url, tok) {
 const backToOnda = () => setTimeout(() => invoke('win', { action: 'show' }), 1200);   // l'app du service passe devant : Onda reprend la main
 // ---- Le son ne vient jamais du clip : 1) la plateforme dans Onda ; 2) sinon la version officielle de l'album
 //      (YouTube Music « Artiste - Topic ») dans un lecteur audio caché ; 3) le son du clip seulement en dernier recours. ----
-let yta = null, ytaOk = false, ytaWait = null;
+let yta = null, ytaOk = false, ytaWait = null, ytaErr = 0;
 function ytaStop() { try { if (yta && ytaOk) yta.stopVideo(); } catch {} }
 async function ytaEnsure() {
   if (yta && ytaOk) return true;
   await ytApi();
   if (!yta) yta = new YT.Player('yta', { width: 400, height: 300, playerVars: { autoplay: 0, controls: 0, disablekb: 1, playsinline: 1, origin: location.origin },
-    events: { onReady: () => { ytaOk = true; if (ytaWait) ytaWait(); },
+    events: { onReady: () => { ytaOk = true; if (ytaWait) ytaWait(); }, onError: (e) => { ytaErr = e.data || 1; },
       onStateChange: (e) => { if (e.data === 0 && nativeOn && natMode === 'yta' && !S.repeat && queue[qi + 1]) step(1); else if (e.data === 0 && nativeOn && natMode === 'yta' && S.repeat) e.target.seekTo(0); } } });
   if (!ytaOk) await new Promise((r) => { ytaWait = r; setTimeout(r, 6000); });
   return ytaOk;
@@ -1053,30 +1053,42 @@ async function officialAudio(t) {   // la piste de l'album : chaîne « - Topic 
     if (/\(audio\)|official audio|audio officiel|qualite cd|version album|\baudio\b/.test(ti)) sc += 3;
     if (ms && v.secs) { const d = Math.abs(v.secs * 1000 - ms); if (d > 6000) return null; sc += d < 2500 ? 4 : 2; }
     return sc >= 6 ? { id: v.id, sc } : null;
-  }).filter(Boolean).sort((x, y) => y.sc - x.sc)[0];
-  try { const key = 'oa:' + nm + '|' + ar, mem = localStorage.getItem(key); if (mem) return mem;
-    let hit = pick(await invoke('video_search', { q: `${t.artist} ${t.name} topic` }).catch(() => []));
-    if (!hit) hit = pick(await invoke('video_search', { q: `${t.artist} ${t.name} audio` }).catch(() => []));
-    if (hit) { localStorage.setItem(key, hit.id); return hit.id; }
+  }).filter(Boolean).sort((x, y) => y.sc - x.sc).map(x => x.id);
+  try { const key = 'oa2:' + nm + '|' + ar, mem = localStorage.getItem(key); if (mem) return JSON.parse(mem);
+    let ids = pick(await invoke('video_search', { q: `${t.artist} ${t.name} topic` }).catch(() => []));
+    if (ids.length < 2) ids = [...new Set(ids.concat(pick(await invoke('video_search', { q: `${t.artist} ${t.name} audio` }).catch(() => []))))];
+    ids = ids.slice(0, 3);
+    if (ids.length) { localStorage.setItem(key, JSON.stringify(ids)); return ids; }
   } catch {}
-  return '';
+  return [];
 }
 async function ytaPlay(t, tok0, idP) {
-  const id = await (idP || officialAudio(t)); if (!id || tok0 !== natTok) return false;
+  const ids = await (idP || officialAudio(t)); if (!ids || !ids.length || tok0 !== natTok) return false;
   if (!(await ytaEnsure()) || tok0 !== natTok) return false;
-  try { yta.unMute(); yta.setVolume(100); yta.loadVideoById({ videoId: id }); } catch { return false; }
-  for (let i = 0; i < 48; i++) {   // 7 s pour démarrer, jusqu'à 12 s s'il est en train de charger (réseau lent)
-    await new Promise(r => setTimeout(r, 250));
-    if (tok0 !== natTok) { ytaStop(); return false; }
-    try { if (i >= 28 && yta.getPlayerState() !== 3) break; } catch {}
-    try { const ps = yta.getPlayerState(); if (ps === 5 || ps === -1 || ps === 2) { yta.unMute(); yta.playVideo(); } } catch {}   // testé : un lecteur tout neuf reste « prêt » sans jouer
-    try { if (yta.getPlayerState() === 1) { const d = yta.getDuration(); if (d > 0 && queue[qi] && !queue[qi].ms) queue[qi].ms = d * 1000; return true; } } catch {}
+  for (const id of ids) {
+    ytaErr = 0;
+    try { yta.unMute(); yta.setVolume(100); yta.loadVideoById({ videoId: id }); } catch { return false; }
+    let started = false;
+    for (let i = 0; i < 48; i++) {   // 7 s pour démarrer, jusqu'à 12 s s'il charge (réseau lent) ; une erreur passe à la suivante
+      await new Promise(r => setTimeout(r, 250));
+      if (tok0 !== natTok) { ytaStop(); return false; }
+      if (ytaErr) break;
+      let ps = -1; try { ps = yta.getPlayerState(); } catch {}
+      if (ps === 1) { started = true; break; }
+      if (ps === 5 || ps === -1 || ps === 2) { try { yta.unMute(); yta.playVideo(); } catch {} }   // testé : un lecteur tout neuf reste « prêt » sans jouer
+      if (i >= 28 && ps !== 3) break;
+    }
+    if (started) {
+      try { const d = yta.getDuration(); if (d > 0 && queue[qi] && !queue[qi].ms) queue[qi].ms = d * 1000; } catch {}
+      return true;
+    }
   }
   ytaStop(); return false;
 }
 async function nativePlay(t) {
   const tok0 = ++natTok;
   ytaStop();
+  nativeOn = false; natMode = ''; natPos = null; clearInterval(natTimer); scStop(); userPaused = false;   // remis à zéro à chaque titre (sinon l'état du titre d'avant bloquait le son)
   natPending = true; try { if (player && playerOk) applyAudio(player); } catch {}   // le clip reste muet pendant qu'on cherche le bon son
   const idP = officialAudio(t);   // la version officielle est cherchée tout de suite, en parallèle
   // testé : Apple refuse ses titres protégés au moteur d'Onda sous Windows -> on ne fait pas attendre, on passe à la version officielle
@@ -1151,8 +1163,10 @@ async function nativePlayInner(t) {
 const vcKey = (t) => 'vc:' + norm(t.artist) + '|' + norm(t.name);
 let curVid = '';
 function rememberVid() { try { if (vidTrack && curVid) localStorage.setItem(vcKey(vidTrack), JSON.stringify([curVid])); } catch {} }
-async function prefetchNext() {   // prépare le clip du titre suivant pendant que celui-ci joue
-  const n = queue[qi + 1]; if (!n || n.vid) return;
+async function prefetchNext() {   // prépare le clip et le son du titre suivant pendant que celui-ci joue
+  const n = queue[qi + 1]; if (!n) return;
+  officialAudio(n).catch(() => {});
+  if (n.vid) return;
   try { if (localStorage.getItem(vcKey(n))) return; } catch {}
   const ids = rankVideos(await invoke('video_search', { q: vidQueries(n)[0] }).catch(() => []), n).slice(0, 4);
   if (ids.length) try { localStorage.setItem(vcKey(n), JSON.stringify(ids)); } catch {}
@@ -1174,7 +1188,7 @@ async function playTrack(t, stay) {
       ids = ids.concat(mem.filter(x => !ids.includes(x)));
       if (!ids.length) ids = (await nextVidBatch());   // clip déjà connu : aucune recherche, lancement immédiat
       if (tok !== playTok) return;   // un autre titre a été choisi entre-temps
-      if (!ids.length) { document.body.classList.remove('loading'); return toast(`« ${t.name} » est introuvable sur YouTube pour le moment.`); }
+      if (!ids.length) { document.body.classList.remove('loading'); try { if (player && playerOk) player.stopVideo(); } catch {} hideVideo(); return toast(`Pas de clip pour « ${t.name} » : la musique joue sans image.`); }
       vidIds = ids; vidIdx = 0; await ytApi(); if (tok !== playTok) return; playNextId();
       return;
     } else if (S.service === 'deezer') {
@@ -2290,7 +2304,8 @@ setInterval(() => {
   const q = queue[qi];
   if ((q.art || '') && art !== q.art) { art = q.art; cardKey = ''; sideKey = ''; buildCards(); buildSide(); renderArt(); }
   const nn = natNow();
-  onState({ title: q.name, artist: q.artist, album: q.album || '', app: 'onda', playing: nn != null ? (natPos ? natPos.playing : true) : ps === 1 || ps === 3, pos: Math.round(nn != null ? nn : cur * 1000), dur: nn != null && q.ms ? q.ms : Math.round(dur * 1000), at: Date.now() });
+  const loading = natPending && !nativeOn;   // le son n'a pas encore démarré : la barre attend à zéro
+  onState({ title: q.name, artist: q.artist, album: q.album || '', app: 'onda', playing: loading ? false : nn != null ? !!(natPos && natPos.playing) : ps === 1, pos: loading ? 0 : Math.round(nn != null ? nn : cur * 1000), dur: nn != null && q.ms ? q.ms : Math.round(dur * 1000), at: Date.now() });
 }, 500);
 listen('art', (x) => { if (S.service !== 'system' || ownPlayer() || x === art) return; art = x; buildCards(); buildSide(); renderArt(); });
 listen('settings', (s) => { S = s; renderSettings(); });

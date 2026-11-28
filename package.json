@@ -1,7 +1,7 @@
 {
   "name": "onda",
   "private": true,
-  "version": "1.0.26",
+  "version": "1.0.27",
   "description": "La musique en grand",
   "scripts": {
     "tauri": "tauri"
