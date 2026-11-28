@@ -144,7 +144,10 @@ Le bouton **⋯** de la barre du bas ouvre les options : répétition, clip, ét
 | `Entrée` | Lancer le titre sélectionné |
 | `M` | Ouvrir le menu du titre (juste après, à la fin, favori) |
 | `-` `+` | Avancer ou retarder les paroles |
-| `F11` | Plein écran / fenêtre |
+| `F11` ou `F` | Plein écran / fenêtre |
+| `E` | Veille edit (les paroles montées en edit) |
+| `V` | Clip affiché ou masqué |
+| `L` | Paroles affichées ou masquées |
 | `Échap` | Revenir en arrière ou masquer Onda |
 | Touches multimédia du clavier | Lecture / pause, suivant, précédent |
 

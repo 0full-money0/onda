@@ -942,6 +942,46 @@ fn media_keys(app: AppHandle, on: bool) {
     }
 }
 
+/// Mode « tous les écrans » : une fenêtre plein écran sur chaque écran autre que celui d'Onda.
+/// Elles affichent les paroles mot par mot pendant l'edit. Renvoie le nombre d'écrans ouverts.
+#[tauri::command]
+fn screens_ext(app: AppHandle, on: bool) -> Result<u32, String> {
+    for (label, w) in app.webview_windows() {
+        if label.starts_with("ext-") {
+            let _ = w.close();
+        }
+    }
+    if !on {
+        return Ok(0);
+    }
+    let scene = app.get_webview_window("scene").ok_or("scène absente")?;
+    let main_mon = scene.current_monitor().ok().flatten();
+    let mons = scene.available_monitors().map_err(|e| e.to_string())?;
+    let mut n = 0u32;
+    for mo in mons {
+        if let Some(p) = &main_mon {
+            if p.position() == mo.position() && p.size() == mo.size() {
+                continue; // l'écran d'Onda garde l'app
+            }
+        }
+        let w = tauri::WebviewWindowBuilder::new(&app, format!("ext-{n}"), tauri::WebviewUrl::App("ext.html".into()))
+            .title("Onda")
+            .decorations(false)
+            .skip_taskbar(true)
+            .visible(false)
+            .additional_browser_args(BROWSER_ARGS)
+            .build()
+            .map_err(|e| e.to_string())?;
+        let _ = w.set_position(*mo.position());
+        let _ = w.set_size(*mo.size());
+        let _ = w.show();
+        let _ = w.set_fullscreen(true);
+        n += 1;
+    }
+    let _ = scene.set_focus();
+    Ok(n)
+}
+
 #[tauri::command]
 fn player_show(app: AppHandle, show: bool) {
     if let Some(w) = app.get_webview_window("player") {
@@ -1598,7 +1638,7 @@ fn main() {
                 .build(),
         )
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_scene(app)))
-        .invoke_handler(tauri::generate_handler![init, set_settings, set_source, spotify_status, spotify_connect, spotify_disconnect, spotify_api, video_search, open_service, player_open, player_play, player_data, update_check, update_install, svc_cmd, mac_music, has_app, player_park, media_keys, player_show, player_nav, player_search, close_service, media_cmd, http_get, open_url, wallpaper, win])
+        .invoke_handler(tauri::generate_handler![init, set_settings, set_source, spotify_status, spotify_connect, spotify_disconnect, spotify_api, video_search, open_service, player_open, player_play, player_data, update_check, update_install, svc_cmd, mac_music, has_app, player_park, media_keys, screens_ext, player_show, player_nav, player_search, close_service, media_cmd, http_get, open_url, wallpaper, win])
         .on_window_event(|w, e| {
             if let WindowEvent::CloseRequested { api, .. } = e {
                 if w.label() == "scene" {

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onda</title>
+<style>
+  /* Écran secondaire d'Onda : en mode edit, les paroles y apparaissent mot par mot, au rythme. */
+  :root { --c1:#ff6a6a; --c2:#7a5cff; --fd:"Bahnschrift","Segoe UI",sans-serif; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#05050a; color:#fff; cursor:none; user-select:none; }
+  #bg { position:fixed; inset:-12%; opacity:.32; transition:opacity .35s ease;
+    background:radial-gradient(55% 60% at 35% 45%, var(--c1), transparent 70%), radial-gradient(60% 65% at 75% 65%, var(--c2), transparent 70%); animation:drift 24s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform:scale(1.15) rotate(4deg); } }
+  body.beat #bg { opacity:.62; transition:none; }
+  #shade { position:fixed; inset:0; background:radial-gradient(80% 80% at 50% 50%, transparent, rgba(0,0,0,.7)); }
+  #w { position:fixed; inset:0; display:grid; place-items:center; padding:0 5vw; text-align:center; }
+  #w span { font-family:var(--fd); font-weight:900; font-size:var(--fs, 30vh); line-height:.9; letter-spacing:-.02em; white-space:nowrap;
+    text-shadow:0 0 6vh color-mix(in srgb, var(--c1) 55%, transparent); }
+  body.up #w span { text-transform:uppercase; }
+  body.cond #w span { font-stretch:75%; }
+  #w span.acc { color:var(--c1); }
+  #w span.o { color:transparent; -webkit-text-stroke:.35vh #fff; }
+  #w span.out { animation:out .25s ease-in forwards; }
+  .punch { animation:punch .3s cubic-bezier(.2,1.4,.3,1); }
+  .zoom { animation:zoom .45s cubic-bezier(.2,.9,.25,1); }
+  .slide { animation:slide .4s cubic-bezier(.2,.9,.25,1); }
+  .glitch { animation:glitch .35s steps(4); }
+  .blur { animation:blur .5s cubic-bezier(.2,.9,.25,1); }
+  @keyframes punch { from { opacity:0; transform:scale(2); } }
+  @keyframes zoom { from { opacity:0; transform:scale(.3); filter:blur(1vh); } }
+  @keyframes slide { from { opacity:0; transform:translateX(30vw); } }
+  @keyframes glitch { 0% { opacity:0; transform:translateX(-3vw); text-shadow:.8vh 0 #ff2a6d, -.8vh 0 #05d9e8; } 60% { opacity:1; transform:translateX(2vw) skewX(-10deg); } 100% { transform:none; } }
+  @keyframes blur { from { opacity:0; filter:blur(3vh); transform:scale(1.3); } }
+  @keyframes out { to { opacity:0; transform:scale(.85); filter:blur(.8vh); } }
+  #flash { position:fixed; inset:0; background:var(--c1); mix-blend-mode:screen; opacity:0; pointer-events:none; }
+  #flash.go { animation:fl .3s ease-out; }
+  @keyframes fl { from { opacity:.35; } to { opacity:0; } }
+  #logo { position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:3vh; opacity:0; transition:opacity .8s ease; }
+  body.idle #logo { opacity:.85; }
+  #logo .bb { display:flex; align-items:center; gap:1.4vh; width:20vh; height:20vh; justify-content:center; border-radius:5vh; background:linear-gradient(135deg, #ffa46b, #ff6a6a 50%, #ff3d77); box-shadow:0 3vh 8vh rgba(255,80,110,.4); }
+  #logo .bb i { width:1.4vh; height:var(--h); border-radius:1vh; background:#fff; animation:beat .6s ease-in-out calc(var(--i) * 90ms) infinite alternate; }
+  @keyframes beat { to { transform:scaleY(.4); } }
+  #logo b { font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:7vh; font-weight:800; letter-spacing:.45em; padding-left:.45em; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; } }
+</style>
+</head>
+<body class="idle">
+  <div id="bg"></div><div id="shade"></div>
+  <div id="logo"><div class="bb"><i style="--h:3vh;--i:0"></i><i style="--h:7vh;--i:1"></i><i style="--h:11vh;--i:2"></i><i style="--h:14vh;--i:3"></i><i style="--h:11vh;--i:4"></i><i style="--h:7vh;--i:5"></i><i style="--h:3vh;--i:6"></i></div><b>ONDA</b></div>
+  <div id="w"></div>
+  <div id="flash"></div>
+<script>
+  const T = window.__TAURI__;
+  const me = (() => { try { return +(T.window.getCurrentWindow().label.split('-')[1]) || 0; } catch (e) { return 0; } })();
+  const FX = ['punch', 'zoom', 'slide', 'glitch', 'blur'];
+  const root = document.documentElement.style, body = document.body, w = document.getElementById('w');
+  let fxList = FX, hideT = 0;
+  const on = (name, fn) => T.event.listen(name, (e) => fn(e.payload || {}));
+  on('ext-style', (p) => {   // l'identité de l'edit de la chanson : polices, couleurs, majuscules
+    if (p.c1) root.setProperty('--c1', p.c1); if (p.c2) root.setProperty('--c2', p.c2);
+    if (p.fd) root.setProperty('--fd', p.fd);
+    body.classList.toggle('up', !!p.up); body.classList.toggle('cond', !!p.cond);
+    fxList = p.fx && p.fx.length ? p.fx : FX;
+  });
+  on('ext-word', (p) => {   // un mot pour cet écran
+    if (p.i !== me) return;
+    body.classList.remove('idle');
+    const len = Math.max(2, (p.w || '').length), fs = Math.min(34, 190 / len * (innerWidth / innerHeight) / 1.6);
+    const fx = fxList[Math.floor(Math.random() * fxList.length)];
+    w.innerHTML = '';
+    const s = document.createElement('span'); s.textContent = p.w || ''; s.style.setProperty('--fs', fs.toFixed(1) + 'vh');
+    if (p.acc) s.classList.add('acc'); else if (Math.random() > 0.75) s.classList.add('o');
+    s.classList.add(fx); w.appendChild(s);
+    clearTimeout(hideT); hideT = setTimeout(() => s.classList.add('out'), Math.max(900, p.hold || 2200));   // le mot s'efface s'il n'est pas remplacé
+  });
+  on('ext-beat', (p) => {   // temps fort : tous les écrans battent ensemble
+    body.classList.add('beat'); setTimeout(() => body.classList.remove('beat'), 90);
+    if (p.flash) { const f = document.getElementById('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+  });
+  on('ext-idle', () => { w.innerHTML = ''; body.classList.add('idle'); });
+</script>
+</body>
+</html>
