@@ -788,16 +788,23 @@ async fn update_install(app: AppHandle) -> Result<(), String> {
         let dir = std::env::temp_dir().join(format!("Onda-{}-maj", update.version));
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let inst = dir.join("Onda-setup.exe");
-        fs::write(&inst, &bytes).map_err(|e| e.to_string())?;
+        fs::write(&inst, &bytes).map_err(|e| format!("écriture de l'installateur impossible ({e})"))?;
+        // on vérifie que le fichier est bien là et complet avant de fermer Onda (sinon Onda reste ouvert et le dit)
+        let ok_len = fs::metadata(&inst).map(|m| m.len() as usize == bytes.len()).unwrap_or(false);
+        if !ok_len || bytes.len() < 100_000 {
+            return Err("l'installateur téléchargé est incomplet — télécharge la nouvelle version sur GitHub".into());
+        }
+        let _ = fs::write(dir.join("etapes.txt"), format!("telecharge {} octets\r\n", bytes.len()));
         let me = std::env::current_exe().map_err(|e| e.to_string())?;
         // Chemins complets des commandes Windows (un autre « timeout », celui de Git par exemple, ne comprend pas /t).
         // raw_arg : la ligne est donnée telle quelle à cmd ; avec .args, Rust écrivait \" et cmd cherchait à ouvrir « \\ ».
         let sys = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
         // Toute la ligne est entourée d'une paire de guillemets en plus : cmd /C la retire (sinon il ôterait le premier et le dernier).
         let script = format!(
-            "/C \"\"{sys}\\System32\\PING.EXE\" -n 3 127.0.0.1 >nul & \"{sys}\\System32\\taskkill.exe\" /im Onda.exe /f >nul 2>&1 & start \"\" /wait \"{}\" /P & start \"\" \"{}\"\"",
-            inst.display(),
-            me.display()
+            "/C \"\"{sys}\\System32\\PING.EXE\" -n 3 127.0.0.1 >nul & \"{sys}\\System32\\taskkill.exe\" /im Onda.exe /f >nul 2>&1 & start \"\" /wait \"{inst}\" /P & echo installation termine code %errorlevel% >> \"{log}\" & start \"\" \"{me}\"\"",
+            inst = inst.display(),
+            log = dir.join("etapes.txt").display(),
+            me = me.display()
         );
         std::process::Command::new(format!("{sys}\\System32\\cmd.exe"))
             .raw_arg(&script)
@@ -1640,11 +1647,9 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_scene(app)))
         .invoke_handler(tauri::generate_handler![init, set_settings, set_source, spotify_status, spotify_connect, spotify_disconnect, spotify_api, video_search, open_service, player_open, player_play, player_data, update_check, update_install, svc_cmd, mac_music, has_app, player_park, media_keys, screens_ext, player_show, player_nav, player_search, close_service, media_cmd, http_get, open_url, wallpaper, win])
         .on_window_event(|w, e| {
-            if let WindowEvent::CloseRequested { api, .. } = e {
+            if let WindowEvent::CloseRequested { .. } = e {
                 if w.label() == "scene" {
-                    api.prevent_close();
-                    let _ = w.emit("app-hidden", ());
-                    let _ = w.hide();
+                    w.app_handle().exit(0); // fermer Onda le quitte pour de bon : lecteurs, écrans et musique s'arrêtent
                 }
             }
         })
