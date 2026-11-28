@@ -629,6 +629,7 @@
   <img id="bg" alt=""><img id="bgOld" alt="">
   <div id="brand"><div id="bTitle"><b id="btT"></b><span id="btA"></span></div><div class="bb"><i style="--h:4vh;--i:0"></i><i style="--h:9vh;--i:1"></i><i style="--h:14vh;--i:2"></i><i style="--h:18vh;--i:3"></i><i style="--h:14vh;--i:4"></i><i style="--h:9vh;--i:5"></i><i style="--h:4vh;--i:6"></i></div><b>ONDA</b></div>
   <div id="vid"><div id="yt"></div></div>
+  <div id="ytaBox" style="position:fixed;left:-480px;top:0;width:400px;height:300px;opacity:0;pointer-events:none"><div id="yta"></div></div>
   <div id="vshade"></div>
   <div id="glow"></div>
 
@@ -959,6 +960,7 @@ function natNow() {
 }
 async function natPoll() {
   if (!nativeOn || natMode === 'sys') return;
+  if (natMode === 'yta') { try { natPos = { pos: yta.getCurrentTime() * 1000, playing: yta.getPlayerState() === 1, at: Date.now() }; } catch {} clipSync(); return; }
   try {
     const r = JSON.parse(await svcCall({ op: natMode === 'web' ? 'mstate' : 'state' }));
     if (r && r.ok) natPos = { pos: r.pos || 0, playing: !!r.playing, at: Date.now() };
@@ -981,7 +983,7 @@ function natStart(mode) {
   nativeOn = true; natPending = false; natMode = mode; natPos = { pos: 0, playing: true, at: Date.now() }; userPaused = false;
   if (!S.video) document.body.classList.remove('loading'); stKey = '';
   try { if (player && playerOk) applyAudio(player); } catch {}
-  clearInterval(natTimer); natTimer = setInterval(natPoll, 4000); natPoll(); setTimeout(clipSync, 1500);
+  clearInterval(natTimer); natTimer = setInterval(natPoll, mode === 'yta' ? 250 : 4000); natPoll(); setTimeout(clipSync, 1500);
   // Filet de sécurité : la plateforme dit « je joue », mais on vérifie que du son sort vraiment du PC.
   // Sinon on remet le son du clip : on ne reste jamais dans le silence.
   const t = performance.now(), tok = playTok;
@@ -990,7 +992,7 @@ function natStart(mode) {
     if (!IS_WIN && !lastAudio) return;   // Mac / Linux sans écoute du son du PC : pas de vérification (Windows l'a toujours)
     if (heardAt > t + 1200) return;                      // du son sort bien
     const m = natMode; nativeOn = false; natMode = ''; clearInterval(natTimer);
-    if (m === 'sc') scStop(); else svcCall({ op: 'silence' }).catch(() => {});
+    if (m === 'sc') scStop(); else if (m === 'yta') ytaStop(); else svcCall({ op: 'silence' }).catch(() => {});
     try { if (player && playerOk) applyAudio(player); } catch {}
     toast(`${(svc() && svc().name) || 'Ta plateforme'} n’a produit aucun son dans Onda : le son passe par le clip.`);
   }, 6500);
@@ -1023,15 +1025,69 @@ async function scPlay(url, tok) {
   });
 }
 const backToOnda = () => setTimeout(() => invoke('win', { action: 'show' }), 1200);   // l'app du service passe devant : Onda reprend la main
+// ---- Le son ne vient jamais du clip : 1) la plateforme dans Onda ; 2) sinon la version officielle de l'album
+//      (YouTube Music « Artiste - Topic ») dans un lecteur audio caché ; 3) le son du clip seulement en dernier recours. ----
+let yta = null, ytaOk = false, ytaWait = null;
+function ytaStop() { try { if (yta && ytaOk) yta.stopVideo(); } catch {} }
+async function ytaEnsure() {
+  if (yta && ytaOk) return true;
+  await ytApi();
+  if (!yta) yta = new YT.Player('yta', { width: 400, height: 300, playerVars: { autoplay: 0, controls: 0, disablekb: 1, playsinline: 1, origin: location.origin },
+    events: { onReady: () => { ytaOk = true; if (ytaWait) ytaWait(); },
+      onStateChange: (e) => { if (e.data === 0 && nativeOn && natMode === 'yta' && !S.repeat && queue[qi + 1]) step(1); else if (e.data === 0 && nativeOn && natMode === 'yta' && S.repeat) e.target.seekTo(0); } } });
+  if (!ytaOk) await new Promise((r) => { ytaWait = r; setTimeout(r, 6000); });
+  return ytaOk;
+}
+async function officialAudio(t) {   // la piste de l'album : chaîne « - Topic » ou audio publié par l'artiste, même durée que l'album
+  const fold = (x) => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, "'");
+  const ms = t.ms || 0, nm = fold(t.name).replace(/\s*[\(\[].*$/, '').replace(/\s+-\s+.*$/, '').trim(), ar = fold((t.artist || '').split(/,| & | feat/i)[0]).trim();
+  const bad = /lyrics|paroles|lyric video|live|cover|karaoke|instrumental|remix|sped up|slowed|nightcore|reaction|8d|tiktok|clip officiel|official video|official music video/;
+  const pick = (list) => (list || []).filter(v => v && v.id && v.title).map(v => {
+    const ti = fold(v.title), ch = fold(v.channel || ''), chN = ch.replace(/\s|- topic$/g, ''), arN = ar.replace(/\s/g, '');
+    if (!ti.includes(nm) && !nm.split(' ').every(w => ti.includes(w))) return null;
+    if (bad.test(ti) && !bad.test(fold(t.name))) return null;
+    let sc = 0;
+    if (/- topic$/.test(ch)) sc += 6;
+    if (arN && (chN.includes(arN) || arN.includes(chN))) sc += 3;
+    if (/\(audio\)|official audio|audio officiel|qualite cd|version album|\baudio\b/.test(ti)) sc += 3;
+    if (ms && v.secs) { const d = Math.abs(v.secs * 1000 - ms); if (d > 6000) return null; sc += d < 2500 ? 4 : 2; }
+    return sc >= 6 ? { id: v.id, sc } : null;
+  }).filter(Boolean).sort((x, y) => y.sc - x.sc)[0];
+  try { const key = 'oa:' + nm + '|' + ar, mem = localStorage.getItem(key); if (mem) return mem;
+    let hit = pick(await invoke('video_search', { q: `${t.artist} ${t.name} topic` }).catch(() => []));
+    if (!hit) hit = pick(await invoke('video_search', { q: `${t.artist} ${t.name} audio` }).catch(() => []));
+    if (hit) { localStorage.setItem(key, hit.id); return hit.id; }
+  } catch {}
+  return '';
+}
+async function ytaPlay(t, tok0, idP) {
+  const id = await (idP || officialAudio(t)); if (!id || tok0 !== natTok) return false;
+  if (!(await ytaEnsure()) || tok0 !== natTok) return false;
+  try { yta.unMute(); yta.setVolume(100); yta.loadVideoById({ videoId: id }); } catch { return false; }
+  for (let i = 0; i < 24; i++) {   // jusqu'à 6 s pour démarrer
+    await new Promise(r => setTimeout(r, 250));
+    if (tok0 !== natTok) { ytaStop(); return false; }
+    try { if (yta.getPlayerState() === 1) { const d = yta.getDuration(); if (d > 0 && queue[qi] && !queue[qi].ms) queue[qi].ms = d * 1000; return true; } } catch {}
+  }
+  ytaStop(); return false;
+}
 async function nativePlay(t) {
   const tok0 = ++natTok;
-  natPending = PLAT(S.service); try { if (player && playerOk) applyAudio(player); } catch {}
-  try { await nativePlayInner(t); }
+  ytaStop();
+  natPending = true; try { if (player && playerOk) applyAudio(player); } catch {}   // le clip reste muet pendant qu'on cherche le bon son
+  const idP = officialAudio(t);   // la version officielle est cherchée tout de suite, en parallèle
+  // testé : Apple refuse ses titres protégés au moteur d'Onda sous Windows -> on ne fait pas attendre, on passe à la version officielle
+  const skip = S.service === 'apple' && IS_WIN;
+  try { if (!skip) await Promise.race([nativePlayInner(t), new Promise(r => setTimeout(r, 6500))]); }
   finally {
-    if (tok0 === natTok && !nativeOn) {   // la plateforme n'a pas pris le relais : on la fait taire, puis le clip retrouve le son
-      const was = natPending; natPending = false;
-      if (was) { platPause(); setTimeout(() => { if (!nativeOn && tok0 === natTok) platPause(); }, 4000); setTimeout(() => { if (!nativeOn && tok0 === natTok) platPause(); }, 10000); }
-      try { if (player && playerOk) applyAudio(player); } catch {}
+    if (tok0 === natTok && !nativeOn) {   // la plateforme n'a pas pris le relais : on la fait taire…
+      if (PLAT(S.service)) { platPause(); setTimeout(() => { if (!nativeOn && tok0 === natTok) platPause(); }, 4000); }
+      // …et la version officielle de l'album prend le son (jamais le son du clip, sauf en dernier recours)
+      const ok = await ytaPlay(t, tok0, idP);
+      if (tok0 === natTok) {
+        if (ok) natStart('yta');
+        else { natPending = false; try { if (player && playerOk) applyAudio(player); } catch {} toast('Pas de version officielle trouvée pour ce titre : le son passe par le clip.'); }
+      }
     }
   }
 }
@@ -1039,7 +1095,7 @@ let natTok = 0;
 async function nativePlayInner(t) {
   nativeOn = false; natMode = ''; natPos = null; clearInterval(natTimer); scStop(); userPaused = false;
   const tok = playTok, sv = S.service;
-  const fail = (msg) => { if (tok === playTok) toast(msg + ' Le son passe par le clip en attendant.'); };
+  const fail = (msg) => { if (tok === playTok) toast(msg + ' Onda joue la version officielle de l’album.'); };
   const IS_LINUX = !IS_WIN && !IS_MAC;
   if ((sv === 'spotify' || sv === 'apple') && IS_LINUX) return fail(`${sv === 'spotify' ? 'Spotify' : 'Apple Music'} ne peut pas jouer dans Onda sous Linux (le moteur web de Linux n’a pas leur protection anti-copie).`);
   if (sv === 'apple') {   // le lecteur Apple Music caché dans Onda joue le titre (Windows : Widevine, Mac : FairPlay)
@@ -1207,6 +1263,7 @@ async function fillAccount(svcId, run) {   // le reste de la bibliothèque arriv
   for (let i = 0; i < 80; i++) {
     await new Promise(r => setTimeout(r, 3000));
     if (run !== acctRun || svcId !== S.service) return;
+    if (natPending) continue;   // un titre démarre : ses commandes passent d'abord
     let d = null; try { d = JSON.parse(await acctCall({ mode: 'full' })); } catch {}
     if (d && d.done) {
       const a = acctGet(); if (!a) return;
@@ -1655,6 +1712,7 @@ function togglePlay() {
   if (nativeOn) {
     const platOn = !userPaused;   // on suit ce que la personne a demandé, pas ce que dit la plateforme (parfois faux pendant un chargement)
     if (natMode === 'sc') { try { scW && scW.toggle(); } catch {} }
+    else if (natMode === 'yta') { try { if (platOn) yta.pauseVideo(); else yta.playVideo(); } catch {} }
     else if (natMode === 'web') svcCall({ op: 'mtoggle' }).catch(() => {});
     else if (natMode === 'sys') invoke('media_cmd', { name: 'toggle' }); else svcCall({ op: platOn ? 'pause' : 'resume' }).catch(() => {});
     natPos = { pos: natNow() || 0, playing: !platOn, at: Date.now() };
@@ -2181,6 +2239,7 @@ document.querySelector('.now .line').addEventListener('click', (e) => {
   player.seekTo(f * d, true); lyrIdx = -2; $('fill').style.transform = `scaleX(${f})`; $('knob').style.left = (f * 100) + '%';
   const sk = Math.round(f * (((queue[qi] && queue[qi].ms) || d * 1000)));
   if (nativeOn && natMode === 'sc') { try { scW && scW.seekTo(sk); } catch {} natPos = { pos: sk, playing: true, at: Date.now() }; }
+  else if (nativeOn && natMode === 'yta') { try { yta.seekTo(sk / 1000, true); } catch {} natPos = { pos: sk, playing: true, at: Date.now() }; }
   else if (nativeOn) svcCall({ op: 'seek', q: String(sk) }).catch(() => {});
 });
 

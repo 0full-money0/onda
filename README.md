@@ -83,7 +83,7 @@ Onda essaie toujours de jouer le son **sur ta plateforme**, dans son lecteur int
 | YouTube Music | ✅ | ✅ | ✅ |
 | Amazon Music | ❌ | ❌ | ❌ |
 
-**Apple Music sous Windows :** testé avec un vrai compte. Apple ne délivre la clé de déchiffrement de ses titres protégés qu'à son app et aux navigateurs certifiés, pas au moteur intégré d'Onda. Seuls quelques titres non protégés jouent ; pour les autres, Onda passe au son du clip après 4 secondes, sans jamais jouer les deux à la fois.
+**Quand la plateforme ne peut pas jouer dans Onda** (Apple Music sous Windows notamment, testé avec un vrai compte), Onda joue la **version officielle de l'album** publiée sur YouTube Music par l'artiste ou sa maison de disques : même durée que l'album, sans l'intro du clip. Le clip reste muet, à l'image seulement, et les paroles tombent pile. Le son du clip ne sert qu'en dernier recours.
 
 **Quand c'est ❌**, la plateforme refuse de jouer dans une autre application (protections anti-copie absentes du moteur web de Linux, ou aucun moyen pour Amazon Music). Le son vient alors du **clip officiel** sur YouTube, Onda te le signale, et des publicités YouTube peuvent apparaître sur certains titres.
 
