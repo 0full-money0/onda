@@ -1,6 +1,6 @@
 [package]
 name = "lueur"
-version = "1.0.27"
+version = "1.0.28"
 description = "La lumière qui danse avec ta musique."
 edition = "2021"
 

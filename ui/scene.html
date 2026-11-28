@@ -1100,7 +1100,7 @@ async function nativePlay(t) {
       // …et la version officielle de l'album prend le son (jamais le son du clip, sauf en dernier recours)
       const ok = await ytaPlay(t, tok0, idP);
       if (tok0 === natTok) {
-        if (ok) natStart('yta');
+        if (ok) { natStart('yta'); try { lyrMatch(yta.getDuration() * 1000); } catch {} }
         else { natPending = false; try { if (player && playerOk) applyAudio(player); } catch {} toast('Pas de version officielle trouvée pour ce titre : le son passe par le clip.'); }
       }
     }
@@ -1571,14 +1571,25 @@ async function loadLyrics() {
   const albumMs = (ownPlayer() && queue[qi].ms) || st.dur;   // la durée de la version album, pas celle du clip
   if (albumMs > 0) {
     const r = await getJson('https://lrclib.net/api/get?' + new URLSearchParams({ track_name: t, artist_name: st.artist, duration: String(Math.round(albumMs / 1000)) }));
-    if (r && r.syncedLyrics) res = parseLrc(r.syncedLyrics);
+    if (r && r.syncedLyrics) { res = parseLrc(r.syncedLyrics); lyrDur = (r.duration || 0) * 1000; }
   }
   if (!res) {
     const list = await getJson('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: t, artist_name: st.artist }));
     const hit = (list || []).filter(x => x.syncedLyrics).sort((a, b) => albumMs > 0 ? Math.abs(a.duration * 1000 - albumMs) - Math.abs(b.duration * 1000 - albumMs) : 0)[0];
-    if (hit) res = parseLrc(hit.syncedLyrics);
+    if (hit) { res = parseLrc(hit.syncedLyrics); lyrDur = (hit.duration || 0) * 1000; }
   }
   if (key === lyrKey) { lyr = res; lyrIdx = -2; setLyrMode(); }
+}
+// Une fois la musique lancée : si les paroles trouvées sont celles d'une autre version (durée différente), on prend la bonne.
+let lyrDur = 0;
+async function lyrMatch(ms) {
+  if (!(ms > 0) || !st.title) return;
+  const key = lyrKey;
+  if (lyr && lyrDur && Math.abs(lyrDur - ms) <= 2500) return;   // déjà la bonne version
+  const t = st.title.replace(/\s*[\(\[][^\)\]]*(feat|ft\.|remaster|version|live|edit|official|video|audio|lyrics)[^\)\]]*[\)\]]/gi, '').trim();
+  const list = await getJson('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: t, artist_name: st.artist }));
+  const hit = (list || []).filter(x => x.syncedLyrics && Math.abs(x.duration * 1000 - ms) <= 2500).sort((a, b) => Math.abs(a.duration * 1000 - ms) - Math.abs(b.duration * 1000 - ms))[0];
+  if (hit && key === lyrKey) { lyr = parseLrc(hit.syncedLyrics); lyrDur = hit.duration * 1000; lyrIdx = -2; setLyrMode(); }
 }
 function setLyrMode() {
   const on = !!(S.lyrics && lyr && lyr.length && st.title && view === 'ambiance');
