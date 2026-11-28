@@ -356,6 +356,9 @@ const PLAYER_INIT: &str = r#"(function () {
     }
   }
   var send = function (out) { location.hash = 'vesper=' + encodeURIComponent(JSON.stringify(out)); };
+  // Testé : dans une fenêtre cachée, le lecteur du service démarre en muet. On rend le son, et on le surveille.
+  var unmute = function () { document.querySelectorAll('audio, video').forEach(function (e) { if (e.muted) e.muted = false; if (e.volume < 1) e.volume = 1; }); };
+  if (!window.__ondaUnmute) window.__ondaUnmute = setInterval(function () { if (document.querySelector('audio:not([paused]), video')) unmute(); }, 1000);
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   // --- Spotify ---
   var spImg = function (imgs) { imgs = imgs || []; return (imgs[1] || imgs[0] || {}).url || ''; };
@@ -533,25 +536,27 @@ const PLAYER_INIT: &str = r#"(function () {
         return send(out);
       }
       if (a.op === 'mtoggle') { var me = media(); if (me) { if (me.paused) me.play(); else me.pause(); } out.ok = !!me; return send(out); }
+      if (a.op === 'mtoggle_off') { var mo = media(); if (mo && !mo.paused) mo.pause(); out.ok = true; return send(out); }
       // Apple Music joue DANS Onda : le lecteur web caché (MusicKit), là où la personne est connectée
       if (location.hostname === 'music.apple.com') {
         var mk = window.MusicKit && MusicKit.getInstance && MusicKit.getInstance();
         if (!mk) throw 'pas-pret';
         if (!mk.isAuthorized) throw 'jeton';
-        if (a.op === 'state') { out.playing = !!mk.isPlaying; out.pos = Math.round((mk.currentPlaybackTime || 0) * 1000); out.ok = true; return send(out); }
+        if (a.op === 'state') { unmute(); out.playing = !!mk.isPlaying; out.pos = Math.round((mk.currentPlaybackTime || 0) * 1000); out.ok = true; return send(out); }
         if (a.op === 'play') {
           var sf = mk.storefrontId || 'fr';
           var res = await mk.api.music('/v1/catalog/' + sf + '/search', { term: a.q, types: 'songs', limit: 1 });
           var song = (((res && res.data && res.data.results && res.data.results.songs) || {}).data || [])[0];
           if (!song) throw 'introuvable';
-          await mk.setQueue({ song: song.id, startPlaying: true });
-          try { await mk.play(); } catch (e) {}
-          for (var q = 0; q < 50 && !mk.isPlaying; q++) await sleep(150);
-          if (!mk.isPlaying) throw 'lecture';
-          out.ok = true; return send(out);
+          await mk.setQueue({ song: song.id });
+          mk.volume = 1;
+          mk.play().catch(function () {});   // testé : cette promesse peut ne jamais répondre ; l'app suit la lecture avec « state »
+          for (var q = 0; q < 10 && !mk.isPlaying; q++) { unmute(); await sleep(150); }
+          unmute();
+          out.ok = true; out.pending = !mk.isPlaying; return send(out);
         }
         if (a.op === 'pause') mk.pause();
-        else if (a.op === 'resume') await mk.play();
+        else if (a.op === 'resume') { mk.play().catch(function () {}); await sleep(300); unmute(); }
         else if (a.op === 'seek') await mk.seekToTime((parseInt(a.q, 10) || 0) / 1000);
         out.ok = true; return send(out);
       }
@@ -590,7 +595,7 @@ const PLAYER_INIT: &str = r#"(function () {
         await sleep(400);
         var btn = await waitEl('[data-testid="action-bar-row"] [data-testid="play-button"]', 9000);
         if (!btn) throw 'page';
-        btn.click();
+        btn.click(); unmute();
         for (var k = 0; k < 50; k++) { if (uiPlaying()) { out.ok = true; out.how = 'page'; return send(out); } await sleep(150); }
         throw 'lecture';
       }
@@ -803,7 +808,7 @@ async fn update_install(app: AppHandle) -> Result<(), String> {
 /// Commande de lecture envoyée au service connecté (lecture sur le compte de la personne).
 #[tauri::command]
 async fn svc_cmd(app: AppHandle, op: String, q: Option<String>) -> Result<String, String> {
-    if !["play", "pause", "resume", "seek", "state", "mstate", "mtoggle"].contains(&op.as_str()) {
+    if !["play", "pause", "resume", "seek", "state", "mstate", "mtoggle", "mtoggle_off"].contains(&op.as_str()) {
         return Err("commande inconnue".into());
     }
     let w = app.get_webview_window("player").ok_or("lecteur absent")?;
@@ -907,6 +912,23 @@ fn player_park(app: AppHandle) {
             let _ = w.set_position(PhysicalPosition::new(p.x + s.width as i32 - 2, p.y + s.height as i32 - 2));
             let _ = w.show();
             let _ = scene.set_focus();
+        }
+    }
+}
+
+/// Touches multimédia du clavier : Onda ne les prend que quand il joue lui-même (sinon elles vont aux autres apps).
+#[tauri::command]
+fn media_keys(app: AppHandle, on: bool) {
+    use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut};
+    for c in [Code::MediaPlayPause, Code::MediaTrackNext, Code::MediaTrackPrevious, Code::MediaStop] {
+        let sc = Shortcut::new(None, c);
+        let gs = app.global_shortcut();
+        if on {
+            if !gs.is_registered(sc) {
+                let _ = gs.register(sc);
+            }
+        } else if gs.is_registered(sc) {
+            let _ = gs.unregister(sc);
         }
     }
 }
@@ -1561,7 +1583,7 @@ fn main() {
                 .build(),
         )
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_scene(app)))
-        .invoke_handler(tauri::generate_handler![init, set_settings, set_source, spotify_status, spotify_connect, spotify_disconnect, spotify_api, video_search, open_service, player_open, player_play, player_data, update_check, update_install, svc_cmd, mac_music, has_app, player_park, player_show, player_nav, player_search, close_service, media_cmd, http_get, open_url, wallpaper, win])
+        .invoke_handler(tauri::generate_handler![init, set_settings, set_source, spotify_status, spotify_connect, spotify_disconnect, spotify_api, video_search, open_service, player_open, player_play, player_data, update_check, update_install, svc_cmd, mac_music, has_app, player_park, media_keys, player_show, player_nav, player_search, close_service, media_cmd, http_get, open_url, wallpaper, win])
         .on_window_event(|w, e| {
             if let WindowEvent::CloseRequested { api, .. } = e {
                 if w.label() == "scene" {
@@ -1590,12 +1612,6 @@ fn main() {
                 }
             }
             show_scene(&handle);
-            {
-                use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut};
-                for c in [Code::MediaPlayPause, Code::MediaTrackNext, Code::MediaTrackPrevious, Code::MediaStop] {
-                    let _ = app.global_shortcut().register(Shortcut::new(None, c));
-                }
-            }
 
             // Icône près de l'horloge
             let open_i = MenuItem::with_id(app, "open", "Ouvrir Onda", true, None::<&str>)?;

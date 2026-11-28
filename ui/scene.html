@@ -68,7 +68,10 @@
     font-size:23vh; line-height:1; transform:scale(.78, 1.28); transform-origin:50% 0; letter-spacing:.01em;
     color:color-mix(in srgb, var(--ac) 10%, transparent); -webkit-text-stroke:.2vh color-mix(in srgb, var(--ac) 88%, transparent);
     paint-order:stroke fill; text-shadow:0 .6vh 2.4vh rgba(0,0,0,.35); }
-  body[data-view="home"] .clock { scale:.62; translate:0 -2.5vh; }
+  .clock { transform-origin:50% 0; }
+  .date { transition:opacity .4s var(--ease); }
+  body:is([data-view="home"], [data-view="library"]) .clock { scale:.3; translate:0 -3.2vh; }
+  body:is([data-view="home"], [data-view="library"]) .date { opacity:0; }
 
   /* ---------- carrousel ---------- */
   .flow { position:fixed; left:0; right:0; top:37.5vh; height:40vh; perspective:1500px; perspective-origin:50% 45%; }
@@ -171,13 +174,13 @@
   body[data-view="service"] #nav, body[data-view="service"] #libTools { display:flex; }
 
   /* ---------- écran de choix ---------- */
-  #home { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding-top:28vh; text-align:center; opacity:0; pointer-events:none; }
+  #home { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding-top:21vh; text-align:center; opacity:0; pointer-events:none; }
   body.ready[data-view="home"] #home { opacity:1; pointer-events:auto; }
-  #home h1 { margin:0; font-size:5vh; font-weight:700; letter-spacing:-.025em; text-shadow:0 2px 24px rgba(0,0,0,.55); }
+  #home h1 { margin:0; font-size:6.4vh; font-weight:800; letter-spacing:-.03em; text-shadow:0 2px 24px rgba(0,0,0,.55); }
   #home > p { margin:1.3vh 0 0; font-size:1.75vh; color:rgba(255,255,255,.66); }
-  #tiles { display:flex; align-items:flex-end; gap:1.5vh; padding:1.5vh 1.9vh; margin-top:6vh; border-radius:3.4vh; }
+  #tiles { display:flex; align-items:flex-end; gap:2.4vh; padding:2vh 2.6vh; margin-top:7vh; border-radius:4vh; }
   /* icône du dock : verre neutre, seul le logo porte la couleur du service */
-  .orb { position:relative; width:8.8vh; height:8.8vh; border-radius:2.3vh; display:grid; place-items:center; cursor:pointer; color:var(--sc);
+  .orb { position:relative; width:10.4vh; height:10.4vh; border-radius:2.8vh; display:grid; place-items:center; cursor:pointer; color:var(--sc);
     background:linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.05)); border:1px solid rgba(255,255,255,.22);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 1vh 2.4vh rgba(0,0,0,.35);
     transform-origin:50% 100%; transition:transform .45s var(--ease), background .35s; animation:tileIn .8s var(--ease) backwards; }
@@ -186,7 +189,7 @@
   .orb.cur::after { content:""; position:absolute; left:50%; bottom:-1.05vh; width:.55vh; height:.55vh; margin-left:-.27vh; border-radius:50%; background:#fff; }
   @keyframes tileIn { from { opacity:0; transform:translateY(7vh) scale(.6); } }
   .orb svg { width:52%; height:52%; }
-  #orbName { margin-top:3.4vh; font-size:3vh; font-weight:700; letter-spacing:-.01em; min-height:4.6vh; }
+  #orbName { margin-top:4.2vh; font-size:3.6vh; font-weight:700; letter-spacing:-.01em; min-height:4.6vh; }
   #orbSub { margin:.5vh 0 2.6vh; font-size:1.55vh; color:rgba(255,255,255,.62); min-height:2vh; }
   .mono { width:7.6vh; height:7.6vh; margin:0 auto 1.9vh; border-radius:2.3vh; display:grid; place-items:center; color:#0b0b12;
     background:linear-gradient(150deg, #fff -20%, var(--sc) 55%, color-mix(in srgb, var(--sc) 70%, #000));
@@ -198,7 +201,7 @@
 
   /* ---------- bibliothèque ---------- */
   #lib { --la:var(--ac); --lbg:rgba(13,13,20,.86); --lrad:1.5vh; --lside:rgba(0,0,0,.24);
-    position:fixed; left:9vw; right:9vw; top:35.5vh; bottom:13vh; border-radius:3vh; padding:0; display:flex; overflow:hidden;
+    position:fixed; left:8vw; right:8vw; top:13.5vh; bottom:13vh; border-radius:3vh; padding:0; display:flex; overflow:hidden;
     opacity:0; pointer-events:none; scale:.97; transition:opacity .45s var(--ease), scale .6s var(--ease);
     background:linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.02) 40%), var(--lbg); }
   /* chaque service a son allure : couleur, fond, arrondis */
@@ -868,7 +871,10 @@ let natMode = '', natPos = null, natTimer = 0, sysSt = null;
 const IS_WIN = /Win/.test(navigator.platform || navigator.userAgent);
 const IS_MAC = /Mac/.test(navigator.platform || navigator.userAgent);
 const svcCall = (args) => (dataChain = dataChain.then(() => invoke('svc_cmd', args), () => invoke('svc_cmd', args)));
-function applyAudio(p) { try { if (nativeOn) p.mute(); else { p.unMute(); p.setVolume(100); } } catch {} }
+let natPending = false;   // la plateforme est en train d'essayer de jouer : le clip attend, muet
+const PLAT = (sv) => sv === 'spotify' || sv === 'apple' || sv === 'deezer' || sv === 'soundcloud';
+function applyAudio(p) { try { if (nativeOn || natPending) p.mute(); else { p.unMute(); p.setVolume(100); } } catch {} }
+const platPause = () => { if (PLAT(S.service) && S.service !== 'soundcloud') svcCall({ op: S.service === 'deezer' ? 'mtoggle_off' : 'pause' }).catch(() => {}); };
 const APPNAME = { spotify: /spotify/i, deezer: /deezer/i, apple: /apple|music|itunes/i };
 // Position réelle du son (celle de la plateforme) : les paroles et la barre la suivent.
 function natNow() {
@@ -883,12 +889,24 @@ async function natPoll() {
     const r = JSON.parse(await svcCall({ op: natMode === 'web' ? 'mstate' : 'state' }));
     if (r && r.ok) natPos = { pos: r.pos || 0, playing: !!r.playing, at: Date.now() };
   } catch {}
+  clipSync();
+}
+// Le clip muet suit la position réelle de la chanson (avec l'intro éventuelle du clip en plus).
+function clipSync() {
+  if (!nativeOn || !S.video || userPaused || !(player && playerOk)) return;
+  try {
+    const n = natNow(), q = queue[qi], d = player.getDuration(); if (n == null || !(d > 0)) return;
+    const diff = q && q.ms ? d * 1000 - q.ms : 0, intro = diff > 2500 && diff < 25000 ? diff : 0;
+    const target = (n + intro) / 1000;
+    if (target > d - 16) return;   // au-delà, le clip boucle (on ne montre jamais sa fin)
+    if (Math.abs(player.getCurrentTime() - target) > 1.2) player.seekTo(target, true);
+  } catch {}
 }
 function natStart(mode) {
-  nativeOn = true; natMode = mode; natPos = { pos: 0, playing: true, at: Date.now() }; userPaused = false;
+  nativeOn = true; natPending = false; natMode = mode; natPos = { pos: 0, playing: true, at: Date.now() }; userPaused = false;
   document.body.classList.remove('loading'); stKey = '';
   try { if (player && playerOk) applyAudio(player); } catch {}
-  clearInterval(natTimer); natTimer = setInterval(natPoll, 4000); natPoll();
+  clearInterval(natTimer); natTimer = setInterval(natPoll, 4000); natPoll(); setTimeout(clipSync, 1500);
   // Filet de sécurité : la plateforme dit « je joue », mais on vérifie que du son sort vraiment du PC.
   // Sinon on remet le son du clip : on ne reste jamais dans le silence.
   const t = performance.now(), tok = playTok;
@@ -931,15 +949,36 @@ async function scPlay(url, tok) {
 }
 const backToOnda = () => setTimeout(() => invoke('win', { action: 'show' }), 1200);   // l'app du service passe devant : Onda reprend la main
 async function nativePlay(t) {
+  const tok0 = ++natTok;
+  natPending = PLAT(S.service); try { if (player && playerOk) applyAudio(player); } catch {}
+  try { await nativePlayInner(t); }
+  finally {
+    if (tok0 === natTok && !nativeOn) {   // la plateforme n'a pas pris le relais : on la fait taire, puis le clip retrouve le son
+      const was = natPending; natPending = false;
+      if (was) { platPause(); setTimeout(() => { if (!nativeOn && tok0 === natTok) platPause(); }, 4000); setTimeout(() => { if (!nativeOn && tok0 === natTok) platPause(); }, 10000); }
+      try { if (player && playerOk) applyAudio(player); } catch {}
+    }
+  }
+}
+let natTok = 0;
+async function nativePlayInner(t) {
   nativeOn = false; natMode = ''; natPos = null; clearInterval(natTimer); scStop(); userPaused = false;
   const tok = playTok, sv = S.service;
   const fail = (msg) => { if (tok === playTok) toast(msg + ' Le son passe par le clip en attendant.'); };
   const IS_LINUX = !IS_WIN && !IS_MAC;
   if ((sv === 'spotify' || sv === 'apple') && IS_LINUX) return fail(`${sv === 'spotify' ? 'Spotify' : 'Apple Music'} ne peut pas jouer dans Onda sous Linux (le moteur web de Linux n’a pas leur protection anti-copie).`);
-  if ((sv === 'apple' || sv === 'spotify') && IS_WIN) await invoke('player_park').catch(() => {});   // une page complètement cachée est mise en veille par Windows, son compris
   if (sv === 'apple') {   // le lecteur Apple Music caché dans Onda joue le titre (Windows : Widevine, Mac : FairPlay)
     let r = null; try { r = JSON.parse(await svcCall({ op: 'play', q: `${t.artist} ${t.name}` })); } catch {}
     if (tok !== playTok) return;
+    if (r && r.ok && r.pending) {   // testé : les titres protégés ne démarrent jamais ici (Apple refuse la clé) -> on n'attend que 4 s
+      for (let i = 0; i < 8; i++) {
+        await new Promise(res => setTimeout(res, 500));
+        if (tok !== playTok) return;
+        let s2 = null; try { s2 = JSON.parse(await svcCall({ op: 'state' })); } catch {}
+        if (s2 && s2.playing) return natStart('api');
+      }
+      return fail('Apple Music ne délivre ce titre qu’à son app ou à un navigateur certifié.');
+    }
     if (r && r.ok) return natStart('api');
     return fail(r && r.why === 'introuvable' ? 'Titre introuvable sur Apple Music.' : r && r.why === 'jeton' ? 'Connecte-toi à Apple Music dans Onda.' : `Apple Music refuse de jouer dans Onda (${(r && r.why) || 'sans réponse'}).`);
   }
@@ -1477,8 +1516,9 @@ async function nextVidBatch() {
   }
   return [];
 }
+let vidStartAt = 0;   // début de la vraie lecture du clip en cours
 function playNextId() {
-  fitVideo();
+  fitVideo(); vidStartAt = 0;
   if (vidIdx >= vidIds.length) {   // tous les clips essayés refusent d'être lus hors de YouTube : on cherche autrement
     if (vidBusy) return; vidBusy = true;
     return nextVidBatch().then((more) => {
@@ -1503,14 +1543,14 @@ function playNextId() {
           if (nativeOn) { e.target.seekTo(0); e.target.playVideo(); return; }   // le clip muet tourne en boucle : la plateforme décide de la fin
           if (S.repeat) { e.target.seekTo(0); e.target.playVideo(); } else if (queue[qi + 1]) step(1);
         }
-        if (e.data === 1) setTimeout(showVideo, 900); else showVideo();   // on laisse passer l'icône de lecture de YouTube
+        if (e.data === 1) { if (!vidStartAt) vidStartAt = performance.now(); setTimeout(showVideo, 3000); } else showVideo();   // on attend que le titre et les icônes de YouTube disparaissent
       },
     },
   });
 }
 // le clip n'est visible que sur l'écran Ambiance, quand il joue et que l'option est activée ; le son, lui, continue partout
 function showVideo() {
-  let on = !!(S.video && view === 'ambiance' && player && playerOk && player.getPlayerState() === 1);
+  let on = !!(S.video && view === 'ambiance' && player && playerOk && player.getPlayerState() === 1 && vidStartAt && performance.now() - vidStartAt > 2900);
   try {
     const d = player.getDuration(), c = player.getCurrentTime();
     if (on && d > 0 && d - c < 15) {
@@ -1951,6 +1991,8 @@ document.querySelector('.now .line').addEventListener('click', (e) => {
 });
 
 // ================= touches multimédia du clavier =================
+let mkOn = null;
+setInterval(() => { const want = !!(ownPlayer() && st.title); if (want !== mkOn) { mkOn = want; invoke('media_keys', { on: want }).catch(() => {}); } }, 1500);
 listen('media-key', (k) => { if (k === 'toggle') togglePlay(); else step(k === 'next' ? 1 : -1); });
 
 // ================= données =================
@@ -1974,7 +2016,7 @@ function onState(s) {
 }
 // Quand c'est l'app qui joue, l'état vient directement de son lecteur (identique sur Windows, Mac et Linux).
 const ownPlayer = () => direct() && player && playerOk && qi >= 0 && !!queue[qi];
-listen('state', (s) => { sysSt = { ...s, at: s.at || Date.now() }; if (!ownPlayer()) onState(s); });
+listen('state', (s) => { sysSt = { ...s, at: s.at || Date.now() }; if (S.service === 'system' && !ownPlayer()) onState(s); });
 setInterval(() => {
   if (!ownPlayer()) return;
   let ps = -1, cur = 0, dur = 0;
@@ -1984,7 +2026,7 @@ setInterval(() => {
   const nn = natNow();
   onState({ title: q.name, artist: q.artist, album: q.album || '', app: 'onda', playing: nn != null ? (natPos ? natPos.playing : true) : ps === 1 || ps === 3, pos: Math.round(nn != null ? nn : cur * 1000), dur: nn != null && q.ms ? q.ms : Math.round(dur * 1000), at: Date.now() });
 }, 500);
-listen('art', (x) => { if (ownPlayer() || x === art) return; art = x; buildCards(); buildSide(); renderArt(); });
+listen('art', (x) => { if (S.service !== 'system' || ownPlayer() || x === art) return; art = x; buildCards(); buildSide(); renderArt(); });
 listen('settings', (s) => { S = s; renderSettings(); });
 invoke('wallpaper').then(async (w) => { wallImg = await loadImg(w); bakedFor = null; renderArt(); });
 

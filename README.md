@@ -76,12 +76,14 @@ Onda essaie toujours de jouer le son **sur ta plateforme**, dans son lecteur int
 
 | Service | Windows | Mac | Linux |
 |---|:---:|:---:|:---:|
-| Spotify (Premium ou gratuit) | ✅ | ✅ | ❌ |
-| Apple Music | ✅ | ✅ | ❌ |
+| Spotify (Premium ou gratuit) | à confirmer | à confirmer | ❌ |
+| Apple Music | ❌ (sauf rares titres) | à confirmer | ❌ |
 | Deezer | ✅ | ✅ | ✅ |
 | SoundCloud | ✅ | ✅ | ✅ |
 | YouTube Music | ✅ | ✅ | ✅ |
 | Amazon Music | ❌ | ❌ | ❌ |
+
+**Apple Music sous Windows :** testé avec un vrai compte. Apple ne délivre la clé de déchiffrement de ses titres protégés qu'à son app et aux navigateurs certifiés, pas au moteur intégré d'Onda. Seuls quelques titres non protégés jouent ; pour les autres, Onda passe au son du clip après 4 secondes, sans jamais jouer les deux à la fois.
 
 **Quand c'est ❌**, la plateforme refuse de jouer dans une autre application (protections anti-copie absentes du moteur web de Linux, ou aucun moyen pour Amazon Music). Le son vient alors du **clip officiel** sur YouTube, Onda te le signale, et des publicités YouTube peuvent apparaître sur certains titres.
 
