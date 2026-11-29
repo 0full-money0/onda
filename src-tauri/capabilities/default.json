@@ -6,7 +6,8 @@
     "ext-*"
   ],
   "permissions": [
-    "core:default"
+    "core:default",
+    "dialog:default"
   ],
   "remote": {
     "urls": [

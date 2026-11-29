@@ -1601,6 +1601,161 @@ fn audio_thread(app: AppHandle) {
     }
 }
 
+// ---------- Mes fichiers : ta propre musique, rangée dans un dossier (synchronisable avec OneDrive, Drive, Dropbox) ----------
+
+const AUDIO_EXT: [&str; 9] = ["mp3", "flac", "m4a", "aac", "ogg", "opus", "wav", "wma", "alac"];
+
+/// Le dossier de la bibliothèque : choisi par la personne, sinon dans le dossier d'Onda.
+fn lib_root(sh: &Shared) -> PathBuf {
+    let s = sh.settings.lock().unwrap();
+    match s["libDir"].as_str() {
+        Some(d) if !d.is_empty() => PathBuf::from(d),
+        _ => data_dir().join("Musique"),
+    }
+}
+
+/// L'écran a le droit de lire les fichiers de ce dossier (et seulement lui).
+fn lib_allow(app: &AppHandle, root: &PathBuf) {
+    let _ = fs::create_dir_all(root.join("Fichiers"));
+    let _ = fs::create_dir_all(root.join("Pochettes"));
+    let _ = app.asset_protocol_scope().allow_directory(root, true);
+}
+
+fn clean_name(s: &str) -> String {
+    let t: String = s.chars().map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { ' ' } else { c }).collect();
+    let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+    t.chars().take(90).collect::<String>().trim().to_string()
+}
+
+fn audio_files(p: &PathBuf, out: &mut Vec<PathBuf>, depth: u32) {
+    if p.is_dir() {
+        if depth > 6 { return; }
+        if let Ok(rd) = fs::read_dir(p) {
+            for e in rd.flatten() { audio_files(&e.path(), out, depth + 1); }
+        }
+    } else if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
+        if AUDIO_EXT.contains(&ext.to_lowercase().as_str()) { out.push(p.clone()); }
+    }
+}
+
+#[tauri::command]
+fn lib_info(app: AppHandle, sh: Sh) -> Value {
+    let root = lib_root(&sh);
+    lib_allow(&app, &root);
+    json!({ "dir": root.to_string_lossy(), "custom": sh.settings.lock().unwrap()["libDir"].as_str().map(|s| !s.is_empty()).unwrap_or(false) })
+}
+
+/// Choisir des fichiers (ou un dossier) à ajouter.
+#[tauri::command]
+async fn lib_pick(app: AppHandle, folder: bool) -> Vec<String> {
+    use tauri_plugin_dialog::DialogExt;
+    if folder {
+        return app.dialog().file().set_title("Choisis un dossier de musique").blocking_pick_folder()
+            .and_then(|p| p.into_path().ok()).map(|p| vec![p.to_string_lossy().to_string()]).unwrap_or_default();
+    }
+    app.dialog().file().set_title("Ajoute ta musique à Onda").add_filter("Musique", &AUDIO_EXT).blocking_pick_files()
+        .unwrap_or_default().into_iter().filter_map(|p| p.into_path().ok()).map(|p| p.to_string_lossy().to_string()).collect()
+}
+
+/// Ajoute des fichiers (ou des dossiers entiers) : copiés dans la bibliothèque, avec titre, artiste, album, durée et pochette.
+#[tauri::command]
+async fn lib_import(app: AppHandle, paths: Vec<String>) -> Result<Vec<Value>, String> {
+    use lofty::prelude::*;
+    let sh = app.state::<Arc<Shared>>();
+    let root = lib_root(&sh);
+    lib_allow(&app, &root);
+    let mut files = Vec::new();
+    for p in &paths { audio_files(&PathBuf::from(p), &mut files, 0); }
+    let mut out = Vec::new();
+    for (k, src) in files.iter().enumerate() {
+        let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("mp3").to_lowercase();
+        let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("titre").to_string();
+        let (mut name, mut artist, mut album, mut ms, mut pic) = (String::new(), String::new(), String::new(), 0u64, None::<Vec<u8>>);
+        if let Ok(tf) = lofty::read_from_path(src) {
+            ms = tf.properties().duration().as_millis() as u64;
+            if let Some(tag) = tf.primary_tag().or_else(|| tf.first_tag()) {
+                name = tag.title().map(|s| s.to_string()).unwrap_or_default();
+                artist = tag.artist().map(|s| s.to_string()).unwrap_or_default();
+                album = tag.album().map(|s| s.to_string()).unwrap_or_default();
+                pic = tag.pictures().first().map(|p| p.data().to_vec());
+            }
+        }
+        if name.is_empty() {   // pas d'étiquette : « Artiste - Titre » dans le nom du fichier
+            if let Some((a, t)) = stem.split_once(" - ") { artist = a.trim().to_string(); name = t.trim().to_string(); } else { name = stem.clone(); }
+        }
+        // copie dans la bibliothèque (chemin relatif : il reste valable sur un autre PC synchronisé)
+        let base = clean_name(&if artist.is_empty() { name.clone() } else { format!("{artist} - {name}") });
+        let base = if base.is_empty() { format!("titre {}", now_ms() + k as i64) } else { base };
+        let mut rel = format!("Fichiers/{base}.{ext}");
+        let mut n = 2;
+        while root.join(&rel).exists() {
+            let same = fs::metadata(root.join(&rel)).map(|m| m.len()).ok() == fs::metadata(src).map(|m| m.len()).ok();
+            if same { break; }   // déjà dans la bibliothèque
+            rel = format!("Fichiers/{base} ({n}).{ext}"); n += 1;
+        }
+        let dst = root.join(&rel);
+        if !dst.exists() && fs::copy(src, &dst).is_err() { continue; }
+        let mut art = String::new();
+        if let Some(bytes) = pic {
+            let a = format!("Pochettes/{base}.jpg");
+            if fs::write(root.join(&a), bytes).is_ok() { art = a; }
+        }
+        out.push(json!({ "id": rel.clone(), "file": rel, "n": name, "a": artist, "al": album, "ms": ms, "art": art }));
+    }
+    Ok(out)
+}
+
+/// La bibliothèque (titres, playlists, historique) : un fichier dans le dossier, rien sur un serveur.
+#[tauri::command]
+fn lib_load(sh: Sh) -> Value {
+    let root = lib_root(&sh);
+    fs::read_to_string(root.join("onda-bibliotheque.json")).ok().and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_else(|| json!({ "tracks": [], "playlists": [], "recent": [] }))
+}
+
+#[tauri::command]
+fn lib_save(sh: Sh, data: Value) -> Result<(), String> {
+    let root = lib_root(&sh);
+    let _ = fs::create_dir_all(&root);
+    let tmp = root.join("onda-bibliotheque.json.tmp");
+    fs::write(&tmp, serde_json::to_string_pretty(&data).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, root.join("onda-bibliotheque.json")).map_err(|e| e.to_string())
+}
+
+/// Changer le dossier de la bibliothèque (par exemple un dossier OneDrive) : tout y est recopié, puis Onda l'utilise.
+#[tauri::command]
+async fn lib_move(app: AppHandle) -> Result<Value, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let sh = app.state::<Arc<Shared>>();
+    let picked = app.dialog().file().set_title("Où ranger ta bibliothèque Onda ?").blocking_pick_folder()
+        .and_then(|p| p.into_path().ok());
+    let Some(base) = picked else { return Ok(json!({ "dir": lib_root(&sh).to_string_lossy(), "moved": false })) };
+    let old = lib_root(&sh);
+    let new = if base.file_name().map(|n| n == "Onda").unwrap_or(false) { base } else { base.join("Onda") };
+    lib_allow(&app, &new);
+    // si ce dossier contient déjà une bibliothèque (un autre PC synchronisé), on la garde telle quelle
+    if !new.join("onda-bibliotheque.json").exists() && old != new {
+        for sub in ["Fichiers", "Pochettes"] {
+            if let Ok(rd) = fs::read_dir(old.join(sub)) {
+                for e in rd.flatten() { let _ = fs::copy(e.path(), new.join(sub).join(e.file_name())); }
+            }
+        }
+        let _ = fs::copy(old.join("onda-bibliotheque.json"), new.join("onda-bibliotheque.json"));
+    }
+    update_settings(&app, &sh, &json!({ "libDir": new.to_string_lossy() }));
+    Ok(json!({ "dir": new.to_string_lossy(), "moved": true }))
+}
+
+/// Retirer un titre de la bibliothèque (le fichier copié est supprimé, l'original n'est jamais touché).
+#[tauri::command]
+fn lib_remove(sh: Sh, file: String, art: String) {
+    let root = lib_root(&sh);
+    for rel in [file, art] {
+        if rel.is_empty() || rel.contains("..") { continue; }
+        let _ = fs::remove_file(root.join(rel));
+    }
+}
+
 // ---------- Démarrage ----------
 
 fn main() {
@@ -1648,6 +1803,7 @@ fn main() {
     builder
         .manage(shared.clone())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
@@ -1666,7 +1822,7 @@ fn main() {
                 .build(),
         )
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_scene(app)))
-        .invoke_handler(tauri::generate_handler![init, set_settings, set_source, spotify_status, spotify_connect, spotify_disconnect, spotify_api, video_search, open_service, player_open, player_play, player_data, update_check, update_install, svc_cmd, mac_music, has_app, player_park, media_keys, screens_ext, player_show, player_nav, player_search, close_service, media_cmd, http_get, open_url, wallpaper, win])
+        .invoke_handler(tauri::generate_handler![init, set_settings, set_source, spotify_status, spotify_connect, spotify_disconnect, spotify_api, video_search, open_service, player_open, player_play, player_data, update_check, update_install, svc_cmd, mac_music, has_app, player_park, media_keys, screens_ext, player_show, player_nav, player_search, close_service, media_cmd, http_get, open_url, wallpaper, win, lib_info, lib_pick, lib_import, lib_load, lib_save, lib_move, lib_remove])
         .on_window_event(|w, e| {
             if let WindowEvent::CloseRequested { .. } = e {
                 if w.label() == "scene" {
@@ -1676,6 +1832,7 @@ fn main() {
         })
         .setup(move |app| {
             let handle = app.handle().clone();
+            { let sh = app.state::<Arc<Shared>>(); let root = lib_root(&sh); lib_allow(&handle, &root); }
             // Fenêtre de lumière : transparente, par-dessus tout, traversée par les clics
             if let Some(ov) = app.get_webview_window("overlay") {
                 if let Ok(Some(m)) = ov.primary_monitor() {

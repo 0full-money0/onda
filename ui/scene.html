@@ -435,7 +435,7 @@
   #kin .ktitle { font-size:11vh; font-weight:900; letter-spacing:-.015em; line-height:1; animation:kLine 1s cubic-bezier(.2,.9,.25,1); text-wrap:balance; max-width:84vw; }
   #kin .kartist { font-size:3.2vh; font-weight:700; color:color-mix(in srgb, var(--c1) 70%, #fff); animation:kNext 1s .25s cubic-bezier(.2,.9,.25,1) both; }
   #kin .ksub { font-size:2.4vh; font-weight:600; opacity:.45; max-width:70vw; }
-  @keyframes kLine { from { opacity:0; transform:translateY(5vh) scale(.94); filter:blur(1.2vh); } }
+  @keyframes kLine { from { opacity:0; transform:translateY(3vh); filter:blur(1.2vh); } }
   @keyframes kNext { from { opacity:0; transform:translateY(3vh); } }
   @keyframes kUp { from { transform:translateY(7vh); opacity:.8; } }
 
@@ -472,7 +472,7 @@
   #kin .kscat { position:relative; width:84vw; height:68vh; }
   #kin .xw { position:absolute; left:var(--x); top:var(--y); translate:-50% -50%; rotate:var(--r); font-size:var(--fs); font-weight:900; line-height:1; white-space:nowrap;
     opacity:0; animation:popIn .38s cubic-bezier(.2,1.5,.35,1) var(--d) forwards; filter:drop-shadow(0 .6vh 2.5vh rgba(0,0,0,.6)); }
-  @keyframes popIn { from { opacity:0; transform:scale(.2); } to { opacity:1; transform:none; } }
+  @keyframes popIn { from { opacity:0; transform:scale(1.25); filter:blur(.8vh); } to { opacity:1; transform:none; filter:none; } }
 
   /* style « fendu » : le premier mot énorme, le reste en petit */
   #kin .ksplit { display:flex; flex-direction:column; align-items:inherit; gap:1.2vh; max-width:86vw; }
@@ -480,7 +480,7 @@
   #kin .ksplit .rest { font-family:var(--fb); font-size:3.4vh; font-weight:600; letter-spacing:.24em; text-transform:uppercase; }
   #kin .ksplit .rest span { opacity:0; animation:restIn .35s ease-out var(--d) forwards; margin-right:.4em; display:inline-block; }
   @keyframes restIn { from { opacity:0; transform:translateY(2vh); } to { opacity:1; transform:none; } }
-  @keyframes splitBig { from { opacity:0; transform:scale(.6) translateY(4vh); letter-spacing:.2em; } to { opacity:1; transform:none; } }
+  @keyframes splitBig { from { opacity:0; transform:scale(1.18) translateY(2vh); filter:blur(1vh); } to { opacity:1; transform:none; filter:none; } }
 
   /* style « surligné » : chaque mot s'allume dans un bloc de couleur */
   #kin .kblock { display:flex; flex-wrap:wrap; gap:1vh .9vh; max-width:78vw; justify-content:inherit; }
@@ -591,7 +591,7 @@
   #kinGfx .g-scan.on { opacity:calc(.7 + var(--bp, 0) * .3); }
   #kinGfx .g-grain { inset:-50%; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.55'/></svg>");
     mix-blend-mode:overlay; animation:gGrain .5s steps(4) infinite; }
-  #kinGfx .g-grain.on { opacity:.5; }
+  #kinGfx .g-grain.on { opacity:.25; }
   @keyframes gGrain { 25% { transform:translate(-3%, 2%); } 50% { transform:translate(2%, -3%); } 75% { transform:translate(-2%, -1%); } }
   #kinGfx .g-tape { inset:auto -20%; top:calc(50% - 4vh); height:8vh; rotate:-9deg; background:var(--c1); display:flex; align-items:center; overflow:hidden; }
   #kinGfx .g-tape.on { opacity:.9; }
@@ -645,7 +645,7 @@
   body.zenLyr #kinOut { display:flex; }
   #kinOut.go { animation:kOut .38s cubic-bezier(.5,0,.75,0) forwards; }
   #kinOut.go.tr-slide, #kinOut.go.tr-wipe { animation-name:kOutL; } #kinOut.go.tr-zoom { animation-name:kOutZ; } #kinOut.go.tr-glitch { animation-name:kOutG; animation-timing-function:steps(3); }
-  @keyframes kOut { to { opacity:0; filter:blur(1vh); transform:scale(.92); } }
+  @keyframes kOut { to { opacity:0; filter:blur(1.2vh); transform:scale(1.06); } }
   @keyframes kOutL { to { opacity:0; transform:translateX(-14vw); } }
   @keyframes kOutZ { to { opacity:0; transform:scale(1.5); } }
   @keyframes kOutG { 50% { transform:translateX(3vw) skewX(12deg); opacity:.6; } to { opacity:0; transform:translateX(-4vw); } }
@@ -660,6 +660,17 @@
   /* ---------- mur d'écrans : chaque écran a sa part du clip et un mot de la chaîne ---------- */
   body.wall #kinHit, body.wall #mosaic { display:none !important; }   /* l'écran principal garde le montage complet */
   #kinMotif { position:fixed; inset:0; z-index:7; pointer-events:none; display:none; }
+  /* Mes fichiers : zone de dépôt, en-tête de la bibliothèque locale */
+  #dropZone { position:fixed; inset:0; z-index:950; display:none; place-items:center; background:rgba(8,8,14,.72); backdrop-filter:blur(1.2vh); pointer-events:none; }
+  body.dragging #dropZone { display:grid; }
+  #dropZone > div { display:grid; gap:1.4vh; justify-items:center; padding:6vh 9vh; border:.35vh dashed rgba(255,255,255,.5); border-radius:3vh; }
+  #dropZone b { font-size:3.4vh; } #dropZone span { font-size:1.7vh; color:rgba(255,255,255,.65); }
+  .ltools { display:flex; flex-wrap:wrap; gap:1vh; margin:1.4vh 0 2.4vh; }
+  .ltools button { height:4.4vh; padding:0 1.8vh; border-radius:99px; font-size:1.5vh; font-weight:650; background:rgba(255,255,255,.1); }
+  .ltools button:hover { background:rgba(255,255,255,.18); }
+  .ldir { font-size:1.35vh; color:rgba(255,255,255,.55); margin-top:-1vh; margin-bottom:2vh; word-break:break-all; }
+  .lempty { padding:6vh 3vh; text-align:center; border:.25vh dashed rgba(255,255,255,.22); border-radius:2.4vh; color:rgba(255,255,255,.7); font-size:1.7vh; line-height:1.6; }
+  #act input { width:100%; box-sizing:border-box; height:4vh; margin:.4vh 0; padding:0 1.2vh; border-radius:1vh; border:0; background:rgba(255,255,255,.12); color:#fff; font:inherit; font-size:1.5vh; outline:none; }
   /* chaque mot n'apparaît qu'au moment où il est chanté : jamais la phrase entière d'avance, jamais la ligne suivante */
   #kin .kc .w { opacity:0; animation:kWord .5s cubic-bezier(.2,.9,.25,1) var(--d) forwards, kShow .16s ease var(--d) forwards; }
   @keyframes kShow { to { opacity:1; } }
@@ -711,10 +722,10 @@
   #mosaic .mc span.out { animation:mOut .3s ease-in forwards; }
   #mosaic .punch { animation:mPunch .3s cubic-bezier(.2,1.4,.3,1); } #mosaic .zoom { animation:mZoom .4s cubic-bezier(.2,.9,.25,1); }
   #mosaic .slide { animation:mSlide .35s cubic-bezier(.2,.9,.25,1); } #mosaic .glitch { animation:mGlitch .3s steps(4); } #mosaic .blur { animation:mBlur .45s cubic-bezier(.2,.9,.25,1); }
-  @keyframes mPunch { from { opacity:0; transform:scale(2); } } @keyframes mZoom { from { opacity:0; transform:scale(.3); } }
+  @keyframes mPunch { from { opacity:0; transform:scale(2); } } @keyframes mZoom { from { opacity:0; transform:scale(1.4); filter:blur(1vh); } }
   @keyframes mSlide { from { opacity:0; transform:translateX(40%); } } @keyframes mBlur { from { opacity:0; filter:blur(2vh); transform:scale(1.3); } }
   @keyframes mGlitch { 0% { opacity:0; transform:translateX(-10%); text-shadow:.5vh 0 #ff2a6d, -.5vh 0 #05d9e8; } 60% { opacity:1; transform:translateX(6%) skewX(-10deg); } 100% { transform:none; } }
-  @keyframes mOut { to { opacity:0; transform:scale(.85); } }
+  @keyframes mOut { to { opacity:0; transform:scale(1.08); filter:blur(.8vh); } }
 
   /* le clip monté sur le rythme (mode edit) */
   body.zenLyr #vid.punch { animation:vPunch .22s ease-out; }
@@ -829,6 +840,8 @@
   <img id="bg" alt=""><img id="bgOld" alt="">
   <div id="brand"><div id="bTitle"><b id="btT"></b><span id="btA"></span></div><div class="bb"><i style="--h:4vh;--i:0"></i><i style="--h:9vh;--i:1"></i><i style="--h:14vh;--i:2"></i><i style="--h:18vh;--i:3"></i><i style="--h:14vh;--i:4"></i><i style="--h:9vh;--i:5"></i><i style="--h:4vh;--i:6"></i></div><b>ONDA</b></div>
   <div id="vid"><div id="yt"></div></div>
+  <audio id="loc" preload="auto"></audio>
+  <div id="dropZone"><div><b>Dépose ta musique ici</b><span>MP3, FLAC, M4A, OGG, WAV… ou des dossiers entiers</span></div></div>
   <div id="ytaBox" style="position:fixed;left:-480px;top:0;width:400px;height:300px;opacity:0;pointer-events:none"><div id="yta"></div></div>
   <div id="vshade"></div>
   <div id="glow"></div>
@@ -846,6 +859,8 @@
       <button class="lnav on" data-p="home"><svg viewBox="0 0 24 24"><path d="M12 3 3 10.5V21h6v-6h6v6h6V10.5z"/></svg>Accueil</button>
       <button class="lnav acct" data-p="mine"><svg viewBox="0 0 24 24"><path d="M9.2 17.6a2.6 2.6 0 1 1-1.6-2.4V6.3l9.4-2.1v10.1a2.6 2.6 0 1 1-1.6-2.4V7.2L9.2 8.6z"/></svg>Ma musique</button>
       <button class="lnav acct" data-p="lists"><svg viewBox="0 0 24 24"><path d="M4 6h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm13-3.5 5 3-5 3z"/></svg>Playlists</button>
+      <button class="lnav" data-p="files"><svg viewBox="0 0 24 24"><path d="M4 4h7l2 2h7v14H4zm8 5.5v5.2a2 2 0 1 0 1.5 1.9V11h2.5V9.5z"/></svg>Mes fichiers</button>
+      <button class="lnav" data-p="myplists"><svg viewBox="0 0 24 24"><path d="M4 6h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm14-4v4h-3v2h3v4h2v-4h3v-2h-3v-4z"/></svg>Mes playlists</button>
       <button class="lnav" data-p="favs"><svg viewBox="0 0 24 24"><path d="M12 20.5 4.2 13A5 5 0 0 1 11.3 6l.7.7.7-.7a5 5 0 0 1 7.1 7z"/></svg>Favoris</button>
       <button class="lnav" data-p="recent"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-8.5 6h2.2A7 7 0 1 0 12 5zm-1 4h2v4.6l3.2 1.9-1 1.7L11 12.7z"/></svg>Récents</button>
     </div>
@@ -890,7 +905,7 @@
   <div id="zinfo"><b id="zt"></b><span id="za"></span><i><u id="zfill"></u></i></div>
   <video id="camv" muted playsinline></video><div id="camDot">Caméra active · rien n'est enregistré</div>
   <div class="glass frost" id="more"></div>
-  <div class="glass frost" id="act"><b id="actT"></b><button data-x="now">Lire maintenant</button><button data-x="next">Lire juste après</button><button data-x="end">Ajouter à la fin de la file</button><button data-x="fav" id="actFav">Ajouter aux favoris</button></div>
+  <div class="glass frost" id="act"><b id="actT"></b><button data-x="now">Lire maintenant</button><button data-x="next">Lire juste après</button><button data-x="end">Ajouter à la fin de la file</button><button data-x="fav" id="actFav">Ajouter aux favoris</button><button data-x="pl">Ajouter à une playlist…</button></div>
   <div class="glass" id="toast"></div>
   <div class="glass frost" id="upd"><span id="updTxt"></span><button class="cta" id="updGo">Mettre à jour</button><button class="ghost" id="updLater">Plus tard</button></div>
 
@@ -954,6 +969,7 @@ const SERVICES = [
   { id:'deezer', name:'Deezer', color:'#b266ff', icon:G('<path fill="currentColor" stroke="none" d="M12 20.8 4 13a5 5 0 0 1 7-7.1l1 1 1-1a5 5 0 0 1 7 7.1z"/>') },
   { id:'soundcloud', name:'SoundCloud', color:'#ff7a2e', icon:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M1.175 12.225c-.051 0-.094.046-.101.1l-.233 2.154.233 2.105c.007.058.05.098.101.098.05 0 .09-.04.099-.098l.255-2.105-.27-2.154c0-.057-.045-.1-.09-.1m-.899.828c-.06 0-.091.037-.104.094L0 14.479l.165 1.308c0 .055.045.094.09.094s.089-.045.104-.104l.21-1.319-.21-1.334c0-.061-.044-.09-.09-.09m1.83-1.229c-.061 0-.12.045-.12.104l-.21 2.563.225 2.458c0 .06.045.12.119.12.061 0 .105-.061.121-.12l.254-2.474-.254-2.548c-.016-.06-.061-.12-.121-.12m.945-.089c-.075 0-.135.06-.15.135l-.193 2.64.21 2.544c.016.077.075.138.149.138.075 0 .135-.061.15-.15l.24-2.532-.24-2.623c0-.075-.06-.135-.135-.135l-.031-.017zm1.155.36c-.005-.09-.075-.149-.159-.149-.09 0-.158.06-.164.149l-.217 2.43.2 2.563c0 .09.075.157.159.157.074 0 .148-.068.148-.158l.227-2.563-.227-2.444.033.015zm.809-1.709c-.101 0-.18.09-.18.181l-.21 3.957.187 2.563c0 .09.08.164.18.164.094 0 .174-.09.18-.18l.209-2.563-.209-3.972c-.008-.104-.088-.18-.18-.18m.959-.914c-.105 0-.195.09-.203.194l-.18 4.872.165 2.548c0 .12.09.209.195.209.104 0 .194-.089.21-.209l.193-2.548-.192-4.856c-.016-.12-.105-.21-.21-.21m.989-.449c-.121 0-.211.089-.225.209l-.165 5.275.165 2.52c.014.119.104.225.225.225.119 0 .225-.105.225-.225l.195-2.52-.196-5.275c0-.12-.105-.225-.225-.225m1.245.045c0-.135-.105-.24-.24-.24-.119 0-.24.105-.24.24l-.149 5.441.149 2.503c.016.135.121.24.256.24s.24-.105.24-.24l.164-2.503-.164-5.456-.016.015zm.749-.134c-.135 0-.255.119-.255.254l-.15 5.322.15 2.473c0 .15.12.255.255.255s.255-.12.255-.27l.15-2.474-.165-5.307c0-.148-.12-.27-.271-.27m1.005.166c-.164 0-.284.135-.284.285l-.103 5.143.135 2.474c0 .149.119.277.284.277.149 0 .271-.12.284-.285l.121-2.443-.135-5.112c-.012-.164-.135-.285-.285-.285m1.184-.945c-.045-.029-.105-.044-.165-.044s-.119.015-.165.044c-.09.054-.149.15-.149.255v.061l-.104 6.048.115 2.449v.008c.008.06.03.135.074.18.058.061.142.104.234.104.08 0 .158-.044.209-.09.058-.06.091-.135.091-.225l.015-.24.117-2.203-.135-6.086c0-.104-.061-.193-.135-.239l-.002-.022zm1.006-.547c-.045-.045-.09-.061-.15-.061-.074 0-.149.016-.209.061-.075.061-.119.15-.119.24v.029l-.137 6.609.076 1.215.061 1.185c0 .164.148.314.328.314.181 0 .33-.15.33-.329l.15-2.414-.15-6.637c0-.12-.074-.221-.165-.277m8.934 3.777c-.405 0-.795.086-1.139.232-.24-2.654-2.46-4.736-5.188-4.736-.659 0-1.305.135-1.889.359-.225.09-.27.18-.285.359v9.368c.016.18.15.33.33.345h8.185C22.681 17.218 24 15.914 24 14.28s-1.319-2.952-2.938-2.952"/></svg>' },
   { id:'amazon', name:'Amazon Music', color:'#3fd9e0', icon:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M14.8454 9.4083c-1.3907 1.0194-3.405 1.563-5.1424 1.563a9.333 9.333 0 0 1-6.2768-2.3835c-.1313-.117-.0143-.277.1415-.1846a12.693 12.693 0 0 0 6.285 1.6574c1.5384 0 3.2348-.318 4.7917-.9764.2359-.0985.4328.1538.203.324h-.002zm.5784-.6564c-.1784-.2257-1.1753-.1087-1.6225-.0554-.1374.0164-.158-.1026-.0349-.1867.796-.5558 2.0984-.3958 2.2502-.2092.1539.1867-.041 1.4872-.7856 2.1087-.1149.0964-.2236.0451-.1723-.082.1682-.4165.5436-1.3498.3651-1.5754zm-1.5917-4.1702v-.5394c0-.082.0615-.1375.1374-.1375h2.4348c.078 0 .1395.0554.1395.1354v.4636c0 .078-.0656.1805-.1846.3405L15.0997 6.635c.4677-.0102.9641.0595 1.3887.2974.0964.0534.123.1334.1292.2113v.5744c0 .082-.0882.1723-.1784.123a2.8163 2.8163 0 0 0-2.5723.0062c-.0861.0451-.1743-.0451-.1743-.1251v-.5477c0-.0882.002-.238.0902-.3713l1.4626-2.0881h-1.2718c-.078 0-.1415-.0534-.1436-.1354l.002.002zm4.808-.7466c1.0995 0 1.6944.9395 1.6944 2.1333 0 1.1528-.6564 2.0676-1.6943 2.0676-1.079 0-1.6656-.9395-1.6656-2.1087 0-1.1774.5948-2.0922 1.6656-2.0922zm.0062.7713c-.5456 0-.5805.7384-.5805 1.202 0 .4615-.0061 1.4481.5744 1.4481.5743 0 .601-.7958.601-1.282 0-.318-.0144-.6994-.1108-1.001-.082-.2625-.2482-.3671-.4841-.3671zm-6.008 3.3414c-.0493.041-.1395.0451-.1744.0164-.2543-.1949-.4246-.4923-.4246-.4923-.4061.4123-.6954.5374-1.2225.5374-.6215 0-1.1077-.3835-1.1077-1.1486a1.2512 1.2512 0 0 1 .7897-1.2041c.402-.1764.9641-.2072 1.3928-.2564 0 0 .0349-.4615-.0902-.6297a.521.521 0 0 0-.4164-.1908c-.2728 0-.5395.1477-.5928.4328-.0144.082-.0739.1518-.1395.1436L9.945 5.08a.1292.1292 0 0 1-.1108-.1537c.1641-.8657.9498-1.1282 1.6554-1.1282.361 0 .8307.0964 1.1158.3671.359.3344.3262.7795.3262 1.2677v1.1487c0 .3446.1436.4964.279.681.0471.0677.0574.1477-.002.197-.1519.125-.5703.4881-.5703.4881zm-.7467-1.7969v-.16c-.5353 0-1.1015.115-1.1015.7426 0 .318.1662.5333.4513.5333.2051 0 .3938-.1272.5128-.3344.1436-.2564.1374-.4943.1374-.7815zM2.9278 7.948c-.0472.041-.1375.045-.1723.0163-.2544-.1949-.4246-.4923-.4246-.4923-.4082.4123-.6954.5374-1.2226.5374-.6235 0-1.1076-.3835-1.1076-1.1486a1.2512 1.2512 0 0 1 .7897-1.2041c.402-.1764.964-.2072 1.3928-.2564 0 0 .0348-.4615-.0903-.6297a.521.521 0 0 0-.4164-.1908c-.2748 0-.5395.1477-.5928.4328-.0143.082-.0759.1518-.1395.1436L.2345 5.08a.1292.1292 0 0 1-.1087-.1537c.162-.8657.9497-1.1282 1.6553-1.1282.361 0 .8308.0964 1.1159.3671.359.3344.324.7795.324 1.2677v1.1487c0 .3446.1437.4964.279.681.0472.0677.0575.1477-.002.197-.1518.125-.5702.4881-.5702.4881zm-.7446-1.797v-.16c-.5354 0-1.1015.115-1.1015.7426 0 .318.164.5333.4512.5333.2052 0 .3939-.1272.5128-.3344.1436-.2564.1375-.4943.1375-.7815zm2.9127-.3343v2.002a.1379.1379 0 0 1-.1395.1374H4.218a.1374.1374 0 0 1-.1395-.1374v-3.766a.1379.1379 0 0 1 .1395-.1375h.6913a.1374.1374 0 0 1 .1374.1374v.482h.0143c.1805-.4758.519-.6994.9744-.6994.4636 0 .7528.2236.962.6995a1.0523 1.0523 0 0 1 1.0215-.6995c.3118 0 .6502.1272.8574.4143.236.318.1867.7795.1867 1.1857v2.3855c0 .076-.0636.1354-.1436.1354H8.181a.1374.1374 0 0 1-.1334-.1354v-2.004c0-.16.0144-.558-.0205-.7077-.0554-.2564-.2215-.3282-.4369-.3282a.4923.4923 0 0 0-.441.3118c-.076.1908-.0698.5087-.0698.724v2.0041c0 .076-.0635.1354-.1435.1354h-.7385a.1374.1374 0 0 1-.1333-.1354v-2.004c0-.4226.0677-1.042-.4574-1.042-.5334 0-.5128.603-.5128 1.042h.002zm16.8077 2.002a.1374.1374 0 0 1-.1374.1374h-.7405a.1374.1374 0 0 1-.1374-.1374v-3.766a.1374.1374 0 0 1 .1374-.1375h.683c.0821 0 .1396.0636.1396.1067v.5764h.0143c.2051-.517.4964-.7631 1.0092-.7631.3323 0 .6564.119.8636.4451.1928.3036.1928.8123.1928 1.1774V7.837a.1395.1395 0 0 1-.1415.119h-.7426a.1395.1395 0 0 1-.1313-.119V5.552c0-.763-.2933-.7856-.4635-.7856-.197 0-.357.1538-.4246.2953a1.7025 1.7025 0 0 0-.1231.722l.002 2.0349zM.1914 20.0582c-.1271 0-.1907-.0615-.1907-.1907v-4.4491c0-.1272.0636-.1908.1907-.1908H.616c.0616 0 .1129.0144.1477.039.0349.0246.0595.0738.0718.1436l.0575.3035c.6133-.4184 1.2102-.6276 1.7907-.6276.5948 0 .9969.2256 1.2081.6769.6318-.4513 1.2636-.677 1.8954-.677.441 0 .7794.1231 1.0153.3693.236.2502.3549.603.3549 1.0584v3.3538c0 .1271-.0656.1907-.1928.1907h-.5641c-.1272 0-.1928-.0615-.1928-.1907v-3.085c0-.318-.0616-.5539-.1805-.7057-.1231-.1538-.3139-.2297-.5744-.2297-.4677 0-.9353.1436-1.4092.4307a.997.997 0 0 1 .0103.1416v3.448c0 .1272-.0636.1908-.1908.1908H3.297c-.1272 0-.1908-.0615-.1908-.1907v-3.085c0-.318-.0615-.5539-.1825-.7057-.1231-.1538-.3139-.2297-.5744-.2297-.4861 0-.9517.1395-1.399.4205v3.5999c0 .1271-.0615.1907-.1907.1907H.1914zm9.731.1436c-.4533 0-.8-.1272-1.044-.3815-.242-.2544-.3631-.6133-.3631-1.0769v-3.321c0-.1292.0615-.1927.1908-.1927h.564c.1293 0 .1929.0635.1929.1907v3.0215c0 .3425.0656.5948.201.7569.1333.162.3487.242.642.242.4595 0 .923-.1518 1.3887-.4574v-3.565c0-.1272.0615-.1908.1908-.1908h.564c.1293 0 .1929.0636.1929.1908v4.4511c0 .1252-.0636.1887-.1928.1887h-.4103c-.0636 0-.1149-.0123-.1497-.0369-.0349-.0266-.0575-.0738-.0718-.1436l-.0657-.3323c-.5948.437-1.204.6564-1.8297.6564zm5.4399 0c-.5374 0-1.0195-.0882-1.4461-.2666a.3754.3754 0 0 1-.158-.1047c-.0287-.039-.043-.0984-.043-.1805v-.2687c0-.1148.0369-.1723.1148-.1723.0452 0 .1231.0205.238.0575.4225.1333.8615.199 1.3128.199.3138 0 .5517-.0616.7138-.1806.164-.121.244-.2954.244-.523a.4923.4923 0 0 0-.1476-.3734 1.606 1.606 0 0 0-.5415-.285l-.8144-.3037c-.7097-.2605-1.0625-.7056-1.0625-1.3333 0-.4143.16-.7487.484-1.001.3221-.2543.7447-.3815 1.2677-.3815a3.487 3.487 0 0 1 1.2164.2195c.076.0246.1313.0574.1641.0985.0308.041.0472.1025.0472.1846v.2584c0 .1149-.041.1723-.123.1723a.8615.8615 0 0 1-.2216-.0472 3.5495 3.5495 0 0 0-1.0359-.1538c-.6112 0-.919.2072-.919.6195 0 .164.0514.2953.154.3897.1025.0964.3035.201.603.3159l.7466.2872c.3774.1436.6482.318.8144.519.1661.1989.2482.4574.2482.7753 0 .4513-.1682.8102-.5067 1.0769-.3385.2666-.7877.4-1.3497.4v.002zm3.0645-.1436c-.1272 0-.1928-.0615-.1928-.1907v-4.4491c0-.1272.0656-.1908.1928-.1908h.5641c.1272 0 .1928.0636.1928.1908v4.4511c0 .1251-.0656.1887-.1928.1887h-.564zm.2872-5.688c-.1846 0-.3303-.0513-.437-.1559a.558.558 0 0 1-.1579-.4143c0-.1724.0534-.3098.158-.4144a.5907.5907 0 0 1 .4369-.158c.1846 0 .3282.0534.4349.158.1066.1026.1579.242.1579.4144 0 .1702-.0513.3076-.158.4143-.1046.1026-.2502.1559-.4348.1559zm4.002 5.7926c-.7529 0-1.3293-.2133-1.7272-.642-.4-.4307-.599-1.0502-.599-1.8625 0-.8061.2052-1.4318.6175-1.8728.4102-.441.9948-.6625 1.7476-.6625.3446 0 .683.0615 1.0154.1825.0697.0247.119.0554.1477.0944s.043.1026.043.1908v.2564c0 .1271-.041.1907-.123.1907-.0329 0-.082-.0082-.1539-.0287a2.8307 2.8307 0 0 0-.7959-.1128c-.5353 0-.923.1333-1.1589.404s-.3528.6996-.3528 1.2924v.123c0 .5764.119 1.001.359 1.2718.24.2687.6174.404 1.1343.404.2666 0 .5538-.043.8615-.1332.0718-.0206.119-.0288.1436-.0288.082 0 .1251.0636.1251.1908v.2585c0 .082-.0123.1435-.039.1805-.0246.0369-.0759.0718-.1518.1025-.3138.1354-.6769.201-1.0933.201z"/></svg>' },
+  { id:'local', name:'Mes fichiers', color:'#ffd27a', icon:G('<path d="M4 4h7l2 2h7v14H4z"/><path d="M12 10v5.5"/><circle cx="10.6" cy="15.8" r="1.6"/><path d="M12 10h3"/>') },
   { id:'system', name:'Une app de ce PC', color:'#ffffff', icon:G('<rect x="3.5" y="5" width="17" height="11" rx="2"/><path d="M9 19.5h6M12 16v3.5"/>') }];
 const svc = () => SERVICES.find(s => s.id === S.service) || null;
 const isWeb = () => !!S.service && S.service !== 'system';
@@ -1011,6 +1027,7 @@ async function chooseService(id, forceLogin) {
   S.service = id; invoke('set_settings', { patch: { service: id } }); renderService();
   acctState = ''; cardKey = ''; sideKey = ''; libStack = []; lib = { page: 'home' }; buildCards(); buildSide();
   if (id === 'system') { invoke('close_service'); return setView('library'); }
+  if (id === 'local') { invoke('close_service').catch(() => {}); lib = { page: 'files' }; setView('library'); return renderLib(); }   // ta musique : aucun compte
   if ((S.logged || {})[id] && !forceLogin) { invoke('open_service', { id, show: false, login: false }).catch(() => {}); setView('library'); return loadAccount(); }
   try { await invoke('open_service', { id, show: true, login: true }); setView('service'); }
   catch (e) { toast('Impossible d\u2019ouvrir ce service : ' + e); }
@@ -1170,7 +1187,7 @@ function natNow() {
 }
 async function natPoll() {
   if (!nativeOn || natMode === 'sys') return;
-  if (natMode === 'yta') { try { natPos = { pos: yta.getCurrentTime() * 1000, playing: yta.getPlayerState() === 1, at: Date.now() }; } catch {} clipSync(); return; }
+  if (natMode === 'yta' || natMode === 'loc') { const A = AU(); try { natPos = { pos: A.getCurrentTime() * 1000, playing: A.getPlayerState() === 1, at: Date.now() }; } catch {} clipSync(); return; }
   try {
     const r = JSON.parse(await svcCall({ op: natMode === 'web' ? 'mstate' : 'state' }));
     if (r && r.ok) natPos = { pos: r.pos || 0, playing: !!r.playing, at: Date.now() };
@@ -1196,7 +1213,7 @@ function natStart(mode) {
   nativeOn = true; natPending = false; natMode = mode; natPos = { pos: 0, playing: true, at: Date.now() }; userPaused = false;
   if (!S.video) document.body.classList.remove('loading'); stKey = '';
   try { if (player && playerOk) applyAudio(player); } catch {}
-  clearInterval(natTimer); natTimer = setInterval(natPoll, mode === 'yta' ? 250 : 4000); natPoll(); setTimeout(clipSync, 1500);
+  clearInterval(natTimer); natTimer = setInterval(natPoll, mode === 'yta' || mode === 'loc' ? 250 : 4000); natPoll(); setTimeout(clipSync, 1500);
   // Filet de sécurité : la plateforme dit « je joue », mais on vérifie que du son sort vraiment du PC.
   // Sinon on remet le son du clip : on ne reste jamais dans le silence.
   const t = performance.now(), tok = playTok;
@@ -1205,7 +1222,7 @@ function natStart(mode) {
     if (!IS_WIN && !lastAudio) return;   // Mac / Linux sans écoute du son du PC : pas de vérification (Windows l'a toujours)
     if (heardAt > t + 1200) return;                      // du son sort bien
     const m = natMode; nativeOn = false; natMode = ''; clearInterval(natTimer);
-    if (m === 'sc') scStop(); else if (m === 'yta') ytaStop(); else svcCall({ op: 'silence' }).catch(() => {});
+    if (m === 'sc') scStop(); else if (m === 'yta') ytaStop(); else if (m === 'loc') locStop(); else svcCall({ op: 'silence' }).catch(() => {});
     try { if (player && playerOk) applyAudio(player); } catch {}
     toast(`${(svc() && svc().name) || 'Ta plateforme'} n’a produit aucun son dans Onda : le son passe par le clip.`);
   }, 6500);
@@ -1284,11 +1301,31 @@ async function officialAudio(t) {   // la piste de l'album : chaîne « - Topic 
   } catch {}
   return [];
 }
+// lecteur des fichiers : mêmes gestes que le lecteur de la version officielle
+const locEl = () => $('loc');
+const LOCA = {
+  pauseVideo() { locEl().pause(); }, playVideo() { locEl().play().catch(() => {}); }, stopVideo() { locEl().pause(); },
+  seekTo(s) { try { locEl().currentTime = s; } catch {} }, unMute() { locEl().muted = false; }, mute() { locEl().muted = true; }, setVolume(v) { locEl().volume = v / 100; },
+  getPlayerState() { const e = locEl(); return e.ended ? 0 : e.paused ? 2 : e.readyState < 3 ? 3 : 1; },
+  getCurrentTime() { return locEl().currentTime || 0; }, getDuration() { return locEl().duration || 0; },
+};
+const AU = () => natMode === 'loc' ? LOCA : yta;
+function locStop() { try { const e = locEl(); e.pause(); } catch {} }
+async function locPlay(t, tok0) {   // ton fichier : il charge, puis attend le clip derrière ONDA, et tout part ensemble
+  const e = locEl(); e.src = fileUrl(t.file); e.muted = false; e.volume = 1;
+  try { await new Promise((ok, ko) => { const to = setTimeout(() => ko('délai'), 8000); e.oncanplay = () => { clearTimeout(to); ok(); }; e.onerror = () => { clearTimeout(to); ko('fichier illisible'); }; e.load(); }); }
+  catch (err) { if (tok0 === natTok) toast(`Impossible de lire ce fichier (${err}).`); return false; }
+  if (tok0 !== natTok) return false;
+  try { const d = e.duration * 1000; if (d > 0 && queue[qi] && !queue[qi].ms) queue[qi].ms = d; } catch {}
+  e.onended = () => { if (!(nativeOn && natMode === 'loc')) return; if (S.repeat) { e.currentTime = 0; e.play(); } else if (queue[qi + 1]) step(1); };
+  await ytaHold(tok0, LOCA);
+  return tok0 === natTok;
+}
 let ytaQuiet = false;   // pendant la préparation, le son chargé reste muet (aucun bout de musique avant le vrai départ)
-async function ytaHold(tok0) {   // (6 s au plus) son et clip se préparent cachés derrière ONDA, puis partent ensemble, calés
+async function ytaHold(tok0, A = yta) {   // (6 s au plus) son et clip se préparent cachés derrière ONDA, puis partent ensemble, calés
   const wantClip = () => S.video && view === 'ambiance' && !document.body.classList.contains('noclip');
-  const go = () => { ytaQuiet = false; try { yta.seekTo(0, true); yta.unMute(); yta.setVolume(100); yta.playVideo(); } catch {} };
-  try { yta.pauseVideo(); yta.seekTo(0, true); } catch {}
+  const go = () => { ytaQuiet = false; try { A.seekTo(0, true); A.unMute(); A.setVolume(100); A.playVideo(); } catch {} };
+  try { A.pauseVideo(); A.seekTo(0, true); } catch {}
   if (!wantClip()) return go();
   const t0 = performance.now(), wait = (ms) => new Promise(r => setTimeout(r, ms));
   let ready = false;
@@ -1308,7 +1345,7 @@ async function ytaHold(tok0) {   // (6 s au plus) son et clip se préparent cach
     } catch {}
   }
   go();
-  for (let i = 0; i < 20; i++) { let ps = -1; try { ps = yta.getPlayerState(); } catch {} if (ps === 1) break; await wait(100); }
+  for (let i = 0; i < 20; i++) { let ps = -1; try { ps = A.getPlayerState(); } catch {} if (ps === 1) break; await wait(100); }
 }
 async function ytaPlay(t, tok0, idP) {
   const ids = await (idP || officialAudio(t)); if (!ids || !ids.length || tok0 !== natTok) return false;
@@ -1335,12 +1372,17 @@ async function ytaPlay(t, tok0, idP) {
 }
 async function nativePlay(t) {
   const tok0 = ++natTok;
-  ytaStop();
+  ytaStop(); locStop();
   nativeOn = false; natMode = ''; natPos = null; clearInterval(natTimer); scStop(); userPaused = false;   // remis à zéro à chaque titre (sinon l'état du titre d'avant bloquait le son)
   natPending = true; try { if (player && playerOk) applyAudio(player); } catch {}   // le clip reste muet pendant qu'on cherche le bon son
+  if (t.file) {   // ta musique : le fichier lui-même, pas de version cherchée ailleurs
+    const ok = await locPlay(t, tok0);
+    if (tok0 !== natTok) return;
+    if (ok) { natStart('loc'); try { lyrMatch(locEl().duration * 1000); } catch {} return; }
+  }
   const idP = officialAudio(t);   // la version officielle est cherchée tout de suite, en parallèle
   // testé : Apple refuse ses titres protégés au moteur d'Onda sous Windows -> on ne fait pas attendre, on passe à la version officielle
-  const skip = S.service === 'apple' && IS_WIN;
+  const skip = (S.service === 'apple' && IS_WIN) || S.service === 'local';   // Mes fichiers : pas de plateforme à essayer
   try { if (!skip) await Promise.race([nativePlayInner(t), new Promise(r => setTimeout(r, 6500))]); }
   finally {
     if (tok0 === natTok && !nativeOn) {   // la plateforme n'a pas pris le relais : on la fait taire…
@@ -1419,7 +1461,7 @@ let curVid = '';
 function rememberVid() { try { if (vidTrack && curVid) localStorage.setItem(vcKey(vidTrack), JSON.stringify([curVid])); } catch {} }
 async function prefetchNext() {   // prépare le clip et le son du titre suivant pendant que celui-ci joue
   const n = queue[qi + 1]; if (!n) return;
-  officialAudio(n).catch(() => {});
+  if (!n.file) officialAudio(n).catch(() => {});
   if (n.vid) return;
   try { if (localStorage.getItem(vcKey(n))) return; } catch {}
   const ids = rankVideos(await invoke('video_search', { q: vidQueries(n)[0] }).catch(() => []), n).slice(0, 4);
@@ -1556,6 +1598,37 @@ let lib = { page: 'home' }, libStack = [], libSeq = 0, libLists = {}, libCache =
 const cached = async (url) => libCache[url] || (libCache[url] = await getJson(url));
 const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20.5 4.2 13A5 5 0 0 1 11.3 6l.7.7.7-.7a5 5 0 0 1 7.1 7z"/></svg>';
 const rowStore = new Map(); let rowSeq = 0;
+// ===== Mes fichiers : ta musique, tes playlists, dans un dossier (synchronisable avec OneDrive, Drive, Dropbox) =====
+let LIB = { tracks: [], playlists: [], recent: [] }, libDir = '', libSaveT = 0;
+const SEP = navigator.userAgent.includes('Windows') ? '\\' : '/';
+const fileUrl = (rel) => rel ? window.__TAURI__.core.convertFileSrc(libDir + SEP + rel.replace(/[\/\\]/g, SEP)) : '';
+const locT = (x) => ({ name: x.n, artist: x.a || '', album: x.al || '', ms: x.ms || 0, file: x.file, artRel: x.art || '', art: fileUrl(x.art), id: 'loc:' + x.file });
+const plItem = (t) => ({ name: t.name, artist: t.artist, album: t.album || '', ms: t.ms || 0, file: t.file || '', artRel: t.artRel || '', art: t.file ? '' : (t.art || ''), vid: t.vid || '', id: t.file ? '' : (t.id || '') });
+const plTrack = (x) => x.file ? { ...x, art: fileUrl(x.artRel), id: 'loc:' + x.file } : x;
+function libSave() { clearTimeout(libSaveT); libSaveT = setTimeout(() => invoke('lib_save', { data: LIB }).catch((e) => toast('Bibliothèque non enregistrée : ' + e)), 400); }
+async function libLoad() {
+  try { const i = await invoke('lib_info'); libDir = i.dir; } catch {}
+  try { const d = await invoke('lib_load'); LIB = { tracks: d.tracks || [], playlists: d.playlists || [], recent: d.recent || [] }; } catch {}
+}
+async function libImport(paths) {
+  if (!paths || !paths.length) return;
+  toast('Ajout de ta musique…');
+  let got = []; try { got = await invoke('lib_import', { paths }); } catch (e) { return toast('Impossible d’ajouter ces fichiers : ' + e); }
+  const known = new Set(LIB.tracks.map(x => x.file)); let n = 0;
+  for (const x of got) if (!known.has(x.file)) { LIB.tracks.push(x); known.add(x.file); n++; }
+  LIB.tracks.sort((p, q) => (p.a || '').localeCompare(q.a || '') || (p.n || '').localeCompare(q.n || ''));
+  libSave();
+  toast(n ? `${n} titre${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} à ta musique.` : got.length ? 'Ces titres sont déjà dans ta musique.' : 'Aucun fichier de musique trouvé.');
+  if (lib.page === 'files') renderLib(); else { libStack = []; lib = { page: 'files' }; setView('library'); renderLib(); }
+}
+// glisser-déposer de fichiers ou de dossiers sur la fenêtre
+listen('tauri://drag-enter', () => document.body.classList.add('dragging'));
+listen('tauri://drag-leave', () => document.body.classList.remove('dragging'));
+listen('tauri://drag-drop', (e) => { document.body.classList.remove('dragging'); const p = e && e.payload && (e.payload.paths || e.payload); if (Array.isArray(p)) libImport(p); });
+function plCreate(name, first) {
+  const p = { id: 'p' + Date.now().toString(36), name: (name || '').trim() || 'Ma playlist', items: first ? [plItem(first)] : [] };
+  LIB.playlists.push(p); libSave(); return p;
+}
 function rowsHtml(list, name, max = 300) {
   libLists[name] = list;
   const key = name + ':' + (++rowSeq); rowStore.set(key, list);
@@ -1576,7 +1649,24 @@ async function renderLib() {
   const hasAcct = ACCT.includes(S.service) && !!acctGet(); document.querySelectorAll('.lnav.acct').forEach(n => { n.style.display = hasAcct ? '' : 'none'; });
   if (!el.innerHTML || lib.page === 'plist') el.innerHTML = '<div class="lnote">Chargement…</div>';
   const lists = {}; libLists = lists;
-  if (lib.page === 'favs') {
+  if (lib.page === 'files') {   // ta musique à toi
+    const tr = LIB.tracks.map(locT);
+    html = `<div class="lhead"><div><small>Sur ce PC</small><h2>Mes fichiers</h2><p>${tr.length} titre${tr.length > 1 ? 's' : ''}</p>${tr.length ? '<button class="cta" data-playall="locF">Tout lire</button>' : ''}</div></div>`
+      + `<div class="ltools"><button data-lib="add">Ajouter des fichiers</button><button data-lib="folder">Ajouter un dossier</button><button data-lib="move">Ranger la bibliothèque ailleurs (OneDrive…)</button></div>`
+      + `<div class="ldir">Bibliothèque : ${esc(libDir)}</div>`
+      + (tr.length ? rowsHtml(tr, 'locF') : '<div class="lempty">Dépose ici tes fichiers de musique ou des dossiers entiers, ou clique « Ajouter des fichiers ».<br>Onda les range dans sa bibliothèque, sans pub et sans connexion.</div>');
+  } else if (lib.page === 'myplists') {   // tes playlists
+    const pl = LIB.playlists;
+    html = `<div class="lhead"><div><small>Onda</small><h2>Mes playlists</h2><p>${pl.length} playlist${pl.length > 1 ? 's' : ''}</p></div></div><div class="ltools"><button data-lib="newpl">Nouvelle playlist</button></div>`
+      + (pl.length ? '<div class="lcards">' + pl.map((p, k) => { const c = p.items.map(plTrack).find(x => x.art); return `<div class="lcard" data-mypl="${esc(p.id)}" style="animation-delay:${Math.min(k, 14) * 35}ms">${c ? `<img src="${esc(c.art)}" alt="" loading="lazy">` : '<span class="lpl"></span>'}<b>${esc(p.name)}</b><i>${p.items.length} titre${p.items.length > 1 ? 's' : ''}</i></div>`; }).join('') + '</div>'
+        : '<div class="lempty">Aucune playlist pour l’instant.<br>Clic droit sur un titre puis « Ajouter à une playlist… », ou « Nouvelle playlist ».</div>');
+  } else if (lib.page === 'mypl') {
+    const p = LIB.playlists.find(x => x.id === lib.id);
+    if (!p) html = '<div class="lnote">Cette playlist n’existe plus.</div>';
+    else { const tr = p.items.map(plTrack); lists.myplSrc = p.id;
+      html = `<div class="lhead"><div><small>Playlist</small><h2>${esc(p.name)}</h2><p>${tr.length} titre${tr.length > 1 ? 's' : ''}</p>${tr.length ? '<button class="cta" data-playall="mypl">Lire</button>' : ''}</div></div><div class="ltools"><button data-lib="plrename">Renommer</button><button data-lib="pldel">Supprimer la playlist</button></div>`
+        + (tr.length ? rowsHtml(tr, 'mypl') : '<div class="lempty">Playlist vide : clic droit sur un titre puis « Ajouter à une playlist… ».</div>'); }
+  } else if (lib.page === 'favs') {
     const fv = store('favs');
     html = '<h3>Tes favoris</h3>' + (fv.length ? rowsHtml(fv, 'fav') : '<div class="lnote">Aucun favori pour l’instant. Clique le cœur d’un titre pour l’ajouter.</div>');
   } else if (lib.page === 'recent') {   // écoutes du compte + titres lancés depuis l'app
@@ -1674,6 +1764,17 @@ $('libBody').onclick = (e) => {
   const mo = e.target.closest('[data-more]'); if (mo) { const rows = mo.previousElementSibling; rows.outerHTML = rowsHtml(rowStore.get(mo.dataset.more) || [], mo.dataset.more.split(':')[0], 1e9); mo.remove(); return; }
   const ra = e.target.closest('[data-acct]'); if (ra) { if (ra.dataset.acct === 'retry') loadAccount(); else chooseService(S.service, true); return; }
   const pl = e.target.closest('[data-plist]'); if (pl) return libGo({ page: 'plist', id: pl.dataset.plist, name: pl.dataset.name });
+  const mp = e.target.closest('[data-mypl]'); if (mp) return libGo({ page: 'mypl', id: mp.dataset.mypl });
+  const lb = e.target.closest('[data-lib]');
+  if (lb) {
+    const a = lb.dataset.lib;
+    if (a === 'add' || a === 'folder') return invoke('lib_pick', { folder: a === 'folder' }).then(libImport).catch(() => {});
+    if (a === 'move') return invoke('lib_move').then(async (r) => { if (!r.moved) return; await libLoad(); renderLib(); toast('Bibliothèque rangée dans ' + r.dir + ' : elle se synchronise avec ce dossier.'); }).catch((e2) => toast('Impossible de déplacer la bibliothèque : ' + e2));
+    if (a === 'newpl') { askName('Nom de la nouvelle playlist', '', (n) => { const p = plCreate(n); libGo({ page: 'mypl', id: p.id }); }); return; }
+    const p = LIB.playlists.find(x => x.id === lib.id); if (!p) return;
+    if (a === 'plrename') return askName('Nouveau nom', p.name, (n) => { p.name = n || p.name; libSave(); renderLib(); });
+    if (a === 'pldel') { LIB.playlists = LIB.playlists.filter(x => x !== p); libSave(); lib = libStack.pop() || { page: 'myplists' }; renderLib(); return toast(`Playlist « ${p.name} » supprimée.`); }
+  }
   const al = e.target.closest('[data-album]'); if (al) return libGo({ page: 'album', id: al.dataset.album });
   const ar = e.target.closest('[data-artist]'); if (ar) return libGo({ page: 'artist', id: ar.dataset.artist });
 };
@@ -1771,9 +1872,22 @@ function buildSide() {
 
 // Menu d'un titre : lire maintenant, juste après, à la fin de la file, ou favori.
 let actItem = null;
+function askName(label, val, done) {
+  const m = $('act'); actItem = null;
+  m.innerHTML = `<b>${esc(label)}</b><input id="askIn" maxlength="60" value="${esc(val || '')}"><button data-ok="1">Valider</button>`;
+  m.classList.add('open'); m.style.left = (innerWidth / 2 - 160) + 'px'; m.style.top = (innerHeight / 2 - 80) + 'px';
+  const i = $('askIn'); i.focus(); i.select();
+  const ok = () => { const v = i.value.trim(); m.classList.remove('open'); actReset(); if (v || val) done(v); };
+  i.onkeydown = (ev) => { if (ev.key === 'Enter') ok(); if (ev.key === 'Escape') { m.classList.remove('open'); actReset(); } };
+  m.querySelector('[data-ok]').onclick = (ev) => { ev.stopPropagation(); ok(); };
+}
+const ACT_HTML = '<b id="actT"></b><button data-x="now">Lire maintenant</button><button data-x="next">Lire juste après</button><button data-x="end">Ajouter à la fin de la file</button><button data-x="fav" id="actFav">Ajouter aux favoris</button><button data-x="pl">Ajouter à une playlist…</button>';
+function actReset() { $('act').innerHTML = ACT_HTML; }
 function askTrack(e, it) {
   e.stopPropagation(); if (e.preventDefault) e.preventDefault();
-  actItem = it; const m = $('act');
+  actReset(); actItem = it; const m = $('act');
+  if (it.list && libLists.mypl === it.list) m.insertAdjacentHTML('beforeend', '<button data-x="plrm">Retirer de la playlist</button>');
+  if (it.t && it.t.file && lib.page === 'files') m.insertAdjacentHTML('beforeend', '<button data-x="locrm">Retirer de ma bibliothèque</button>');
   $('actT').textContent = `${it.album ? 'Album · ' : ''}${it.t.name} · ${it.t.artist}`;
   $('actFav').textContent = isFav(it.t) ? 'Retirer des favoris' : 'Ajouter aux favoris';
   m.classList.add('open');
@@ -1781,7 +1895,20 @@ function askTrack(e, it) {
   m.style.left = Math.min(e.clientX, innerWidth - r.width - 12) + 'px';
   m.style.top = Math.min(e.clientY, innerHeight - r.height - 12) + 'px';
 }
-$('act').onclick = (e) => { const b = e.target.closest('[data-x]'); if (b && actItem) runAct(actItem, b.dataset.x); };
+$('act').onclick = (e) => {
+  const b = e.target.closest('[data-x]'); if (!b || !actItem) return;
+  const x = b.dataset.x, it = actItem;
+  if (x === 'pl') {   // choisir la playlist
+    e.stopPropagation();
+    $('act').innerHTML = `<b>Ajouter « ${esc(it.t.name)} » à…</b>` + LIB.playlists.map(p => `<button data-x="pl:${esc(p.id)}">${esc(p.name)}</button>`).join('') + '<button data-x="pl:new">+ Nouvelle playlist</button>';
+    actItem = it; return;
+  }
+  if (x === 'pl:new') { e.stopPropagation(); return askName('Nom de la nouvelle playlist', '', (n) => { const p = plCreate(n, it.t); toast(`« ${it.t.name} » ajouté à « ${p.name} ».`); }); }
+  if (x.startsWith('pl:')) { const p = LIB.playlists.find(q => q.id === x.slice(3)); $('act').classList.remove('open'); if (p) { p.items.push(plItem(it.t)); libSave(); toast(`« ${it.t.name} » ajouté à « ${p.name} ».`); if (lib.page === 'mypl') renderLib(); } return; }
+  if (x === 'plrm') { const p = LIB.playlists.find(q => q.id === lib.id); $('act').classList.remove('open'); if (p) { p.items.splice(it.k, 1); libSave(); renderLib(); } return; }
+  if (x === 'locrm') { const t = it.t; $('act').classList.remove('open'); LIB.tracks = LIB.tracks.filter(q => q.file !== t.file); libSave(); invoke('lib_remove', { file: t.file, art: t.artRel || '' }).catch(() => {}); renderLib(); return toast(`« ${t.name} » retiré de ta musique.`); }
+  runAct(it, x);
+};
 // Un clic : le titre part tout de suite. Clic droit : le petit menu (juste après, à la fin, favori).
 let tipShown = false;
 addEventListener('pointerdown', (e) => {   // flash sur ce qu'on vient de toucher
@@ -1818,6 +1945,32 @@ function runAct(it, x) {
 };
 
 // ================= paroles =================
+// Onda écoute : il compare le son qui sort réellement du PC avec le début de chaque ligne, et trouve le vrai décalage
+// de CETTE chanson (mesuré : la voix arrive souvent 0,5 à 0,7 s après l'heure notée dans les paroles).
+const SYNC_PRIOR = 450;
+let syncFor = null, syncVal = SYNC_PRIOR, syncBins = new Map(), syncAt = 0, syncN = 0;
+function syncOff() { if (syncFor !== lyr) { syncFor = lyr; syncVal = SYNC_PRIOR; syncBins = new Map(); syncN = 0; } return syncVal; }
+function syncFeed(level) {   // chaque relevé du son, rangé par tranche de 50 ms de la chanson
+  const n = natNow(); if (n == null || !lyr || !lyr.length || userPaused) return;
+  syncOff(); const k = Math.round(n / 50), b = syncBins.get(k);
+  if (b) { b[0] += level; b[1]++; } else { syncBins.set(k, [level, 1]); if (syncBins.size > 9000) syncBins.delete(syncBins.keys().next().value); }
+  const now = performance.now(); if (now - syncAt > 5000) { syncAt = now; syncSolve(n); }
+}
+function syncSolve(n) {
+  const at = (t) => { let a = 0, c = 0; for (let k = Math.round((t - 75) / 50); k <= Math.round((t + 75) / 50); k++) { const b = syncBins.get(k); if (b) { a += b[0]; c += b[1]; } } return c ? a / c : null; };
+  const lines = lyr.map(x => x.t).filter((t, j) => t < n - 1800 && lyr[j].text && (!j || t - lyr[j - 1].t > 900));
+  if (lines.length < 8) return;
+  const curve = [];
+  for (let off = -400; off <= 1300; off += 50) {
+    let s2 = 0, c = 0;
+    for (const t of lines) { const a = at(t + off - 250), b = at(t + off + 250); if (a != null && b != null) { s2 += b - a; c++; } }
+    if (c >= 6) curve.push([off, s2 / c]);
+  }
+  if (curve.length < 10) return;
+  const best = curve.reduce((p, q) => q[1] > p[1] ? q : p), mags = curve.map(x => Math.abs(x[1])).sort((p, q) => p - q), med = mags[mags.length >> 1] || 1e-9;
+  if (best[1] <= 0 || best[1] < med * 2.2) return;   // pas assez net : on garde la valeur actuelle
+  syncN++; syncVal = Math.round(syncN === 1 ? best[0] : syncVal * 0.6 + best[0] * 0.4);
+}
 function sylCount(w) {   // syllabes chantées d'un mot (groupes de voyelles ; le « e » muet final ne compte pas)
   const x = (w || '').toLowerCase().replace(/[^a-zàâäéèêëîïôöùûüÿœæ']/g, '');
   let n = (x.match(/[aeiouyàâäéèêëîïôöùûüÿœæ]+/g) || []).length;
@@ -1908,8 +2061,8 @@ function lyrOffset() {
 }
 setInterval(() => {
   if (!document.body.classList.contains('lyr')) return;
-  const nn = natNow(), ms = nn != null ? nn - lyrUser() : nowPos(st) - lyrOffset(); let i = -1;
-  const LEAD = 350;   // la ligne apparaît un peu avant d'être chantée : son animation d'entrée est finie quand la voix arrive
+  const nn = natNow(), ms = nn != null ? nn - lyrUser() - syncOff() : nowPos(st) - lyrOffset(); let i = -1;
+  const LEAD = 180;   // la ligne apparaît un peu avant d'être chantée : son animation d'entrée est finie quand la voix arrive
   for (let k = 0; k < lyr.length; k++) { if (lyr[k].t <= ms + LEAD) i = k; else break; }
   if (i === lyrIdx) return;
   lyrIdx = i;
@@ -2037,7 +2190,7 @@ function togglePlay() {
   if (nativeOn) {
     const platOn = !userPaused;   // on suit ce que la personne a demandé, pas ce que dit la plateforme (parfois faux pendant un chargement)
     if (natMode === 'sc') { try { scW && scW.toggle(); } catch {} }
-    else if (natMode === 'yta') { try { if (platOn) yta.pauseVideo(); else yta.playVideo(); } catch {} }
+    else if (natMode === 'yta' || natMode === 'loc') { try { if (platOn) AU().pauseVideo(); else AU().playVideo(); } catch {} }
     else if (natMode === 'web') svcCall({ op: 'mtoggle' }).catch(() => {});
     else if (natMode === 'sys') invoke('media_cmd', { name: 'toggle' }); else svcCall({ op: platOn ? 'pause' : 'resume' }).catch(() => {});
     natPos = { pos: natNow() || 0, playing: !platOn, at: Date.now() };
@@ -2130,6 +2283,7 @@ let beatGaps = [], bpm = 0, treble = 0, trebAvg = 0, trebPeak = 0.01;
 let volPeak = 0.02, volNow = 0, volAvg = 0.3;   // force du son en direct (0..1) et sa moyenne : un mot « dit fort » dépasse la moyenne
 listen('audio', (a) => {
   lastAudio = performance.now();
+  if (a.l != null && nativeOn) syncFeed(a.l);
   if (a.l != null) { volPeak = Math.max(volPeak * 0.9995, a.l, 0.005); const nv = Math.min(1, a.l / volPeak); volNow = volNow * 0.4 + nv * 0.6; volAvg = volAvg * 0.985 + nv * 0.015; }
   if (a.h != null) { trebPeak = Math.max(trebPeak * 0.9995, a.h, 0.005); const nt = Math.min(1, a.h / trebPeak); treble = treble * 0.6 + nt * 0.4; trebAvg = trebAvg * 0.98 + nt * 0.02; }
   if (a.l > 0.003 || a.b > 0.008) heardAt = lastAudio;
@@ -2347,8 +2501,9 @@ addEventListener('resize', () => { setTimeout(layout, 60); });
 function stopAllAudio() {   // clip, version officielle, plateforme, SoundCloud : plus rien ne joue
   try { if (player && playerOk && player.getPlayerState() === 1) player.pauseVideo(); } catch {}
   try { if (yta && ytaOk) yta.pauseVideo(); } catch {}
+  locStop();
   try { if (scW) scW.pause(); } catch {}
-  if (nativeOn && natMode !== 'yta' && natMode !== 'sc') svcCall({ op: natMode === 'web' ? 'mtoggle_off' : 'pause' }).catch(() => {});
+  if (nativeOn && natMode !== 'yta' && natMode !== 'sc' && natMode !== 'loc') svcCall({ op: natMode === 'web' ? 'mtoggle_off' : 'pause' }).catch(() => {});
   if (nativeOn) { userPaused = true; natPos = { pos: natNow() || 0, playing: false, at: Date.now() }; }
   showNow(false);
 }
@@ -2386,10 +2541,10 @@ const MOODW = {
 };
 const MOODS = {   // le montage de chaque ambiance : mouvements de caméra, graphismes, force des coups
   melancolie: { cams: ['push', 'drift', 'pull', 'tiltSlow'], kick: 0.008, shake: 0, gfx: ['bars', 'grain'], flash: false, acc: 0.7, looks: ['bw', 'dark', ''] },
-  romance:    { cams: ['drift', 'push', 'panSlowL', 'panSlowR'], kick: 0.012, shake: 0, gfx: ['bars', 'circles'], flash: false, acc: 0.85, looks: ['tint', '', 'duo'] },
-  groove:     { cams: ['panSlowL', 'push', 'panSlowR', 'tiltSlow', 'drift'], kick: 0.02, shake: 0, gfx: ['circles', 'frame', 'eq'], flash: true, acc: 1, looks: ['', 'tint', 'duo', 'bw'] },
-  hype:       { cams: ['push', 'panL', 'punchIn', 'panR', 'tilt', 'whip'], kick: 0.035, shake: 0.4, gfx: ['grid', 'eq', 'frame'], flash: true, acc: 1.2, looks: ['', 'duo', 'bw', 'tint'] },
-  sombre:     { cams: ['pull', 'drift', 'tiltSlow', 'push'], kick: 0.02, shake: 0, gfx: ['frame', 'grain', 'scan'], flash: true, acc: 0.9, looks: ['dark', 'bw', ''] },
+  romance:    { cams: ['drift', 'push', 'panSlowL', 'panSlowR'], kick: 0.012, shake: 0, gfx: ['bars', 'grain'], flash: false, acc: 0.85, looks: ['tint', '', 'duo'] },
+  groove:     { cams: ['panSlowL', 'push', 'panSlowR', 'tiltSlow', 'drift'], kick: 0.02, shake: 0, gfx: ['bars', 'grain'], flash: true, acc: 1, looks: ['', 'tint', 'duo', 'bw'] },
+  hype:       { cams: ['push', 'panL', 'punchIn', 'panR', 'tilt', 'whip'], kick: 0.035, shake: 0.4, gfx: ['bars', 'grain'], flash: true, acc: 1.2, looks: ['', 'duo', 'bw', 'tint'] },
+  sombre:     { cams: ['pull', 'drift', 'tiltSlow', 'push'], kick: 0.02, shake: 0, gfx: ['grain', 'bars'], flash: true, acc: 0.9, looks: ['dark', 'bw', ''] },
 };
 let moodKey = '', moodNow = null;
 function songMood() {
@@ -2826,7 +2981,7 @@ function kinOutro() {   // générique de fin, dans le style de la chanson
   const step = Math.max(40, Math.min(160, (bpm ? 60000 / bpm / 4 : 80) * (m.flash ? 1 : 1.8)));
   it.innerHTML = [...t].map((c, j) => `<i style="--d:${Math.round(od * 300 + j * step)}ms">${c === ' ' ? '&nbsp;' : esc(c)}</i>`).join('');
   el.querySelector('.sig').textContent = 'ONDA';
-  gfxSet(m.flash ? ['bars', 'scan'] : ['bars', 'grain']);
+  gfxSet(['bars', 'grain']);
   camMove = { id: m.name === 'hype' ? 'punchIn' : 'pull', t0: performance.now(), dur: od * 1000, side: 1 };
   if (m.name === 'hype') [0.2, 0.45, 0.62].forEach((f) => setTimeout(() => { retrig($('kinCut'), 'go'); camKz += 0.12; }, od * 1000 * f));
   extEmit('ext-idle', {});
@@ -2857,7 +3012,7 @@ function kinBeat() {
   if (chorus && kinBeats % 4 === 0 && (kinEdit.fx === 'flash' || kinEdit.fx === 'zoom')) retrig($('kinFlash'), 'go');
   extEmit('ext-beat', { flash: chorus && kinBeats % 4 === 0 });
   if (mosaicOn) { const cs = $('mosaic').children; for (let j = 0; j < (chorus ? cs.length : 2); j++) { const c = cs[Math.floor(Math.random() * cs.length)]; if (c) { c.classList.add('hit'); setTimeout(() => c.classList.remove('hit'), 120); } } }
-  if (kinGram && !LITE && chorus && kinBeats % 4 === 0) {   // formes graphiques : au refrain seulement, une mesure sur deux
+  if (false) {   // formes graphiques sur les temps forts : retirées (trop chargé)
     const sh = kinGram.shapes[kinBeats % kinGram.shapes.length], el = document.createElement('i');
     el.className = sh; if (sh === 'bar') { el.style.top = (10 + Math.random() * 70) + 'vh'; el.style.setProperty('--dy', (Math.random() > 0.5 ? 30 : -30) + 'vh'); }
     if (sh === 'slash') el.style.rotate = (Math.random() > 0.5 ? -28 : 28) + 'deg';
@@ -3041,7 +3196,7 @@ document.querySelector('.now .line').addEventListener('click', (e) => {
   player.seekTo(f * d, true); lyrIdx = -2; $('fill').style.transform = `scaleX(${f})`; $('knob').style.left = (f * 100) + '%';
   const sk = Math.round(f * (((queue[qi] && queue[qi].ms) || d * 1000)));
   if (nativeOn && natMode === 'sc') { try { scW && scW.seekTo(sk); } catch {} natPos = { pos: sk, playing: true, at: Date.now() }; }
-  else if (nativeOn && natMode === 'yta') { try { yta.seekTo(sk / 1000, true); } catch {} natPos = { pos: sk, playing: true, at: Date.now() }; }
+  else if (nativeOn && (natMode === 'yta' || natMode === 'loc')) { try { AU().seekTo(sk / 1000, true); } catch {} natPos = { pos: sk, playing: true, at: Date.now() }; }
   else if (nativeOn) svcCall({ op: 'seek', q: String(sk) }).catch(() => {});
 });
 
@@ -3112,7 +3267,8 @@ function start() {
       setTimeout(() => setView('service'), 26000);
     }
     else if (!S.service) setView('home');
-    else { if (isWeb()) invoke('open_service', { id: S.service, show: false, login: false }).catch(() => {}); setView('library'); }
+    else { if (isWeb() && S.service !== 'local') invoke('open_service', { id: S.service, show: false, login: false }).catch(() => {}); if (S.service === 'local') lib = { page: 'files' }; setView('library'); }
+    libLoad().then(() => { if (lib.page === 'files' || lib.page === 'myplists') renderLib(); });
     loadAccount();   // la musique du compte, une fois la page du service chargée
     setTimeout(() => ytaEnsure().catch(() => {}), 3000);   // le lecteur audio est prêt avant le premier clic
     if (S.cam) camStart();   // l'effet 3D démarre dès l'intro
