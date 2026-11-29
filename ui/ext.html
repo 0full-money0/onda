@@ -58,6 +58,11 @@
   @keyframes beat { to { transform:scaleY(.4); } }
   #logo b { font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:7vh; font-weight:800; letter-spacing:.45em; padding-left:.45em; }
   #yt0 { position:fixed; left:-9999px; }
+  /* illustrations des paroles et balayage de transition d'un écran à l'autre */
+  #mo { position:fixed; inset:0; pointer-events:none; }
+  #sweep { position:fixed; top:0; bottom:0; left:0; width:30vw; background:linear-gradient(90deg, transparent, var(--c1) 40%, #fff 50%, var(--c2) 60%, transparent); opacity:0; transform:translateX(-40vw) skewX(-12deg); pointer-events:none; mix-blend-mode:screen; }
+  #sweep.go { animation:sweep .55s cubic-bezier(.6,0,.3,1) forwards; }
+  @keyframes sweep { 0% { opacity:0; transform:translateX(-40vw) skewX(-12deg); } 15% { opacity:.9; } 100% { opacity:0; transform:translateX(110vw) skewX(-12deg); } }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; } }
 </style>
 </head>
@@ -67,7 +72,9 @@
   <div id="shade"></div>
   <div id="logo"><div class="bb"><i style="--h:3vh;--i:0"></i><i style="--h:7vh;--i:1"></i><i style="--h:11vh;--i:2"></i><i style="--h:14vh;--i:3"></i><i style="--h:11vh;--i:4"></i><i style="--h:7vh;--i:5"></i><i style="--h:3vh;--i:6"></i></div><b>ONDA</b></div>
   <div id="w"></div>
+  <div id="mo"></div><div id="sweep"></div>
   <div id="flash"></div><div id="cut"></div>
+<script src="motifs.js"></script>
 <script>
   const T = window.__TAURI__;
   const me = (() => { try { return T.window.getCurrentWindow().label; } catch (e) { return ''; } })();
@@ -141,6 +148,16 @@
     body.classList.add('beat'); setTimeout(() => body.classList.remove('beat'), 90);
     if (p.flash) retrig(document.getElementById('flash'), 'go');
     if (p.cut) retrig(document.getElementById('cut'), 'go');
+  });
+  // l'image appelée par les paroles traverse les écrans, l'un après l'autre
+  on('ext-motif', (p) => {
+    const k = (p.order || []).indexOf(me); if (k < 0 || !window.Motif) return;
+    const cs = getComputedStyle(document.documentElement);
+    setTimeout(() => Motif.play(document.getElementById('mo'), p.kind, { dur: p.dur, bpm: p.bpm, c1: cs.getPropertyValue('--c1').trim(), c2: cs.getPropertyValue('--c2').trim() }), (k + 1) * Math.min(260, p.dur * 0.12));
+  });
+  on('ext-sweep', (p) => {   // nouvelle section : une lumière balaie le mur de gauche à droite
+    const k = (p.order || []).indexOf(me); if (k < 0) return;
+    setTimeout(() => retrig(document.getElementById('sweep'), 'go'), k * 180);
   });
   on('ext-idle', () => { w.innerHTML = ''; body.classList.add('idle'); body.classList.remove('vid'); try { if (yt && ytOk) yt.pauseVideo(); } catch (e) {} });
 </script>

@@ -658,7 +658,20 @@
   /* ---------- ombre RVB sur les gros temps ---------- */
   #kin.rgb, #kinHit.rgb span { text-shadow:.5vh 0 rgba(255,40,90,.75), -.5vh 0 rgba(0,220,255,.75) !important; }
   /* ---------- mur d'écrans : chaque écran a sa part du clip et un mot de la chaîne ---------- */
-  body.wall #kin, body.wall #kinHit, body.wall #mosaic, body.wall #kinOut, body.wall #kinGfx { display:none !important; }
+  body.wall #kinHit, body.wall #mosaic { display:none !important; }   /* l'écran principal garde le montage complet */
+  #kinMotif { position:fixed; inset:0; z-index:7; pointer-events:none; display:none; }
+  /* chaque mot n'apparaît qu'au moment où il est chanté : jamais la phrase entière d'avance, jamais la ligne suivante */
+  #kin .kc .w { opacity:0; animation:kWord .5s cubic-bezier(.2,.9,.25,1) var(--d) forwards, kShow .16s ease var(--d) forwards; }
+  @keyframes kShow { to { opacity:1; } }
+  #kin .kblock span { opacity:0; }
+  #kin .kblock span { animation:blockOn .3s ease-out var(--d) forwards, kShow .14s ease var(--d) forwards; }
+  body.zenLyr #zinfo { display:none; }   /* le titre est dans l'intro et la fin : rien en bas qui gêne les paroles */
+  #kin .ksub { display:none; }   /* pas de petites phrases : seulement ce qui est chanté, en grand */
+  #kin .echo { display:none !important; }
+  #kin .ksplit .rest { font-size:5.6vh !important; letter-spacing:.06em !important; font-weight:800; }
+  body.zenLyr #kinMotif { display:block; }
+  /* le mot vedette de la ligne : choisi à l'avance, mis en page plus gros et en couleur, il s'anime quand il est chanté */
+  #kin .hero { font-size:calc(var(--fs, 1em) * 1.5) !important; color:var(--c1) !important; -webkit-text-stroke:0 !important; text-shadow:0 0 4vh color-mix(in srgb, var(--c1) 45%, transparent); }
   body.wall #vid { translate:var(--wtx, 0px) var(--wty, 0px) !important; }
   #wallW { position:fixed; inset:0; z-index:6; display:none; place-items:center; pointer-events:none; }
   body.wall #wallW { display:grid; }
@@ -871,6 +884,7 @@
   <div id="kinOut"></div>
   <div id="kinGfx"></div>
   <div id="wallW"></div>
+  <div id="kinMotif"></div>
   <div id="kinIntro"><div class="il"></div><div class="ia"></div><div class="it"></div><div class="sig"></div></div>
   <div id="mosaic"></div>
   <div id="zinfo"><b id="zt"></b><span id="za"></span><i><u id="zfill"></u></i></div>
@@ -926,6 +940,7 @@
   </div>
 
 <script src="shared.js"></script>
+<script src="motifs.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement.style;
@@ -1171,7 +1186,10 @@ function clipSync() {
     const diff = q && q.ms ? d * 1000 - q.ms : 0, intro = diff > 2500 && diff < 25000 ? diff : 0;
     const target = (n + intro) / 1000;
     if (target > d - 21) return;   // au-delà, le clip boucle (on ne montre jamais sa fin)
-    if (Math.abs(player.getCurrentTime() - target) > 1.2) player.seekTo(target, true);
+    // patient : jamais pendant que le clip charge, seulement si l'écart est net, et pas plus d'une fois toutes les 8 s (sinon il recharge sans fin)
+    const ps = player.getPlayerState(), now = performance.now();
+    if (ps === 3 || now - (clipSync.at || 0) < 8000) return;
+    if (Math.abs(player.getCurrentTime() - target) > 2.5) { clipSync.at = now; player.seekTo(target, true); }
   } catch {}
 }
 function natStart(mode) {
@@ -2218,7 +2236,7 @@ async function screensSet(on, quiet) {
     const x0 = Math.min(...rects.map(r => r.x)), y0 = Math.min(...rects.map(r => r.y));
     const x1 = Math.max(...rects.map(r => r.x + r.w)), y1 = Math.max(...rects.map(r => r.y + r.h));
     wallGeo = { wall: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, rects: Object.fromEntries(rects.map(r => [r.label, r])) };
-    wallOrder = rects.slice().sort((p, q) => (p.x - q.x) || (p.y - q.y)).map(r => r.label);
+    wallOrder = rects.slice().sort((p, q) => (p.x - q.x) || (p.y - q.y)).map(r => r.label).filter((l) => l !== 'main');
   }
   if (n) { extStyle(); if (!document.body.classList.contains('zenLyr')) extEmit('ext-idle', {}); }
   if (!quiet) invoke('set_settings', { patch: { screens: !!(on && n) } });
@@ -2367,11 +2385,11 @@ const MOODW = {
   dark: /^(ombr|noir|demon|diabl|enfer|sombr|dark|devil|hell|shadow|ghost|fantom|nuit|night|pluie|rain|cauchemar|nightmare)/,
 };
 const MOODS = {   // le montage de chaque ambiance : mouvements de caméra, graphismes, force des coups
-  melancolie: { cams: ['push', 'drift', 'pull', 'tiltSlow'], kick: 0.018, shake: 0, gfx: ['bars', 'grain', 'circles'], flash: false, acc: 0.7, looks: ['bw', 'dark', ''] },
-  romance:    { cams: ['drift', 'push', 'panSlowL', 'panSlowR'], kick: 0.03, shake: 0, gfx: ['bars', 'rays', 'circles', 'grain'], flash: false, acc: 0.85, looks: ['tint', '', 'duo'] },
-  groove:     { cams: ['panL', 'panR', 'tilt', 'push', 'drift'], kick: 0.05, shake: 0.3, gfx: ['circles', 'eq', 'frame', 'rays'], flash: true, acc: 1, looks: ['', 'tint', 'duo', 'bw'] },
-  hype:       { cams: ['whip', 'dutch', 'punchIn', 'panL', 'panR', 'shake'], kick: 0.09, shake: 1, gfx: ['grid', 'eq', 'scan', 'tape', 'rays', 'frame'], flash: true, acc: 1.2, looks: ['', 'duo', 'bw', 'tint'] },
-  sombre:     { cams: ['pull', 'dutch', 'drift', 'tilt'], kick: 0.06, shake: 0.5, gfx: ['scan', 'frame', 'grid', 'grain'], flash: true, acc: 0.9, looks: ['dark', 'bw', ''] },
+  melancolie: { cams: ['push', 'drift', 'pull', 'tiltSlow'], kick: 0.008, shake: 0, gfx: ['bars', 'grain'], flash: false, acc: 0.7, looks: ['bw', 'dark', ''] },
+  romance:    { cams: ['drift', 'push', 'panSlowL', 'panSlowR'], kick: 0.012, shake: 0, gfx: ['bars', 'circles'], flash: false, acc: 0.85, looks: ['tint', '', 'duo'] },
+  groove:     { cams: ['panSlowL', 'push', 'panSlowR', 'tiltSlow', 'drift'], kick: 0.02, shake: 0, gfx: ['circles', 'frame', 'eq'], flash: true, acc: 1, looks: ['', 'tint', 'duo', 'bw'] },
+  hype:       { cams: ['push', 'panL', 'punchIn', 'panR', 'tilt', 'whip'], kick: 0.035, shake: 0.4, gfx: ['grid', 'eq', 'frame'], flash: true, acc: 1.2, looks: ['', 'duo', 'bw', 'tint'] },
+  sombre:     { cams: ['pull', 'drift', 'tiltSlow', 'push'], kick: 0.02, shake: 0, gfx: ['frame', 'grain', 'scan'], flash: true, acc: 0.9, looks: ['dark', 'bw', ''] },
 };
 let moodKey = '', moodNow = null;
 function songMood() {
@@ -2437,6 +2455,68 @@ function kinIdle() {   // avant le premier couplet ou sans paroles : la carte ti
   kinClear(); kinStyle(false);
   $('kin').innerHTML = `<div class="ktitle">${esc(st.title || 'Onda')}</div><div class="kartist">${esc(st.artist || '')}</div>`;
 }
+let plan = null;
+function planEdit() {   // découpe en sections, refrains, mises en page, caméra, habillage, mots vedettes et illustrations
+  const g = kinGram; if (!g || !lyr || !lyr.length) return null;
+  const key = kinSong + '|' + lyr.length + '|' + g.seed;
+  if (plan && plan.key === key) return plan;
+  const m = songMood(), norm2 = (x) => (x || '').toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, ' ').trim();
+  const counts = {}; lyr.forEach((l) => { const k = norm2(l.text); if (k) counts[k] = (counts[k] || 0) + 1; });
+  const wcount = new Map(); for (const l of lyr) for (const x of (l.text || '').split(/\s+/)) { const k = bare(x); if (k.length >= 4) wcount.set(k, (wcount.get(k) || 0) + 1); }
+  const title = new Set((st.title || '').split(/\s+/).map(bare).filter((x) => x.length >= 3));
+  const deck = g.deck.length > 1 ? g.deck : g.deck.concat(['cinema', 'stack']);
+  const lines = [], secs = []; let sec = -1, inSec = 0, prevChorus = null, lastMotif = -1e9, chorusStyle = null;
+  lyr.forEach((l, i) => {
+    const words = (l.text || '').split(/\s+/).filter(Boolean), chorus = !!words.length && counts[norm2(l.text)] >= 2;
+    const gapPrev = i ? l.t - lyr[i - 1].t : 1e9;
+    if (chorus !== prevChorus || gapPrev > 4500 || inSec >= 6) {   // nouvelle section = nouveau plan
+      sec++; inSec = 0;
+      const S0 = chorus && chorusStyle ? chorusStyle : {   // le refrain garde le même habillage à chaque retour
+        layouts: chorus ? [deck[0], deck[1]] : [deck[(sec * 2 + 1) % deck.length], deck[(sec * 2 + 2) % deck.length]],
+        look: chorus ? m.looks[0] : m.looks[sec % m.looks.length],
+        gfx: chorus ? m.gfx.slice(0, 1) : (sec % 2 ? [] : [m.gfx[(sec >> 1) % m.gfx.length]]),
+        cams: [m.cams[sec % m.cams.length], m.cams[(sec + 1) % m.cams.length]],
+      };
+      if (chorus && !chorusStyle) chorusStyle = S0;
+      secs.push(S0);
+    }
+    const S0 = secs[secs.length - 1];
+    const bw = words.map(norm2), cnt = {}; bw.forEach((w) => { if (w) cnt[w] = (cnt[w] || 0) + 1; });
+    const rep = Object.values(cnt).some((c) => c >= 3) || (bw.length >= 2 && bw.length <= 6 && new Set(bw).size <= Math.ceil(bw.length / 2));
+    let id = S0.layouts[inSec % 2];
+    if (rep) id = 'grow';
+    else if (/!\s*$/.test(l.text) && words.length <= 6) id = 'split';
+    else if (/\?\s*$/.test(l.text) && words.length >= 4) id = 'type';
+    else if (words.length <= 2) id = 'punch';
+    else if (words.length >= 9 && !['cinema', 'block', 'stack', 'type', 'scatter'].includes(id)) id = 'cinema';
+    else if (words.length <= 3 && !['punch', 'split', 'vert', 'stack', 'block'].includes(id)) id = 'split';
+    // le mot vedette : celui du titre, celui qui revient, le plus fort de sens ; une image s'il en appelle une
+    let hero = -1, best = 0, motif = null;
+    words.forEach((w, n) => {
+      const b = bare(w); if (b.length < 3 || /^\(/.test(w)) return;
+      const kind = window.Motif ? Motif.kindOf(w) : '';
+      if (kind && !motif && l.t - lastMotif > 12000) motif = { kind, wi: n };
+      const sc = (title.has(b) ? 2 : 0) + ((wcount.get(b) || 0) >= 3 ? 1.2 : 0) + Math.min(1.2, b.length / 7) + (n === words.length - 1 ? 0.5 : 0) + (kind ? 1.5 : 0);
+      if (sc > best) { best = sc; hero = n; }
+    });
+    if (motif) { lastMotif = l.t; hero = motif.wi; }
+    if (best < 1.7 && !motif) hero = -1;
+    if (['punch', 'scramble', 'split', 'grow'].includes(id)) hero = -1;   // ces mises en page ont déjà leur mot en grand
+    const cam = inSec % 2 === 0 ? S0.cams[(inSec >> 1) % 2] : null;   // la caméra change toutes les deux lignes
+    lines.push({ id, hero, motif, sec, start: inSec === 0, chorus, cam, look: S0.look, gfx: S0.gfx });
+    inSec++; prevChorus = chorus;
+  });
+  plan = { key, lines };
+  return plan;
+}
+const planLine = (i) => { const p = planEdit(); return p && p.lines[i]; };
+function kinMotif(kind) {   // l'image appelée par le mot : elle couvre l'écran, et on repart sur un nouveau plan
+  if (!window.Motif) return;
+  const beat = bpm ? 60000 / bpm : 500, dur = Math.max(1800, Math.min(3600, beat * 4)), cs = getComputedStyle(document.documentElement);
+  Motif.play($('kinMotif'), kind, { dur, bpm: bpm || 100, lite: LITE, c1: cs.getPropertyValue('--c1').trim(), c2: cs.getPropertyValue('--c2').trim(),
+    onCover: () => { clipCut(true); camMove = { id: 'pull', t0: performance.now(), dur: 3200, side: 1 }; } });
+  if (document.body.classList.contains('wall')) extEmit('ext-motif', { kind, dur, order: wallOrder, bpm: bpm || 100 });
+}
 function renderKin(i, words, ds) {
   kinClear();
   if ($('kinIntro').classList.contains('outro')) $('kinIntro').className = '';
@@ -2458,6 +2538,7 @@ function renderKin(i, words, ds) {
     else if (/!\s*$/.test(line) && words.length <= 6) id = g.deck.includes('split') ? 'split' : 'punch';   // un cri : énorme
     else if (/\?\s*$/.test(line) && words.length >= 4) id = g.deck.includes('type') ? 'type' : 'cinema';  // une question : elle s'écrit
     else if (words.length <= 2 && !chorus) id = 'punch'; }
+  const PL = planLine(i); if (PL) id = PL.id;
   const D = (n) => Math.max(0, Math.round((ds[n] || 0) - 110));   // 0,11 s d'avance : le mot est lisible pile quand il est chanté
   const len = line.length, next = lyr[i + 1] ? lyr[i + 1].text : '', boost = chorus ? 1.15 : 1;
   const accent = (w) => w.length > 4 && r() > 0.62;
@@ -2529,12 +2610,18 @@ function renderKin(i, words, ds) {
     const els = [...k.querySelectorAll('span, div')].filter(el => el.textContent.trim() && ![...el.children].some(c => c.textContent.trim() === el.textContent.trim()));
     for (const el of els) { if (ptr >= words.length) break; if (el.textContent.trim().toLowerCase() === words[ptr].toLowerCase()) { el.dataset.wi = ptr; if (echo[ptr]) el.classList.add('echo'); ptr++; } }
     renderKin.echo = echo; }
-  camNext(chorus, (lyr[i + 1] ? lyr[i + 1].t - lyr[i].t : 3500)); gfxSection(chorus);
-  // chaque mot, au moment où il est chanté : s'il est dit fort, frappé, tenu ou important, il prend l'écran
-  if (!mosaicOn && !document.body.classList.contains('wall')) words.forEach((w, n) => {
-    const dur = (ds[n + 1] != null ? ds[n + 1] - (ds[n] || 0) : Math.max(450, w.length * 90));
-    if (!(renderKin.echo && renderKin.echo[n])) kinTimers.push(setTimeout(() => kinAccent(w, dur, chorus, n), D(n)));
-  });
+  if (PL) {
+    if (PL.cam) camMove = { id: PL.cam, t0: performance.now(), dur: Math.max(3000, Math.min(9000, (lyr[i + 2] ? lyr[i + 2].t : lyr[i].t + 7000) - lyr[i].t)), side: PL.sec % 2 ? 1 : -1 };
+    if (PL.start) { gfxSet(PL.gfx); if (document.body.classList.contains('wall')) extEmit('ext-sweep', { order: wallOrder }); }
+  } else { camNext(chorus, (lyr[i + 1] ? lyr[i + 1].t - lyr[i].t : 3500)); gfxSection(chorus); }
+  // le mot vedette est dans la ligne, plus gros ; chaque mot s'anime quand il est chanté (un peu plus s'il est dit fort)
+  if (PL && PL.hero >= 0) k.querySelectorAll(`[data-wi="${PL.hero}"]`).forEach((x) => x.classList.add('hero'));
+  if (!mosaicOn) words.forEach((w, n) => kinTimers.push(setTimeout(() => {
+    const isHero = PL && PL.hero === n, loud = volNow > volAvg * 1.35 && volNow > 0.45;
+    if (!isHero && !loud) return;
+    k.querySelectorAll(`[data-wi="${n}"]`).forEach((x) => { try { x.animate(isHero ? [{ scale: 1.35, filter: 'brightness(1.7)' }, { scale: 1, filter: 'brightness(1)' }] : [{ scale: 1.1 }, { scale: 1 }], { duration: isHero ? 560 : 280, easing: 'cubic-bezier(.2,1.3,.3,1)' }); } catch {} });
+  }, D(n))));
+  if (PL && PL.motif) { const mo = PL.motif; kinTimers.push(setTimeout(() => kinMotif(mo.kind), D(mo.wi))); }
   if (mosaicOn) mosaicLine(words, D, chorus);
   if (document.body.classList.contains('wall')) wallLine(words, D, ds, chorus);
   if (false) {
@@ -2547,13 +2634,13 @@ function renderKin(i, words, ds) {
   const trans = chorus ? g.transSet[0] : g.transSet[Math.floor(pickL() * g.transSet.length)];
   k.className = k.className.replace(/\btr-\w+/g, '').trim() + ' tr-' + trans;
   const mood = songMood(), lookPool = g.looks.filter(x => mood.looks.includes(x)).concat(mood.looks.slice(0, 1));
-  let look = chorus ? lookPool[0] : lookPool[Math.floor(pickL() * lookPool.length)];
+  let look = PL ? PL.look : (chorus ? lookPool[0] : lookPool[Math.floor(pickL() * lookPool.length)]);
   if (document.body.classList.contains('wall') && look === 'mirror') look = '';
   for (const el of [$('vid'), $('kinBg')]) { el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark'); if (look) el.classList.add('lk-' + look); el.style.setProperty('--hue2', Math.floor(pickL() * 360) + 'deg'); }
-  kinPlace(i, chorus, id, pickL, words.length);
+  if (!PL || PL.start || PL.cam) kinPlace(i, chorus, id, pickL, words.length);
   k.classList.remove('in'); void k.offsetWidth; k.classList.add('in');
   if (chorus) { const f = $('kinFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
-  clipCut(chorus);
+  if (PL ? PL.start : chorus) clipCut(PL ? PL.chorus : chorus);
 }
 // Chaque ligne se pose ailleurs sur l'écran : coin, bord, centre, en biais… selon la chanson, le tempo et la force du son
 const KZONE = [['flex-start', 'flex-start'], ['flex-start', 'center'], ['flex-start', 'flex-end'], ['center', 'flex-start'], ['center', 'center'], ['center', 'flex-end'], ['flex-end', 'flex-start'], ['flex-end', 'center'], ['flex-end', 'flex-end']];
@@ -2622,47 +2709,57 @@ function camNext(chorus, dur) {   // nouvelle prise de vue pour la ligne qui com
   let id = list[Math.floor(r * list.length)]; if (camMove && id === camMove.id && list.length > 1) id = list[(list.indexOf(id) + 1) % list.length];
   camMove = { id, t0: performance.now(), dur: Math.max(1800, Math.min(7000, dur || 3500)), side: Math.random() > 0.5 ? 1 : -1 };
 }
-function camFrame(now) {
-  edRaf = requestAnimationFrame(camFrame);
-  if (now - camLast < (LITE ? 33 : 15)) return; camLast = now;
-  const m = songMood(), mv = camMove, W = innerWidth, H = innerHeight;
-  // énergie du moment : lente (la section) et rapide (le coup) ; un saut brusque = un « drop »
-  eSlow = eSlow * 0.995 + volNow * 0.005; eFast = eFast * 0.9 + volNow * 0.1;
-  if (eFast > eSlow * 1.55 && eFast > 0.55 && now - dropAt > 8000 && lyrIdx >= 0) { dropAt = now; kinDrop(); }
-  let x = 0, y = 0, rz = 0, z = 1.04;
-  if (mv && !document.body.classList.contains('wall')) {
-    const p = Math.min(1, (now - mv.t0) / mv.dur), e = ease(p), sd = mv.side;
-    switch (mv.id) {
-      case 'push': z = 1.03 + 0.1 * e; break;
-      case 'pull': z = 1.14 - 0.1 * e; break;
-      case 'panL': case 'panR': { const d = mv.id === 'panL' ? 1 : -1; x = d * W * 0.03 * (1 - 2 * e); z = 1.09; break; }
-      case 'panSlowL': case 'panSlowR': { const d = mv.id === 'panSlowL' ? 1 : -1; x = d * W * 0.015 * (1 - 2 * e); z = 1.06; break; }
-      case 'tilt': rz = sd * (-1.6 + 3.2 * e); z = 1.09; break;
-      case 'tiltSlow': rz = sd * (-0.8 + 1.6 * e); z = 1.06; break;
-      case 'drift': x = Math.sin(now / 2300) * W * 0.012; y = Math.cos(now / 3100) * H * 0.012; z = 1.06; break;
-      case 'dutch': rz = sd * (7 - 2 * Math.min(1, (now - mv.t0) / 500)); z = 1.12; break;
-      case 'whip': { const q = Math.min(1, (now - mv.t0) / 320); x = sd * W * 0.14 * Math.pow(1 - q, 3); z = 1.12; break; }
-      case 'punchIn': { const q = Math.min(1, (now - mv.t0) / 600); z = 1.26 - 0.14 * (1 - Math.pow(1 - q, 3)); break; }
-      case 'shake': z = 1.1; camShake = Math.max(camShake, 0.5); break;
-    }
+// La caméra : chaque prise de vue est calculée une fois puis jouée par la carte graphique (fluide même sur un petit PC)
+function camPose(mv, p, W, H) {
+  const e = ease(p), sd = mv.side, ms = p * mv.dur; let x = 0, y = 0, rz = 0, z = 1.04;
+  switch (mv.id) {
+    case 'push': z = 1.03 + 0.1 * e; break;
+    case 'pull': z = 1.14 - 0.1 * e; break;
+    case 'panL': case 'panR': { const d = mv.id === 'panL' ? 1 : -1; x = d * W * 0.03 * (1 - 2 * e); z = 1.09; break; }
+    case 'panSlowL': case 'panSlowR': { const d = mv.id === 'panSlowL' ? 1 : -1; x = d * W * 0.015 * (1 - 2 * e); z = 1.06; break; }
+    case 'tilt': rz = sd * (-1.6 + 3.2 * e); z = 1.09; break;
+    case 'tiltSlow': rz = sd * (-0.8 + 1.6 * e); z = 1.06; break;
+    case 'drift': x = Math.sin(ms / 2300) * W * 0.012; y = Math.cos(ms / 3100) * H * 0.012; z = 1.06; break;
+    case 'dutch': rz = sd * (7 - 2 * Math.min(1, ms / 500)); z = 1.12; break;
+    case 'whip': { const q = Math.min(1, ms / 320); x = sd * W * 0.14 * Math.pow(1 - q, 3); z = 1.12; break; }
+    case 'punchIn': { const q = Math.min(1, ms / 600); z = 1.26 - 0.14 * (1 - Math.pow(1 - q, 3)); break; }
+    default: z = 1.06;
   }
-  camKz *= 0.86; camShake *= 0.88;
-  const sh = camShake * (m.shake || 0) * Math.min(W, H) * 0.006;
-  if (sh) { x += (Math.random() - 0.5) * sh; y += (Math.random() - 0.5) * sh; }
-  z += camKz + (eFast - eSlow) * 0.03;   // la caméra respire avec le volume
-  for (const el of camEls()) {   // seulement les 3 calques filmés : rien d'autre n'est recalculé
-    const st2 = el.style; st2.setProperty('--cx', x.toFixed(1) + 'px'); st2.setProperty('--cy', y.toFixed(1) + 'px'); st2.setProperty('--cr', rz.toFixed(2) + 'deg'); st2.setProperty('--cz', z.toFixed(3));
+  return { x: x * 0.6, y: y * 0.6, rz: rz * 0.6, z: 1 + (z - 1) * 0.75 };   // une caméra douce, jamais brutale
+}
+let camPlayed = null, camAnims = [];
+function camPlay(mv) {
+  camAnims.forEach((a) => { try { a.cancel(); } catch {} }); camAnims = [];
+  if (!mv || document.body.classList.contains('wall')) return;
+  const W = innerWidth, H = innerHeight, n = mv.id === 'whip' || mv.id === 'punchIn' || mv.id === 'dutch' ? 10 : 6, poses = [];
+  for (let k = 0; k <= n; k++) poses.push(camPose(mv, k / n, W, H));
+  const v = $('vid'), bg = $('kinBg'), vs = parseFloat(getComputedStyle(v).getPropertyValue('--vs')) || 2.5;
+  const tf = (o, base, el) => { const mx = el.classList.contains('lk-mirror') ? -1 : 1; return `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px) rotate(${o.rz.toFixed(2)}deg) scale(${(base * o.z * mx).toFixed(4)}, ${(base * o.z).toFixed(4)})`; };
+  const opt = { duration: mv.dur, easing: 'linear', fill: 'forwards' };
+  try {
+    camAnims.push(v.animate(poses.map((o) => ({ transform: tf(o, vs, v) })), opt));
+    camAnims.push(bg.animate(poses.map((o) => ({ transform: tf(o, 1.06, bg) })), opt));
+    camAnims.push($('kin').animate(poses.map((o) => ({ translate: `${(-o.x * 0.3).toFixed(1)}px ${(-o.y * 0.3).toFixed(1)}px` })), opt));
+  } catch {}
+}
+function camFrame(now) {   // boucle légère : elle ne bouge rien elle-même, elle surveille le son et lance les prises de vue
+  edRaf = requestAnimationFrame(camFrame);
+  if (now - camLast < 66) return; camLast = now;
+  eSlow = eSlow * 0.98 + volNow * 0.02; eFast = eFast * 0.7 + volNow * 0.3;
+  if (eFast > eSlow * 1.55 && eFast > 0.55 && now - dropAt > 8000 && lyrIdx >= 0) { dropAt = now; kinDrop(); }
+  if (camMove !== camPlayed) { camPlayed = camMove; camPlay(camMove); }
+  if (camKz > 0.004) {   // coup sur le temps fort : un petit zoom, joué lui aussi par la carte graphique
+    const k = Math.min(0.08, camKz); camKz = 0;
+    for (const el of [$('vid'), $('kinBg')]) try { el.animate([{ scale: String(1 + k) }, { scale: '1' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' }); } catch {}
   }
   const gx = $('kinGfx').style;   // les graphismes vivent avec le son
-  gx.setProperty('--bp', Math.min(1, pulse * 0.9 + target * 0.3).toFixed(2)); gx.setProperty('--tr', (treble || 0).toFixed(2)); gx.setProperty('--lv', eFast.toFixed(2));
+  gx.setProperty('--bp', Math.min(1, pulse * 0.9 + target * 0.3).toFixed(2)); gx.setProperty('--tr', (treble || 0).toFixed(2));
 }
-let camElsC = null; const camEls = () => camElsC || (camElsC = [$('vid'), $('kinBg'), $('kin')]);
 function edCamStart() { document.body.classList.add('cam'); if (!edRaf) edRaf = requestAnimationFrame(camFrame); }
 function edCamStop() {
-  cancelAnimationFrame(edRaf); edRaf = 0; camMove = null; document.body.classList.remove('cam');
-  for (const el of camEls()) ['--cx', '--cy', '--cr', '--cz'].forEach((k) => el.style.removeProperty(k));
+  cancelAnimationFrame(edRaf); edRaf = 0; camMove = null; camPlayed = null; camPlay(null); camKz = 0; document.body.classList.remove('cam');
 }
-function camKick(chorus) { const m = songMood(); camKz += m.kick * (chorus ? 1.5 : 1) * (0.6 + Math.min(1, pulse)); camShake = Math.min(1.2, camShake + (chorus ? 0.8 : 0.5)); }
+function camKick(chorus) { const m = songMood(); camKz += m.kick * (chorus ? 1.3 : 1) * (0.6 + Math.min(1, pulse)); camShake = Math.min(1, camShake + (chorus ? 0.5 : 0.2)); }
 // ---- graphismes : un ou deux par section, choisis par l'ambiance ----
 let gfxNow = '', gfxLines = 0;
 function gfxBuild() {
@@ -2757,11 +2854,10 @@ function kinBeat() {
   kinBeats++;
   retrig($('kin'), 'beat');
   camKick(chorus);
-  if (chorus && !LITE && kinBeats % 2 === 0) { const k = $('kin'); k.classList.add('rgb'); setTimeout(() => k.classList.remove('rgb'), 110); }
-  if (kinEdit.fx === 'flash' || kinEdit.fx === 'zoom') retrig($('kinFlash'), 'go');
-  extEmit('ext-beat', { flash: chorus || kinBeats % 4 === 0 });
+  if (chorus && kinBeats % 4 === 0 && (kinEdit.fx === 'flash' || kinEdit.fx === 'zoom')) retrig($('kinFlash'), 'go');
+  extEmit('ext-beat', { flash: chorus && kinBeats % 4 === 0 });
   if (mosaicOn) { const cs = $('mosaic').children; for (let j = 0; j < (chorus ? cs.length : 2); j++) { const c = cs[Math.floor(Math.random() * cs.length)]; if (c) { c.classList.add('hit'); setTimeout(() => c.classList.remove('hit'), 120); } } }
-  if (kinGram && !LITE && kinBeats % (chorus ? 1 : 2) === 0) {   // formes graphiques sur les temps forts
+  if (kinGram && !LITE && chorus && kinBeats % 4 === 0) {   // formes graphiques : au refrain seulement, une mesure sur deux
     const sh = kinGram.shapes[kinBeats % kinGram.shapes.length], el = document.createElement('i');
     el.className = sh; if (sh === 'bar') { el.style.top = (10 + Math.random() * 70) + 'vh'; el.style.setProperty('--dy', (Math.random() > 0.5 ? 30 : -30) + 'vh'); }
     if (sh === 'slash') el.style.rotate = (Math.random() > 0.5 ? -28 : 28) + 'deg';
@@ -2769,8 +2865,7 @@ function kinBeat() {
     while (box.children.length > 8) box.firstChild.remove();
   }
   if (document.body.classList.contains('video')) {   // le clip est monté sur le rythme
-    retrig($('vid'), 'punch');
-    if (kinBeats % (chorus ? 2 : 4) === 0) clipCut(kinBeats % 8 === 0);
+    if (chorus && kinBeats % 2 === 0) retrig($('vid'), 'punch');   // les coupes, elles, tombent aux changements de section
   }
 }
 let idleAt = Date.now();
