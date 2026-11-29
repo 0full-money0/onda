@@ -104,6 +104,8 @@
   .side::-webkit-scrollbar { display:none; }
   .side { z-index:6; }
   .flow { pointer-events:none; } .flow .card { pointer-events:auto; }   /* la bande du carrousel ne recouvre plus la liste de droite */
+  /* bande invisible (chargement ONDA, veille, autre vue) : ses pochettes ne captent plus aucun clic */
+  body:is(.loading, .zen, :not(.ready), [data-view="home"], [data-view="library"], [data-view="service"]) .flow .card { pointer-events:none !important; }
   .head { display:flex; align-items:center; gap:1.1vh; margin:0 0 1.2vh .9vh; }
   .head img { width:4.2vh; height:4.2vh; border-radius:50%; object-fit:cover; box-shadow:0 0 0 1.5px rgba(255,255,255,.35), 0 .6vh 1.6vh rgba(0,0,0,.4); }
   .head b { display:block; font-size:1.7vh; font-weight:700; text-shadow:0 1px 8px rgba(0,0,0,.5); }
@@ -534,6 +536,27 @@
   #kinFx .bar { left:-10%; width:120%; height:1.4vh; background:linear-gradient(90deg, transparent, var(--c1), #fff, var(--c2), transparent); animation:fxBar .6s cubic-bezier(.7,0,.3,1) forwards; }
   #kinFx .slash { left:50%; top:50%; width:150vmax; height:.6vh; margin-left:-75vmax; background:var(--c2); rotate:-28deg; animation:fxSlash .45s ease-out forwards; }
   #kinFx .frame { inset:4vh 4vw; border:.4vh solid var(--c1); border-radius:2vh; animation:fxFrame .5s ease-out forwards; }
+  /* mot mis en avant (dit fort, frappé, tenu ou important) : il prend tout l'écran un instant */
+  #kinHit { position:fixed; inset:0; display:grid; place-items:center; z-index:6; pointer-events:none; }
+  #kinHit span { grid-area:1 / 1; font-family:var(--fd, "Bahnschrift"); font-weight:900; font-size:var(--fs, 30vh); line-height:.88; letter-spacing:-.03em; color:#fff; white-space:nowrap;
+    text-shadow:0 0 6vh color-mix(in srgb, var(--c1) 70%, transparent), 0 1.4vh 5vh rgba(0,0,0,.6); }
+  #kinHit.up span { text-transform:uppercase; }
+  #kinHit span.acc { color:var(--c1); } #kinHit span.o { color:transparent; -webkit-text-stroke:.45vh #fff; }
+  #kinHit .h-big { animation:hBig var(--hd, .8s) cubic-bezier(.2,1.3,.3,1) forwards; }
+  #kinHit .h-slam { animation:hSlam var(--hd, .7s) cubic-bezier(.2,1.5,.3,1) forwards; }
+  #kinHit .h-rise { animation:hRise var(--hd, .9s) cubic-bezier(.2,.9,.25,1) forwards; }
+  #kinHit .h-type i { font-style:normal; opacity:0; display:inline-block; animation:hLet .18s cubic-bezier(.2,1.4,.3,1) var(--d) forwards; }
+  #kinHit .h-type { animation:hFade var(--hd, 1.2s) linear forwards; }
+  @keyframes hBig { 0% { opacity:0; scale:1.7; filter:blur(1vh); } 14% { opacity:1; scale:1; filter:none; } 78% { opacity:1; scale:.96; } 100% { opacity:0; scale:.92; } }
+  @keyframes hSlam { 0% { opacity:0; scale:2.6; } 10% { opacity:1; scale:.94; translate:0 0; } 16% { translate:-1.2vh .6vh; } 22% { translate:1vh -.5vh; scale:1; } 28% { translate:0 0; } 80% { opacity:1; } 100% { opacity:0; scale:1.04; } }
+  @keyframes hRise { 0% { opacity:0; translate:0 18vh; } 18% { opacity:1; translate:0 0; } 80% { opacity:1; } 100% { opacity:0; translate:0 -6vh; } }
+  @keyframes hLet { from { opacity:0; scale:1.8; translate:0 -4vh; } to { opacity:1; scale:1; translate:0 0; } }
+  @keyframes hFade { 0%, 85% { opacity:1; } 100% { opacity:0; } }
+  #kin { transition:rotate .5s cubic-bezier(.2,.9,.25,1), opacity .18s ease; }
+  body.zenLyr #kin.hush { opacity:.14; }
+  body.lite #kinHit span { text-shadow:none; }
+  /* lettres en contour : remplies de sombre et contour peint dessous, pour que les traits internes des polices ne se voient jamais */
+  #kin .o, #mosaic .mc span.o, #kinHit span.o { color:color-mix(in srgb, var(--c1) 14%, #050505) !important; paint-order:stroke fill; -webkit-text-stroke-width:.8vh; }
   @keyframes fxRing { from { opacity:.9; transform:scale(.3); } to { opacity:0; transform:scale(6); } }
   @keyframes fxBar { from { transform:translateY(0) scaleY(1); opacity:.9; } to { transform:translateY(var(--dy, 40vh)) scaleY(.3); opacity:0; } }
   @keyframes fxSlash { from { opacity:.85; transform:scaleX(.1); } to { opacity:0; transform:scaleX(1); } }
@@ -732,6 +755,7 @@
   <div id="kinTint"></div>
   <div id="kinCut"></div>
   <div id="kinFx"></div>
+  <div id="kinHit"></div>
   <div id="mosaic"></div>
   <div id="zinfo"><b id="zt"></b><span id="za"></span><i><u id="zfill"></u></i></div>
   <video id="camv" muted playsinline></video><div id="camDot">Caméra active · rien n'est enregistré</div>
@@ -1114,17 +1138,47 @@ async function officialAudio(t) {   // la piste de l'album : chaîne « - Topic 
     // les deux recherches partent en même temps
     const [a, b] = await Promise.all([`${t.artist} ${t.name} topic`, `${t.artist} ${t.name} audio`].map(q => invoke('video_search', { q }).catch(() => [])));
     let ids = [...new Set(pick(a).concat(pick(b)))];
+    if (!ids.length) {   // encore rien : avec le nom de l'album, puis la mention des distributeurs officiels
+      const more = await Promise.all([`${t.artist} ${t.name} ${t.album || ''}`.trim(), `${t.name} ${t.artist} provided to youtube`].map(q => invoke('video_search', { q }).catch(() => [])));
+      ids = [...new Set(pick(more[0]).concat(pick(more[1])))];
+    }
     ids = ids.slice(0, 3);
     if (ids.length) { localStorage.setItem(key, JSON.stringify(ids)); return ids; }
   } catch {}
   return [];
+}
+let ytaQuiet = false;   // pendant la préparation, le son chargé reste muet (aucun bout de musique avant le vrai départ)
+async function ytaHold(tok0) {   // (6 s au plus) son et clip se préparent cachés derrière ONDA, puis partent ensemble, calés
+  const wantClip = () => S.video && view === 'ambiance' && !document.body.classList.contains('noclip');
+  const go = () => { ytaQuiet = false; try { yta.seekTo(0, true); yta.unMute(); yta.setVolume(100); yta.playVideo(); } catch {} };
+  try { yta.pauseVideo(); yta.seekTo(0, true); } catch {}
+  if (!wantClip()) return go();
+  const t0 = performance.now(), wait = (ms) => new Promise(r => setTimeout(r, ms));
+  let ready = false;
+  while (performance.now() - t0 < 6000) {   // le clip tourne caché le temps que YouTube retire ses icônes
+    await wait(100);
+    if (tok0 !== natTok) return;
+    if (!wantClip()) break;
+    try { if (player && playerOk && player.getPlayerState() === 1 && vidStartAt && performance.now() - vidStartAt > 900) { ready = true; break; } } catch {}
+  }
+  if (ready) {   // le clip est calé sur le début de la musique, en pause, image chargée
+    try {
+      const q = queue[qi], d = player.getDuration(), diff = q && q.ms ? d * 1000 - q.ms : 0, intro = diff > 2500 && diff < 25000 ? diff / 1000 : 0;
+      player.seekTo(intro, true); player.pauseVideo();
+      for (let i = 0; i < 15; i++) { await wait(100); if (player.getPlayerState() === 2) break; }
+      if (tok0 !== natTok) return;
+      player.playVideo();   // image et son : même instant
+    } catch {}
+  }
+  go();
+  for (let i = 0; i < 20; i++) { let ps = -1; try { ps = yta.getPlayerState(); } catch {} if (ps === 1) break; await wait(100); }
 }
 async function ytaPlay(t, tok0, idP) {
   const ids = await (idP || officialAudio(t)); if (!ids || !ids.length || tok0 !== natTok) return false;
   if (!(await ytaEnsure()) || tok0 !== natTok) return false;
   for (const id of ids) {
     ytaErr = 0;
-    try { yta.unMute(); yta.setVolume(100); yta.loadVideoById({ videoId: id }); } catch { return false; }
+    try { if (ytaQuiet) yta.mute(); else yta.unMute(); yta.setVolume(100); yta.loadVideoById({ videoId: id }); } catch { return false; }
     let started = false;
     for (let i = 0; i < 48; i++) {   // 7 s pour démarrer, jusqu'à 12 s s'il charge (réseau lent) ; une erreur passe à la suivante
       await new Promise(r => setTimeout(r, 250));
@@ -1132,7 +1186,7 @@ async function ytaPlay(t, tok0, idP) {
       if (ytaErr) break;
       let ps = -1; try { ps = yta.getPlayerState(); } catch {}
       if (ps === 1) { started = true; break; }
-      if (ps === 5 || ps === -1 || ps === 2) { try { yta.unMute(); yta.playVideo(); } catch {} }   // testé : un lecteur tout neuf reste « prêt » sans jouer
+      if (ps === 5 || ps === -1 || ps === 2) { try { if (!ytaQuiet) yta.unMute(); yta.playVideo(); } catch {} }   // testé : un lecteur tout neuf reste « prêt » sans jouer
       if (i >= 12 && ps !== 3) break;   // rien ne charge au bout de 3 s : candidate suivante (elle ne démarrera pas)
     }
     if (started) {
@@ -1155,9 +1209,15 @@ async function nativePlay(t) {
     if (tok0 === natTok && !nativeOn) {   // la plateforme n'a pas pris le relais : on la fait taire…
       if (PLAT(S.service)) { platPause(); setTimeout(() => { if (!nativeOn && tok0 === natTok) platPause(); }, 4000); }
       // …et la version officielle de l'album prend le son (jamais le son du clip, sauf en dernier recours)
+      ytaQuiet = true;
       const ok = await ytaPlay(t, tok0, idP);
+      if (!ok) ytaQuiet = false;
       if (tok0 === natTok) {
-        if (ok) { natStart('yta'); try { lyrMatch(yta.getDuration() * 1000); } catch {} }
+        if (ok) {
+          await ytaHold(tok0);
+          if (tok0 !== natTok) return;
+          natStart('yta'); try { lyrMatch(yta.getDuration() * 1000); } catch {}
+        }
         else { natPending = false; try { if (player && playerOk) applyAudio(player); } catch {} toast('Pas de version officielle trouvée pour ce titre : le son passe par le clip.'); }
       }
     }
@@ -1238,14 +1298,14 @@ async function playTrack(t, stay) {
       navAt = Date.now(); pushRecent(t);
       vidTrack = t; vidQs = vidQueries(t); vidQi = 0; vidTried = new Set();
       $('btT').textContent = t.name || ''; $('btA').textContent = t.artist || ''; const bt = $('bTitle'); bt.classList.remove('on'); void bt.offsetWidth; bt.classList.add('on');
-      hideVideo(); document.body.classList.add('loading'); clearTimeout(window.__ld); window.__ld = setTimeout(() => document.body.classList.remove('loading'), 14000);
+      hideVideo(); document.body.classList.remove('noclip'); document.body.classList.add('loading'); clearTimeout(window.__ld); window.__ld = setTimeout(() => document.body.classList.remove('loading'), 14000);
       nativePlay(t);   // en parallèle : le son sur Spotify si possible
       let ids = t.vid ? [t.vid] : [];   // YouTube Music connaît déjà la bonne vidéo
       let mem = []; try { mem = JSON.parse(localStorage.getItem(vcKey(t)) || '[]'); } catch {}
       ids = ids.concat(mem.filter(x => !ids.includes(x)));
       if (!ids.length) ids = (await nextVidBatch());   // clip déjà connu : aucune recherche, lancement immédiat
       if (tok !== playTok) return;   // un autre titre a été choisi entre-temps
-      if (!ids.length) { document.body.classList.remove('loading'); try { if (player && playerOk) player.stopVideo(); } catch {} hideVideo(); return toast(`Pas de clip pour « ${t.name} » : la musique joue sans image.`); }
+      if (!ids.length) { document.body.classList.add('noclip'); document.body.classList.remove('loading'); try { if (player && playerOk) player.stopVideo(); } catch {} hideVideo(); return toast(`Pas de clip pour « ${t.name} » : la musique joue sans image.`); }
       vidIds = ids; vidIdx = 0; await ytApi(); if (tok !== playTok) return; playNextId();
       return;
     } else if (S.service === 'deezer') {
@@ -1283,7 +1343,7 @@ function rankVideos(list, t) {
     return { id: v.id, sc };
   }).sort((a, b) => b.sc - a.sc).map(x => x.id);
 }
-function playFrom(list, i) { queue = list.slice(); qi = i; sideKey = ''; playTrack(queue[qi]); }
+function playFrom(list, i) { albumTok++; queue = list.slice(); qi = i; sideKey = ''; playTrack(queue[qi]); }
 function step(d) {
   if (S.mix !== false) fadeIn = true;   // le titre suivant arrive en fondu
   if (direct() && queue.length && queue[qi + d]) { qi += d; sideKey = ''; return playTrack(queue[qi], true); }
@@ -1302,14 +1362,21 @@ const acctGet = () => { try { return JSON.parse(localStorage.getItem('acct:' + S
 const acT = (x) => ({ vid: x.vid || '', id: x.id || '', name: x.n, artist: x.a, album: x.al || '', art: x.art || '', ms: x.ms || 0, kind: x.t || '' });
 async function albumTracks(t) {
   let d = null; try { d = JSON.parse(await acctCall({ list: t.id, kind: 'al' })); } catch {}
-  return d && d.ok ? d.tracks.map(x => ({ ...acT(x), art: x.art || t.art || '', artist: x.a || t.artist })) : [];
+  return d && d.ok && Array.isArray(d.tracks) ? d.tracks.map(x => ({ ...acT(x), art: x.art || t.art || '', artist: x.a || t.artist })) : [];
 }
+let albumTok = 0;
 async function playAlbum(t) {   // lance tout l'album du compte, dans l'ordre
-  toast(`Chargement de « ${t.name} »…`);
-  let d = null; try { d = JSON.parse(await acctCall({ list: t.id, kind: 'al' })); } catch {}
-  const tracks = d && d.ok ? d.tracks.map(x => ({ ...acT(x), art: x.art || t.art || '', artist: x.a || t.artist })) : [];
+  const tok = ++albumTok, me = playTok;
+  const solo = { name: t.name.replace(/\s*-\s*(Single|EP)$/i, ''), artist: t.artist, art: t.art || '' };
+  // un single : un seul titre, il part tout de suite (pas besoin de demander la liste au service)
+  if (/\s-\s*Single$/i.test(t.name) || !t.id) return playFrom([solo], 0);
+  setView('ambiance'); document.body.classList.add('loading');   // le clic se voit tout de suite : écran ONDA
+  // la liste des titres a 4 s pour arriver ; sinon le titre part quand même
+  let d = null; try { d = JSON.parse(await Promise.race([acctCall({ list: t.id, kind: 'al' }), new Promise(r => setTimeout(() => r('null'), 4000))])); } catch {}
+  if (tok !== albumTok || me !== playTok) return;   // un autre titre a été choisi entre-temps : on ne l'écrase pas
+  const tracks = d && d.ok && Array.isArray(d.tracks) ? d.tracks.map(x => ({ ...acT(x), art: x.art || t.art || '', artist: x.a || t.artist })) : [];
   if (tracks.length) return playFrom(tracks, 0);
-  playFrom([{ name: t.name.replace(/\s*-\s*(Single|EP)$/i, ''), artist: t.artist, art: t.art || '' }], 0);
+  playFrom([solo], 0);
 }
 function openAlbumSearch(artist, name) { libStack = []; lib = { page: 'home' }; $('lq').value = artist + ' ' + name; libGo({ page: 'search', q: artist + ' ' + name }); setView('library'); }
 let dataChain = Promise.resolve();
@@ -1351,8 +1418,12 @@ async function fillAccount(svcId, run) {   // le reste de la bibliothèque arriv
 let lib = { page: 'home' }, libStack = [], libSeq = 0, libLists = {}, libCache = {};
 const cached = async (url) => libCache[url] || (libCache[url] = await getJson(url));
 const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20.5 4.2 13A5 5 0 0 1 11.3 6l.7.7.7-.7a5 5 0 0 1 7.1 7z"/></svg>';
+const rowStore = new Map(); let rowSeq = 0;
 function rowsHtml(list, name, max = 300) {
   libLists[name] = list;
+  const key = name + ':' + (++rowSeq); rowStore.set(key, list);
+  if (rowStore.size > 120) rowStore.delete(rowStore.keys().next().value);
+  name = key;
   const more = list.length > max ? `<button class="ghost more" data-more="${name}">Afficher les ${list.length - max} titres suivants</button>` : '';
   return '<div class="rows">' + list.slice(0, max).map((t, k) => `<div class="lrow${st.title && norm(t.name) === norm(st.title) && norm(t.artist).includes(norm(st.artist).split(',')[0]) ? ' cur' : ''}" data-list="${name}" data-k="${k}" style="${k < 16 ? `animation-delay:${k * 28}ms` : 'animation:none'}">
     ${t.art ? `<img src="${esc(t.art)}" alt="" loading="lazy">` : '<span class="lph"></span>'}<div><b>${esc(t.name)}</b><i>${esc(t.artist)}</i></div><em>${t.ms ? fmt(t.ms) : ''}</em>
@@ -1450,20 +1521,20 @@ $('sheet').onclick = (e) => {
 };
 $('libBody').oncontextmenu = (e) => {
   const row = e.target.closest('.lrow'); if (!row) return;
-  const list = libLists[row.dataset.list], k = +row.dataset.k, t = list[k];
+  const list = rowStore.get(row.dataset.list), k = +row.dataset.k, t = list && list[k]; if (!t) return;
   askTrack(e, { t, list, k, album: (t.kind || '').includes('album') });
 };
 function libGo(p) { libStack.push(lib); lib = p; renderLib(); }
 $('libBack').onclick = () => { lib = libStack.pop() || { page: 'home' }; if (lib.page !== 'search') $('lq').value = ''; renderLib(); };
 $('libBody').onclick = (e) => {
   const row = e.target.closest('.lrow');
-  if (e.target.closest('[data-fav]') && row) { toggleFav(libLists[row.dataset.list][+row.dataset.k]); e.target.closest('.hb').classList.toggle('on'); return; }
+  if (e.target.closest('[data-fav]') && row) { { const l = rowStore.get(row.dataset.list); if (l && l[+row.dataset.k]) toggleFav(l[+row.dataset.k]); } e.target.closest('.hb').classList.toggle('on'); return; }
   if (row) {
-    const list = libLists[row.dataset.list], k = +row.dataset.k, t = list[k];
+    const list = rowStore.get(row.dataset.list), k = +row.dataset.k, t = list && list[k]; if (!t) return;
     return playIt({ t, list, k, album: (t.kind || '').includes('album') });
   }
-  const pa = e.target.closest('[data-playall]'); if (pa) return playFrom(libLists[pa.dataset.playall], 0);
-  const mo = e.target.closest('[data-more]'); if (mo) { const rows = mo.previousElementSibling; rows.outerHTML = rowsHtml(libLists[mo.dataset.more], mo.dataset.more, 1e9); mo.remove(); return; }
+  const pa = e.target.closest('[data-playall]'); if (pa) { const l = libLists[pa.dataset.playall]; return l && l.length ? playFrom(l, 0) : undefined; }
+  const mo = e.target.closest('[data-more]'); if (mo) { const rows = mo.previousElementSibling; rows.outerHTML = rowsHtml(rowStore.get(mo.dataset.more) || [], mo.dataset.more.split(':')[0], 1e9); mo.remove(); return; }
   const ra = e.target.closest('[data-acct]'); if (ra) { if (ra.dataset.acct === 'retry') loadAccount(); else chooseService(S.service, true); return; }
   const pl = e.target.closest('[data-plist]'); if (pl) return libGo({ page: 'plist', id: pl.dataset.plist, name: pl.dataset.name });
   const al = e.target.closest('[data-album]'); if (al) return libGo({ page: 'album', id: al.dataset.album });
@@ -1897,8 +1968,10 @@ function lightApply() {
 }
 let heardAt = 0;
 let beatGaps = [], bpm = 0, treble = 0, trebAvg = 0, trebPeak = 0.01;
+let volPeak = 0.02, volNow = 0, volAvg = 0.3;   // force du son en direct (0..1) et sa moyenne : un mot « dit fort » dépasse la moyenne
 listen('audio', (a) => {
   lastAudio = performance.now();
+  if (a.l != null) { volPeak = Math.max(volPeak * 0.9995, a.l, 0.005); const nv = Math.min(1, a.l / volPeak); volNow = volNow * 0.4 + nv * 0.6; volAvg = volAvg * 0.985 + nv * 0.015; }
   if (a.h != null) { trebPeak = Math.max(trebPeak * 0.9995, a.h, 0.005); const nt = Math.min(1, a.h / trebPeak); treble = treble * 0.6 + nt * 0.4; trebAvg = trebAvg * 0.98 + nt * 0.02; }
   if (a.l > 0.003 || a.b > 0.008) heardAt = lastAudio;
   if (a.b === 0 && a.l === 0) { target = 0; return; }
@@ -2072,7 +2145,7 @@ function hideApp() {   // masquer Onda coupe toute la musique
 }
 const zen = (on, lyrMode) => {
   document.body.classList.toggle('zen', on); document.body.classList.toggle('zenLyr', !!(on && lyrMode));
-  if (!(on && lyrMode)) { extEmit('ext-idle', {}); kinClear(); $('mosaic').querySelectorAll('span').forEach((x) => x.remove()); document.body.classList.remove('chorus'); $('vid').style.scale = ''; $('vid').classList.remove('punch'); kinZoom = 0; { const k = $('kin'); k.style.justifyContent = k.style.alignItems = k.style.textAlign = k.style.rotate = ''; } for (const el of [$('vid'), $('kinBg')]) el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark'); $('kinFx').innerHTML = ''; }
+  if (!(on && lyrMode)) { extEmit('ext-idle', {}); kinClear(); $('mosaic').querySelectorAll('span').forEach((x) => x.remove()); document.body.classList.remove('chorus'); $('vid').style.scale = ''; $('vid').classList.remove('punch'); kinZoom = 0; { const k = $('kin'); k.style.justifyContent = k.style.alignItems = k.style.textAlign = k.style.rotate = ''; } for (const el of [$('vid'), $('kinBg')]) el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark'); $('kinFx').innerHTML = ''; $('kinHit').innerHTML = ''; $('kin').classList.remove('hush'); }
   if (!on && screensMode) { screensMode = false; mosaicSet(false); screensSet(false, true); }
   if (on && lyrMode) { lyrIdx = -2; if (!S.lyrics) invoke('set_settings', { patch: { lyrics: true } }); kinIdle(); }
 };
@@ -2111,7 +2184,9 @@ function kinGrammar() {   // tirée une fois par écoute de la chanson : différ
     // occupation de l'écran : quelles zones, dans quel ordre, avec quelle inclinaison
     space: ['roam', 'diag', 'zigzag', 'orbit', 'wide'][Math.floor(r() * 5)],
     zones: [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => r() - 0.5).slice(0, 4 + Math.floor(r() * 4)),
-    tilt: r() > 0.45 ? 2 + r() * 6 : 0 };
+    tilt: r() > 0.45 ? 2 + r() * 6 : 0,
+    // mots mis en avant : fréquence et façons préférées, différentes à chaque écoute
+    accRate: 0.45 + r() * 0.5, accMoves: ['big', 'slam', 'rise', 'type'].sort(() => r() - 0.5), accOutline: r() > 0.6 };
   return kinGram;
 }
 function kinStyle(chorus) {
@@ -2138,7 +2213,7 @@ function renderKin(i, words, ds) {
   const fit = g.deck.filter(x => shortL ? ['punch', 'split', 'vert', 'stack', 'block'].includes(x) : longL ? ['cinema', 'block', 'stack', 'type', 'scatter'].includes(x) : true);
   const cand = fit.length ? fit : g.deck;
   const id = chorus ? cand[0] : cand[hashStr(norm2(line)) % cand.length];   // même phrase = même mise en page
-  const D = (n) => Math.max(0, Math.round(ds[n] || 0));
+  const D = (n) => Math.max(0, Math.round((ds[n] || 0) - 110));   // 0,11 s d'avance : le mot est lisible pile quand il est chanté
   const len = line.length, next = lyr[i + 1] ? lyr[i + 1].text : '', boost = chorus ? 1.15 : 1;
   const accent = (w) => w.length > 4 && r() > 0.62;
   if (id === 'punch') {
@@ -2202,6 +2277,11 @@ function renderKin(i, words, ds) {
     const prev = i > 0 && lyr[i - 1] ? lyr[i - 1].text : '', fs = (len > 46 ? 7 : len > 30 ? 8.6 : len > 16 ? 10.5 : 12.5) * boost;
     k.innerHTML = `<div class="ksub p">${esc(prev)}</div><div class="kc" style="--fs:${fs}vh">${words.map((w, n) => `<span class="w" style="--d:${D(n)}ms">${esc(w)}</span>`).join('')}</div><div class="ksub">${esc(next)}</div>`;
   }
+  // chaque mot, au moment où il est chanté : s'il est dit fort, frappé, tenu ou important, il prend l'écran
+  if (!mosaicOn) words.forEach((w, n) => {
+    const dur = (ds[n + 1] != null ? ds[n + 1] - (ds[n] || 0) : Math.max(450, w.length * 90));
+    kinTimers.push(setTimeout(() => kinAccent(w, dur, chorus), D(n)));
+  });
   if (mosaicOn) mosaicLine(words, D, chorus);
   if (extCount) {
     extStyle();
@@ -2239,6 +2319,40 @@ function kinPlace(i, chorus, id, r, nWords) {
   const loud = Math.min(1, Math.max(0, level || 0));
   const tilt = g.tilt && !chorus && id !== 'scatter' ? (r() - 0.5) * 2 * g.tilt * (0.6 + loud) : 0;
   k.style.rotate = tilt.toFixed(1) + 'deg';
+}
+let accAt = 0, accSong = '', accCount = null, accTitle = new Set();
+const bare = (w) => (w || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+function kinAccent(w, dur, chorus) {
+  const g = kinGram, b = bare(w); if (!g || b.length < 2 || (LITE && b.length < 4)) return;
+  if (accSong !== kinSong) {   // les mots qui comptent dans cette chanson : ceux qui reviennent et ceux du titre
+    accSong = kinSong; accCount = new Map(); accTitle = new Set((st.title || '').split(/\s+/).map(bare).filter(x => x.length >= 3));
+    for (const l of lyr || []) for (const x of (l.text || '').split(/\s+/)) { const k = bare(x); if (k.length >= 4) accCount.set(k, (accCount.get(k) || 0) + 1); }
+  }
+  const now = performance.now(), beat = bpm ? 60000 / bpm : 520;
+  if (now - accAt < beat * (chorus ? 1.5 : 2.6)) return;   // jamais deux mots géants coup sur coup
+  const loud = volNow > volAvg * 1.32 && volNow > 0.42, hit = now - lastBeat < 120;
+  const held = dur > Math.max(650, beat * 1.2) && b.length >= 3;
+  const important = accTitle.has(b) || ((accCount.get(b) || 0) >= 3 && b.length >= 4);
+  const score = (loud ? 1.2 : 0) + (hit ? 0.8 : 0) + (held ? 0.9 : 0) + (important ? 0.9 : 0) + (chorus ? 0.4 : 0);
+  if (score < 1.6 || Math.random() > g.accRate + (chorus ? 0.2 : 0)) return;
+  // la façon de l'écrire suit la façon dont il est chanté : tenu = lettre par lettre, fort sur le temps = écrasé, fort = énorme
+  let move = held ? 'type' : loud && hit ? 'slam' : loud ? 'big' : (g.accMoves.find(m => m !== 'type') || 'big');
+  accAt = now;
+  const box = $('kinHit'); box.className = g.up ? 'up' : ''; box.style.setProperty('--fd', g.font[0]);
+  const fs = Math.min(42, 165 / Math.max(2, w.length) * (innerWidth / innerHeight) / 1.25) * (loud ? 1.08 : 1);
+  const el = document.createElement('span'); el.style.setProperty('--fs', fs.toFixed(1) + 'vh');
+  const hd = Math.max(500, Math.min(1800, dur + 220)); el.style.setProperty('--hd', hd + 'ms');
+  if (important || chorus) el.classList.add('acc'); else if (g.accOutline && !loud) el.classList.add('o');
+  if (move === 'type') {   // il s'écrit lettre par lettre, au rythme où il est chanté
+    const ls = [...w], step = Math.min(160, Math.max(40, (dur * 0.8) / ls.length));
+    el.innerHTML = ls.map((c, j) => `<i style="--d:${Math.round(j * step)}ms">${esc(c)}</i>`).join('');
+  } else el.textContent = w;
+  el.classList.add('h-' + move);
+  box.replaceChildren(el);
+  const k = $('kin'); k.classList.add('hush'); clearTimeout(kinAccent.t);
+  kinAccent.t = setTimeout(() => k.classList.remove('hush'), hd * 0.8);
+  setTimeout(() => { if (el.isConnected) el.remove(); }, hd + 60);
+  if (move === 'slam') { retrig($('kinFlash'), 'go'); clipCut(true); }
 }
 let kinBeats = 0, kinZoom = 0;
 const KZOOMS = [1, 1.13, 1.26];   // plans du « jump cut » : large, serré, très serré

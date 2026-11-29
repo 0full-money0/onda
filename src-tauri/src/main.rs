@@ -952,7 +952,10 @@ fn media_keys(app: AppHandle, on: bool) {
 /// Mode « tous les écrans » : une fenêtre plein écran sur chaque écran autre que celui d'Onda.
 /// Elles affichent les paroles mot par mot pendant l'edit. Renvoie le nombre d'écrans ouverts.
 #[tauri::command]
-fn screens_ext(app: AppHandle, on: bool) -> Result<u32, String> {
+async fn screens_ext(app: AppHandle, on: bool) -> Result<u32, String> {
+    // async : sous Windows, créer une fenêtre depuis une commande synchrone peut bloquer Onda
+    static GEN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let gen = GEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     for (label, w) in app.webview_windows() {
         if label.starts_with("ext-") {
             let _ = w.close();
@@ -971,14 +974,16 @@ fn screens_ext(app: AppHandle, on: bool) -> Result<u32, String> {
                 continue; // l'écran d'Onda garde l'app
             }
         }
-        let w = tauri::WebviewWindowBuilder::new(&app, format!("ext-{n}"), tauri::WebviewUrl::App("ext.html".into()))
+        // nom neuf à chaque ouverture : les fenêtres d'avant peuvent être encore en train de se fermer
+        let w = tauri::WebviewWindowBuilder::new(&app, format!("ext-{n}-{gen}"), tauri::WebviewUrl::App("ext.html".into()))
             .title("Onda")
             .decorations(false)
             .skip_taskbar(true)
             .visible(false)
             .additional_browser_args(BROWSER_ARGS)
             .build()
-            .map_err(|e| e.to_string())?;
+            ;
+        let w = match w { Ok(w) => w, Err(e) => { eprintln!("écran {n} : {e}"); continue; } };
         let _ = w.set_position(*mo.position());
         let _ = w.set_size(*mo.size());
         let _ = w.show();
