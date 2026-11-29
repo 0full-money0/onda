@@ -950,9 +950,10 @@ fn media_keys(app: AppHandle, on: bool) {
 }
 
 /// Mode « tous les écrans » : une fenêtre plein écran sur chaque écran autre que celui d'Onda.
-/// Elles affichent les paroles mot par mot pendant l'edit. Renvoie le nombre d'écrans ouverts.
+/// Renvoie la géométrie de tous les écrans (en pixels réels) : le clip est étalé sur le mur entier,
+/// chaque écran en montre sa part, et les mots passent d'un écran à l'autre.
 #[tauri::command]
-async fn screens_ext(app: AppHandle, on: bool) -> Result<u32, String> {
+async fn screens_ext(app: AppHandle, on: bool) -> Result<Value, String> {
     // async : sous Windows, créer une fenêtre depuis une commande synchrone peut bloquer Onda
     static GEN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let gen = GEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -962,36 +963,43 @@ async fn screens_ext(app: AppHandle, on: bool) -> Result<u32, String> {
         }
     }
     if !on {
-        return Ok(0);
+        return Ok(json!({ "n": 0 }));
     }
     let scene = app.get_webview_window("scene").ok_or("scène absente")?;
     let main_mon = scene.current_monitor().ok().flatten();
     let mons = scene.available_monitors().map_err(|e| e.to_string())?;
+    let rect = |mo: &tauri::Monitor| json!({ "x": mo.position().x, "y": mo.position().y, "w": mo.size().width, "h": mo.size().height, "s": mo.scale_factor() });
+    let mut main_rect = Value::Null;
+    let mut ext = Vec::new();
     let mut n = 0u32;
     for mo in mons {
         if let Some(p) = &main_mon {
             if p.position() == mo.position() && p.size() == mo.size() {
-                continue; // l'écran d'Onda garde l'app
+                main_rect = rect(&mo); // l'écran d'Onda garde l'app
+                continue;
             }
         }
         // nom neuf à chaque ouverture : les fenêtres d'avant peuvent être encore en train de se fermer
-        let w = tauri::WebviewWindowBuilder::new(&app, format!("ext-{n}-{gen}"), tauri::WebviewUrl::App("ext.html".into()))
+        let label = format!("ext-{n}-{gen}");
+        let w = tauri::WebviewWindowBuilder::new(&app, label.clone(), tauri::WebviewUrl::App("ext.html".into()))
             .title("Onda")
             .decorations(false)
             .skip_taskbar(true)
             .visible(false)
             .additional_browser_args(BROWSER_ARGS)
-            .build()
-            ;
+            .build();
         let w = match w { Ok(w) => w, Err(e) => { eprintln!("écran {n} : {e}"); continue; } };
         let _ = w.set_position(*mo.position());
         let _ = w.set_size(*mo.size());
         let _ = w.show();
         let _ = w.set_fullscreen(true);
+        let mut r = rect(&mo);
+        r["label"] = json!(label);
+        ext.push(r);
         n += 1;
     }
     let _ = scene.set_focus();
-    Ok(n)
+    Ok(json!({ "n": n, "main": main_rect, "ext": ext }))
 }
 
 #[tauri::command]
