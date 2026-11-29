@@ -751,7 +751,7 @@ async fn player_data(app: AppHandle, list: Option<String>, kind: Option<String>,
     };
     let _ = w.eval(&js);
     for _ in 0..240 {
-        thread::sleep(Duration::from_millis(120));
+        tokio::time::sleep(Duration::from_millis(120)).await; // attend sans bloquer : Onda reste disponible (boutons, fermeture)
         if let Ok(u) = w.url() {
             if let Some(d) = u.fragment().and_then(|f| f.strip_prefix("vesper=")) {
                 let out = dec(d);
@@ -831,7 +831,7 @@ async fn svc_cmd(app: AppHandle, op: String, q: Option<String>) -> Result<String
     let arg = json!({ "op": op, "q": q.unwrap_or_default() }).to_string();
     let _ = w.eval(&format!("window.__vesperSvc && window.__vesperSvc({arg})"));
     for _ in 0..120 {
-        thread::sleep(Duration::from_millis(100));
+        tokio::time::sleep(Duration::from_millis(100)).await; // attend sans bloquer
         if let Ok(u) = w.url() {
             if let Some(d) = u.fragment().and_then(|f| f.strip_prefix("vesper=")) {
                 let out = dec(d);

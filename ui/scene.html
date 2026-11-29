@@ -1609,7 +1609,11 @@ function parseLrc(text) {
   const out = [];
   for (const raw of text.split('\n')) {
     const m = raw.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
-    if (m) out.push({ t: (+m[1] * 60 + +m[2]) * 1000, text: m[3].trim() });
+    if (!m) continue;
+    const t = (+m[1] * 60 + +m[2]) * 1000, body = m[3];
+    // paroles enrichies : le moment exact de chaque mot est donné (<00:12.34>mot)
+    const wt = [...body.matchAll(/<(\d+):(\d+(?:\.\d+)?)>\s*([^<]*)/g)].map(x => ({ t: (+x[1] * 60 + +x[2]) * 1000, w: x[3].trim() })).filter(x => x.w);
+    out.push(wt.length ? { t, text: wt.map(x => x.w).join(' '), wt } : { t, text: body.trim() });
   }
   return out;
 }
@@ -1677,13 +1681,18 @@ setInterval(() => {
   lyrIdx = i;
   if (i < 0) { $('lprev').textContent = ''; $('lcur').innerHTML = ''; $('lnext').textContent = lyr[0] ? lyr[0].text : ''; kinIdle(); return; }   // le chant n'a pas commencé
   const words = (lyr[i].text || '').split(/\s+/).filter(Boolean);
-  const span = Math.min(lyr[i + 1] ? lyr[i + 1].t - lyr[i].t : 4000, 9000) * 0.88, late = ms - lyr[i].t;   // négatif si la ligne arrive en avance : les mots attendent leur vrai moment
-  const total = words.reduce((a, w) => a + w.length + 1, 0) || 1; let acc = 0;
+  const gap = lyr[i + 1] ? lyr[i + 1].t - lyr[i].t : 4000, total = words.reduce((a, w) => a + w.length + 1, 0) || 1;
+  // la ligne est chantée en ~75 ms par lettre (rythme de chant courant), jamais étirée sur le silence qui suit
+  const span = Math.min(gap * 0.92, Math.max(700, total * 75)), late = ms - lyr[i].t;   // late négatif : la ligne arrive en avance, les mots attendent
+  let acc = 0;
+  const wt = lyr[i].wt && lyr[i].wt.length === words.length ? lyr[i].wt : null;   // minutage exact des mots s'il est fourni
   $('lprev').textContent = i > 0 ? lyr[i - 1].text : '';
   for (const id of ['lprev', 'lcur', 'lnext']) { const el = $(id); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
   const ds = [];
   $('lcur').innerHTML = words.map((w) => {
-    const d = acc / total * span - late, l = (w.length + 1) / total * span; acc += w.length + 1; ds.push(d);
+    let d = acc / total * span - late, l = (w.length + 1) / total * span; acc += w.length + 1;
+    if (wt) { const n = ds.length; d = wt[n].t - lyr[i].t - late; l = Math.max(80, ((wt[n + 1] ? wt[n + 1].t : wt[n].t + 400) - wt[n].t)); }
+    ds.push(d);
     return `<span class="w" style="--d:${Math.round(d)}ms;--l:${Math.max(60, Math.round(l))}ms">${esc(w)}</span>`;
   }).join('');
   if (document.body.classList.contains('zenLyr')) { if (words.length) renderKin(i, words, ds); else kinIdle(); }

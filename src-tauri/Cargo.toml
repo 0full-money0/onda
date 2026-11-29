@@ -1,6 +1,6 @@
 [package]
 name = "lueur"
-version = "1.0.30"
+version = "1.0.31"
 description = "La lumière qui danse avec ta musique."
 edition = "2021"
 
@@ -8,6 +8,7 @@ edition = "2021"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+tokio = { version = "1", features = ["time"] }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
