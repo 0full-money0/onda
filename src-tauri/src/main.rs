@@ -1055,9 +1055,17 @@ fn win(app: AppHandle, action: String) {
                 apply_mode(&w, windowed);
             }
         }
-        "quit" => app.exit(0),
+        "quit" => quit_now(&app),
         _ => {}
     }
+}
+
+// Quitter pour de bon : on demande à Tauri de fermer proprement, et si quelque chose retient Onda,
+// le processus s'arrête de lui-même 1,5 s plus tard (plus jamais besoin du gestionnaire des tâches).
+fn quit_now(app: &tauri::AppHandle) {
+    for (_, w) in app.webview_windows() { let _ = w.hide(); }
+    std::thread::spawn(|| { std::thread::sleep(Duration::from_millis(1500)); std::process::exit(0); });
+    app.exit(0);
 }
 
 fn apply_mode(w: &tauri::WebviewWindow, windowed: bool) {
@@ -1649,7 +1657,7 @@ fn main() {
         .on_window_event(|w, e| {
             if let WindowEvent::CloseRequested { .. } = e {
                 if w.label() == "scene" {
-                    w.app_handle().exit(0); // fermer Onda le quitte pour de bon : lecteurs, écrans et musique s'arrêtent
+                    quit_now(w.app_handle()); // fermer Onda le quitte pour de bon : lecteurs, écrans et musique s'arrêtent
                 }
             }
         })
@@ -1685,7 +1693,7 @@ fn main() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {
                     "open" => show_scene(app),
-                    "quit" => app.exit(0),
+                    "quit" => quit_now(app),
                     key @ ("light" | "lyrics") => {
                         let sh = app.state::<Arc<Shared>>();
                         let cur = sh.settings.lock().unwrap()[key].as_bool().unwrap_or(true);

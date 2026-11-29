@@ -56,6 +56,8 @@
   const root = document.documentElement.style, body = document.body, w = document.getElementById('w');
   let fxList = FX, hideT = 0;
   const on = (name, fn) => T.event.listen(name, (e) => fn(e.payload || {}));
+  // un clic ou une touche sur n'importe quel écran ramène Onda
+  for (const ev of ['mousedown', 'keydown']) addEventListener(ev, () => { try { T.event.emit('ext-exit', {}); } catch (e) {} });
   on('ext-style', (p) => {   // l'identité de l'edit de la chanson : polices, couleurs, majuscules
     if (p.c1) root.setProperty('--c1', p.c1); if (p.c2) root.setProperty('--c2', p.c2);
     if (p.fd) root.setProperty('--fd', p.fd);

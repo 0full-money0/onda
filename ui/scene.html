@@ -422,10 +422,12 @@
   body.zenLyr #zinfo b { font-size:2.1vh; } body.zenLyr #zinfo span { font-size:1.5vh; } body.zenLyr #zinfo i { width:22vh; margin-top:1.5vh; }
   body.zenLyr #vshade { background:radial-gradient(90% 80% at 50% 50%, rgba(0,0,0,.35), rgba(0,0,0,.8)); }
 
-  #kin { position:fixed; inset:7vh 8vw 17vh; display:none; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:2.4vh; overflow:visible;
+  #kin { position:fixed; inset:5vh 4.5vw 8vh; transition:rotate .5s cubic-bezier(.2,.9,.25,1); display:none; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:2.4vh; overflow:visible;
     pointer-events:none; z-index:5; color:#fff; }
   body.zenLyr #kin { display:flex; }
   #kin.up { text-transform:uppercase; }
+  #kin > * { max-width:var(--kmw, 84vw); }
+  #kin > .kscat { width:min(var(--kmw, 84vw), 90vw); height:var(--kmh, 68vh); }
   #kin.left { align-items:flex-start; text-align:left; }
   #kin .acc { color:var(--c1); }
   #kin .ktitle { font-size:11vh; font-weight:900; letter-spacing:-.015em; line-height:1; animation:kLine 1s cubic-bezier(.2,.9,.25,1); text-wrap:balance; max-width:84vw; }
@@ -758,7 +760,7 @@
     <button class="ib" id="bLight" title="Lumière des bords"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></button>
     <button class="ib" id="bZen" title="Veille simple : le clip et l'heure"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
     <button class="ib" id="bMix" title="Transitions douces : fondu enchaîné entre les titres"><svg viewBox="0 0 24 24"><path d="M3 17c4 0 6-10 9-10s5 10 9 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-    <button class="ib" id="bScreens" title="Tous les écrans : les paroles mot par mot sur chaque écran"><svg viewBox="0 0 24 24"><path d="M2 5h9v7H2zm11 0h9v7h-9zM2 14h9v5H2zm11 0h9v5h-9z" fill="currentColor"/></svg></button>
+    <button class="ib" id="bScreens" title="Veille tous les écrans : l’edit sur chaque écran détecté"><svg viewBox="0 0 24 24"><path d="M2 5h9v7H2zm11 0h9v7h-9zM2 14h9v5H2zm11 0h9v5h-9z" fill="currentColor"/></svg></button>
     <button class="ib" id="bZen2" title="Veille edit : les paroles montées en edit"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 4h10v2H4zm0 4h16v2H4zm0 4h8v2H4zm13-2 4 3-4 3z"/></svg></button>
     <button class="ib" id="bCam" title="Effet 3D avec la caméra (rien n'est enregistré)"><svg viewBox="0 0 24 24"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button>
     <button class="ib" id="bFull" title="Plein écran / fenêtre (F11)"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
@@ -1103,12 +1105,15 @@ async function officialAudio(t) {   // la piste de l'album : chaîne « - Topic 
     if (/- topic$/.test(ch)) sc += 6;
     if (arN && (chN.includes(arN) || arN.includes(chN))) sc += 3;
     if (/\(audio\)|official audio|audio officiel|qualite cd|version album|\baudio\b/.test(ti)) sc += 3;
-    if (ms && v.secs) { const d = Math.abs(v.secs * 1000 - ms); if (d > 6000) return null; sc += d < 2500 ? 4 : 2; }
-    return sc >= 6 ? { id: v.id, sc } : null;
+    let exact = false;
+    if (ms && v.secs) { const d = Math.abs(v.secs * 1000 - ms); if (d > 6000) return null; sc += d < 2500 ? 4 : 2; exact = d < 3500; }
+    // même titre, même durée que l'album : c'est l'enregistrement de l'album, même mis en ligne par quelqu'un d'autre
+    return sc >= 6 || (exact && sc >= 4 && !/version|edit|extended|acoustic|acoustique/.test(ti.replace(fold(t.name), ''))) ? { id: v.id, sc } : null;
   }).filter(Boolean).sort((x, y) => y.sc - x.sc).map(x => x.id);
   try { const key = 'oa2:' + nm + '|' + ar, mem = localStorage.getItem(key); if (mem) return JSON.parse(mem);
-    let ids = pick(await invoke('video_search', { q: `${t.artist} ${t.name} topic` }).catch(() => []));
-    if (ids.length < 2) ids = [...new Set(ids.concat(pick(await invoke('video_search', { q: `${t.artist} ${t.name} audio` }).catch(() => []))))];
+    // les deux recherches partent en même temps
+    const [a, b] = await Promise.all([`${t.artist} ${t.name} topic`, `${t.artist} ${t.name} audio`].map(q => invoke('video_search', { q }).catch(() => [])));
+    let ids = [...new Set(pick(a).concat(pick(b)))];
     ids = ids.slice(0, 3);
     if (ids.length) { localStorage.setItem(key, JSON.stringify(ids)); return ids; }
   } catch {}
@@ -1128,7 +1133,7 @@ async function ytaPlay(t, tok0, idP) {
       let ps = -1; try { ps = yta.getPlayerState(); } catch {}
       if (ps === 1) { started = true; break; }
       if (ps === 5 || ps === -1 || ps === 2) { try { yta.unMute(); yta.playVideo(); } catch {} }   // testé : un lecteur tout neuf reste « prêt » sans jouer
-      if (i >= 28 && ps !== 3) break;
+      if (i >= 12 && ps !== 3) break;   // rien ne charge au bout de 3 s : candidate suivante (elle ne démarrera pas)
     }
     if (started) {
       try { const d = yta.getDuration(); if (d > 0 && queue[qi] && !queue[qi].ms) queue[qi].ms = d * 1000; } catch {}
@@ -1697,7 +1702,7 @@ setInterval(() => {
   }).join('');
   if (document.body.classList.contains('zenLyr')) { if (words.length) renderKin(i, words, ds); else kinIdle(); }
   $('lnext').textContent = lyr[i + 1] ? lyr[i + 1].text : '';
-}, 120);
+}, 40);
 
 // ================= clip vidéo en fond =================
 let ytReady = null, player = null, playerOk = false, pendingId = '', vidKey = '', vidIds = [], vidIdx = 0;
@@ -2002,7 +2007,14 @@ function extStyle() {
   extEmit('ext-style', { c1: cs.getPropertyValue('--c1').trim(), c2: cs.getPropertyValue('--c2').trim(), fd: g ? g.font[0] : '', up: g ? g.up : true, cond: g ? !!g.font[2] : false,
     fx: g ? ({ wipe: ['slide', 'punch'], zoom: ['zoom', 'punch'], slide: ['slide', 'blur'], blur: ['blur', 'zoom'], glitch: ['glitch', 'punch'] })[g.trans] : null });
 }
-$('bScreens').onclick = () => screensSet(!(extCount || mosaicOn));
+// « Tous les écrans » : un mode veille edit à part, étalé sur chaque écran détecté (mosaïque s'il n'y en a qu'un)
+let screensMode = false;
+$('bScreens').onclick = async () => {
+  setView('ambiance'); $('more').classList.remove('open');
+  await screensSet(true, true); screensMode = true; zen(true, true);
+  toast(extCount ? `Edit sur ${extCount + 1} écrans : clique ou appuie sur une touche pour revenir.` : 'Un seul écran détecté : l’edit passe en mosaïque. Clique ou appuie sur une touche pour revenir.');
+};
+listen('ext-exit', () => { if (document.body.classList.contains('zen')) zen(false); });
 // ---- Mosaïque : un mur de cases sur un seul écran ----
 let mosaicOn = false, mosaicCells = 0;
 function mosaicSet(on) { mosaicOn = on; document.body.classList.toggle('mosa', on); if (on) mosaicBuild(6); }
@@ -2031,7 +2043,7 @@ $('bLyr').onclick = () => flip('lyrics');
 $('bSpark').onclick = () => flip('sparks');
 $('bLight').onclick = () => flip('light');
 $('bHide').onclick = () => hideApp();
-$('bQuit').onclick = () => { stopAllAudio(); invoke('win', { action: 'quit' }); };
+$('bQuit').onclick = () => { try { stopAllAudio(); } catch {} invoke('win', { action: 'quit' }).catch(() => {}); };
 // le menu ⋯ est rangé par sections : chaque option à sa place
 [['Lecture', ['bRep', 'bMix']], ['Image', ['bVid', 'bLight', 'bSpark', 'bCam', 'bFull']], ['Veille', ['bZen', 'bZen2', 'bScreens']], ['Onda', ['bHide', 'bQuit']]].forEach(([titre, ids]) => {
   $('more').insertAdjacentHTML('beforeend', `<div class="mh">${titre}</div>`);
@@ -2060,7 +2072,8 @@ function hideApp() {   // masquer Onda coupe toute la musique
 }
 const zen = (on, lyrMode) => {
   document.body.classList.toggle('zen', on); document.body.classList.toggle('zenLyr', !!(on && lyrMode));
-  if (!(on && lyrMode)) { extEmit('ext-idle', {}); kinClear(); $('mosaic').querySelectorAll('span').forEach((x) => x.remove()); document.body.classList.remove('chorus'); $('vid').style.scale = ''; $('vid').classList.remove('punch'); kinZoom = 0; for (const el of [$('vid'), $('kinBg')]) el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark'); $('kinFx').innerHTML = ''; }
+  if (!(on && lyrMode)) { extEmit('ext-idle', {}); kinClear(); $('mosaic').querySelectorAll('span').forEach((x) => x.remove()); document.body.classList.remove('chorus'); $('vid').style.scale = ''; $('vid').classList.remove('punch'); kinZoom = 0; { const k = $('kin'); k.style.justifyContent = k.style.alignItems = k.style.textAlign = k.style.rotate = ''; } for (const el of [$('vid'), $('kinBg')]) el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark'); $('kinFx').innerHTML = ''; }
+  if (!on && screensMode) { screensMode = false; mosaicSet(false); screensSet(false, true); }
   if (on && lyrMode) { lyrIdx = -2; if (!S.lyrics) invoke('set_settings', { patch: { lyrics: true } }); kinIdle(); }
 };
 $('bZen2').onclick = () => { setView('ambiance'); zen(true, true); toast('Veille paroles : clique ou appuie sur une touche pour revenir.'); };
@@ -2094,7 +2107,11 @@ function kinGrammar() {   // tirée une fois par écoute de la chanson : différ
     bg: ['', 'bw', 'duo', 'tilt'][Math.floor(r() * 4)], hue: Math.floor(r() * 360),
     transSet: KTRANS.slice().sort(() => r() - 0.5).slice(0, 3),   // 3 transitions qui alternent d'une ligne à l'autre
     looks: ['', 'bw', 'duo', 'mirror', 'tint', 'dark'].sort(() => r() - 0.5).slice(0, 4),   // traitements d'image de la chanson
-    shapes: ['ring', 'bar', 'slash', 'frame'].sort(() => r() - 0.5).slice(0, 2) };
+    shapes: ['ring', 'bar', 'slash', 'frame'].sort(() => r() - 0.5).slice(0, 2),
+    // occupation de l'écran : quelles zones, dans quel ordre, avec quelle inclinaison
+    space: ['roam', 'diag', 'zigzag', 'orbit', 'wide'][Math.floor(r() * 5)],
+    zones: [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => r() - 0.5).slice(0, 4 + Math.floor(r() * 4)),
+    tilt: r() > 0.45 ? 2 + r() * 6 : 0 };
   return kinGram;
 }
 function kinStyle(chorus) {
@@ -2197,9 +2214,31 @@ function renderKin(i, words, ds) {
   k.className = k.className.replace(/\btr-\w+/g, '').trim() + ' tr-' + trans;
   const look = chorus ? g.looks[0] : g.looks[Math.floor(pickL() * g.looks.length)];
   for (const el of [$('vid'), $('kinBg')]) { el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark'); if (look) el.classList.add('lk-' + look); el.style.setProperty('--hue2', Math.floor(pickL() * 360) + 'deg'); }
+  kinPlace(i, chorus, id, pickL, words.length);
   k.classList.remove('in'); void k.offsetWidth; k.classList.add('in');
   if (chorus) { const f = $('kinFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   clipCut(chorus);
+}
+// Chaque ligne se pose ailleurs sur l'écran : coin, bord, centre, en biais… selon la chanson, le tempo et la force du son
+const KZONE = [['flex-start', 'flex-start'], ['flex-start', 'center'], ['flex-start', 'flex-end'], ['center', 'flex-start'], ['center', 'center'], ['center', 'flex-end'], ['flex-end', 'flex-start'], ['flex-end', 'center'], ['flex-end', 'flex-end']];
+let kinLine = 0;
+function kinPlace(i, chorus, id, r, nWords) {
+  const g = kinGram, k = $('kin'); kinLine++;
+  let z;
+  if (chorus || id === 'scatter') z = 4;   // le refrain et l'éclaté prennent le centre, en grand
+  else if (g.space === 'diag') z = [0, 4, 8, 2, 4, 6][kinLine % 6];
+  else if (g.space === 'zigzag') z = [0, 5, 6, 1, 8, 3][kinLine % 6];
+  else if (g.space === 'orbit') z = [1, 5, 7, 3][kinLine % 4];
+  else if (g.space === 'wide') z = [3, 4, 5][Math.floor(r() * 3)];
+  else z = g.zones[Math.floor(r() * g.zones.length)];
+  if (nWords >= 9 && z !== 4) z = [1, 4, 7][Math.floor(z / 3)] ?? 4;   // une longue phrase garde de la place
+  const [v, h] = KZONE[z], off = z !== 4;
+  k.style.justifyContent = v; k.style.alignItems = h; k.style.textAlign = h === 'flex-start' ? 'left' : h === 'flex-end' ? 'right' : 'center';
+  k.style.setProperty('--kmw', off ? (nWords >= 6 ? '66vw' : '58vw') : '86vw');
+  k.style.setProperty('--kmh', '76vh');
+  const loud = Math.min(1, Math.max(0, level || 0));
+  const tilt = g.tilt && !chorus && id !== 'scatter' ? (r() - 0.5) * 2 * g.tilt * (0.6 + loud) : 0;
+  k.style.rotate = tilt.toFixed(1) + 'deg';
 }
 let kinBeats = 0, kinZoom = 0;
 const KZOOMS = [1, 1.13, 1.26];   // plans du « jump cut » : large, serré, très serré
@@ -2476,7 +2515,6 @@ function start() {
     else if (!S.service) setView('home');
     else { if (isWeb()) invoke('open_service', { id: S.service, show: false, login: false }).catch(() => {}); setView('library'); }
     loadAccount();   // la musique du compte, une fois la page du service chargée
-    if (S.screens) setTimeout(() => screensSet(true, true), 2500);
     setTimeout(() => ytaEnsure().catch(() => {}), 3000);   // le lecteur audio est prêt avant le premier clic
     if (S.cam) camStart();   // l'effet 3D démarre dès l'intro
     // lancement : le logo se dessine, puis l'interface arrive par vagues
