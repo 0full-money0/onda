@@ -516,6 +516,33 @@
   body.zenLyr.chorus #kinTint { opacity:.55; }
   body.zenLyr.chorus #kin { scale:1.06; }
 
+  /* traitement d'image de chaque ligne (la « coupe ») : sur le clip, ou sur le fond s'il n'y a pas de clip */
+  body.zenLyr #vid.lk-bw, body.zenLyr #kinBg.lk-bw { filter:grayscale(1) contrast(1.35) brightness(.95); }
+  body.zenLyr #vid.lk-duo, body.zenLyr #kinBg.lk-duo { filter:grayscale(1) sepia(1) saturate(3) hue-rotate(var(--hue2, 300deg)) brightness(.85); }
+  body.zenLyr #vid.lk-mirror, body.zenLyr #kinBg.lk-mirror { rotate:y 180deg; }
+  body.zenLyr #vid.lk-tint, body.zenLyr #kinBg.lk-tint { filter:saturate(1.6) contrast(1.15) hue-rotate(var(--hue2, 40deg)); }
+  body.zenLyr #vid.lk-dark, body.zenLyr #kinBg.lk-dark { filter:brightness(.55) contrast(1.3) saturate(1.2); }
+  /* formes graphiques lancées sur les temps forts */
+  #kinFx { position:fixed; inset:0; pointer-events:none; z-index:5; overflow:hidden; }
+  #kinFx i { position:absolute; display:block; }
+  #kinFx .ring { left:50%; top:50%; width:20vh; height:20vh; margin:-10vh; border-radius:50%; border:.5vh solid var(--c1); animation:fxRing .9s ease-out forwards; }
+  #kinFx .bar { left:-10%; width:120%; height:1.4vh; background:linear-gradient(90deg, transparent, var(--c1), #fff, var(--c2), transparent); animation:fxBar .6s cubic-bezier(.7,0,.3,1) forwards; }
+  #kinFx .slash { left:50%; top:50%; width:150vmax; height:.6vh; margin-left:-75vmax; background:var(--c2); rotate:-28deg; animation:fxSlash .45s ease-out forwards; }
+  #kinFx .frame { inset:4vh 4vw; border:.4vh solid var(--c1); border-radius:2vh; animation:fxFrame .5s ease-out forwards; }
+  @keyframes fxRing { from { opacity:.9; transform:scale(.3); } to { opacity:0; transform:scale(6); } }
+  @keyframes fxBar { from { transform:translateY(0) scaleY(1); opacity:.9; } to { transform:translateY(var(--dy, 40vh)) scaleY(.3); opacity:0; } }
+  @keyframes fxSlash { from { opacity:.85; transform:scaleX(.1); } to { opacity:0; transform:scaleX(1); } }
+  @keyframes fxFrame { from { opacity:.9; transform:scale(1.06); } to { opacity:0; transform:scale(.96); } }
+  body.lite #kinFx { display:none; }
+  /* style « décodage » : les lettres défilent comme un code avant de se fixer */
+  #kin .kscr { font-family:var(--fd); font-size:var(--fs, 9vh); font-weight:900; line-height:1.04; max-width:84vw; letter-spacing:.02em; text-wrap:balance; }
+  #kin .kscr .lit { color:#fff; } #kin .kscr .dim { color:color-mix(in srgb, var(--c1) 70%, transparent); }
+  /* style « bascule 3D » : les mots pivotent pour arriver */
+  #kin .kflip { display:flex; flex-wrap:wrap; justify-content:center; max-width:84vw; perspective:120vh; }
+  #kin .kflip span { display:inline-block; margin:0 .14em; font-family:var(--fd); font-size:var(--fs, 10vh); font-weight:900; line-height:1; opacity:0; transform-origin:50% 100%;
+    animation:flipIn .55s cubic-bezier(.2,1.2,.3,1) var(--d) forwards; }
+  @keyframes flipIn { from { opacity:0; transform:rotateX(-95deg) translateY(2vh); } to { opacity:1; transform:none; } }
+
   /* le clip monté sur le rythme (mode edit) */
   body.zenLyr #vid.punch { animation:vPunch .22s ease-out; }
   @keyframes vPunch { 0% { filter:brightness(1.75) contrast(1.25) saturate(1.3); } 100% { filter:none; } }
@@ -679,6 +706,7 @@
   <div id="kinFlash"></div>
   <div id="kinTint"></div>
   <div id="kinCut"></div>
+  <div id="kinFx"></div>
   <div id="zinfo"><b id="zt"></b><span id="za"></span><i><u id="zfill"></u></i></div>
   <video id="camv" muted playsinline></video><div id="camDot">Caméra active · rien n'est enregistré</div>
   <div class="glass frost" id="more"></div>
@@ -1619,12 +1647,13 @@ function lyrOffset() {
 setInterval(() => {
   if (!document.body.classList.contains('lyr')) return;
   const nn = natNow(), ms = nn != null ? nn - lyrUser() : nowPos(st) - lyrOffset(); let i = -1;
-  for (let k = 0; k < lyr.length; k++) { if (lyr[k].t <= ms + 120) i = k; else break; }
+  const LEAD = 350;   // la ligne apparaît un peu avant d'être chantée : son animation d'entrée est finie quand la voix arrive
+  for (let k = 0; k < lyr.length; k++) { if (lyr[k].t <= ms + LEAD) i = k; else break; }
   if (i === lyrIdx) return;
   lyrIdx = i;
   if (i < 0) { $('lprev').textContent = ''; $('lcur').innerHTML = ''; $('lnext').textContent = lyr[0] ? lyr[0].text : ''; kinIdle(); return; }   // le chant n'a pas commencé
   const words = (lyr[i].text || '').split(/\s+/).filter(Boolean);
-  const span = Math.min(lyr[i + 1] ? lyr[i + 1].t - lyr[i].t : 4000, 9000) * 0.88, late = Math.max(0, ms - lyr[i].t);
+  const span = Math.min(lyr[i + 1] ? lyr[i + 1].t - lyr[i].t : 4000, 9000) * 0.88, late = ms - lyr[i].t;   // négatif si la ligne arrive en avance : les mots attendent leur vrai moment
   const total = words.reduce((a, w) => a + w.length + 1, 0) || 1; let acc = 0;
   $('lprev').textContent = i > 0 ? lyr[i - 1].text : '';
   for (const id of ['lprev', 'lcur', 'lnext']) { const el = $(id); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
@@ -1970,7 +1999,7 @@ function hideApp() {   // masquer Onda coupe toute la musique
 }
 const zen = (on, lyrMode) => {
   document.body.classList.toggle('zen', on); document.body.classList.toggle('zenLyr', !!(on && lyrMode));
-  if (!(on && lyrMode)) { extEmit('ext-idle', {}); kinClear(); document.body.classList.remove('chorus'); $('vid').style.scale = ''; $('vid').classList.remove('punch'); kinZoom = 0; }
+  if (!(on && lyrMode)) { extEmit('ext-idle', {}); kinClear(); document.body.classList.remove('chorus'); $('vid').style.scale = ''; $('vid').classList.remove('punch'); kinZoom = 0; for (const el of [$('vid'), $('kinBg')]) el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark'); $('kinFx').innerHTML = ''; }
   if (on && lyrMode) { lyrIdx = -2; if (!S.lyrics) invoke('set_settings', { patch: { lyrics: true } }); kinIdle(); }
 };
 $('bZen2').onclick = () => { setView('ambiance'); zen(true, true); toast('Veille paroles : clique ou appuie sur une touche pour revenir.'); };
@@ -1986,7 +2015,7 @@ const KFONTS = [   // [affichage, accompagnement, condensé ?]
   ['Georgia, "Times New Roman", serif', '"Segoe UI", sans-serif', false],
   ['"Arial Black", "Segoe UI Black", sans-serif', 'Georgia, serif', false],
 ];
-const KLAYOUTS = ['punch', 'stack', 'type', 'cinema', 'scatter', 'split', 'block', 'vert'];
+const KLAYOUTS = ['punch', 'stack', 'type', 'cinema', 'scatter', 'split', 'block', 'vert', 'scramble', 'flip'];
 const KTRANS = ['wipe', 'zoom', 'slide', 'blur', 'glitch'];
 const KFX = ['zoom', 'shake', 'glitch', 'glow', 'flash'];
 let kinTimers = [], kinEdit = { fx: 'glow' }, kinBeatAt = 0, kinSong = '', kinGram = null;
@@ -1996,12 +2025,15 @@ function kinGrammar() {   // tirée une fois par écoute de la chanson : différ
   if (kinSong === key && kinGram && !kinGram.tempo && bpm) { const keep = kinGram; kinSong = ''; const g2 = kinGrammar(); g2.font = keep.font; g2.up = keep.up; g2.bg = keep.bg; g2.hue = keep.hue; return g2; }
   kinSong = key;
   const seed = (hashStr(key) ^ (Math.random() * 4294967296)) >>> 0, r = rng(seed);
-  const fast = ['punch', 'stack', 'block', 'vert'], calm = ['cinema', 'type', 'split', 'scatter'];
+  const fast = ['punch', 'stack', 'block', 'vert', 'flip', 'scramble'], calm = ['cinema', 'type', 'split', 'scatter', 'flip'];
   const pool = (bpm >= 112 ? fast.concat(['split', 'scatter']) : bpm && bpm < 96 ? calm.concat(['block']) : KLAYOUTS).slice(), deck = [];
-  while (deck.length < 3 && pool.length) deck.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  while (deck.length < 5 && pool.length) deck.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);   // 5 mises en page par chanson
   const f = KFONTS[Math.floor(r() * KFONTS.length)];
   kinGram = { seed, deck, tempo: bpm, font: f, up: r() > 0.35, left: r() > 0.6, trans: KTRANS[Math.floor(r() * KTRANS.length)], fx: KFX[Math.floor(r() * KFX.length)],
-    bg: ['', 'bw', 'duo', 'tilt'][Math.floor(r() * 4)], hue: Math.floor(r() * 360) };
+    bg: ['', 'bw', 'duo', 'tilt'][Math.floor(r() * 4)], hue: Math.floor(r() * 360),
+    transSet: KTRANS.slice().sort(() => r() - 0.5).slice(0, 3),   // 3 transitions qui alternent d'une ligne à l'autre
+    looks: ['', 'bw', 'duo', 'mirror', 'tint', 'dark'].sort(() => r() - 0.5).slice(0, 4),   // traitements d'image de la chanson
+    shapes: ['ring', 'bar', 'slash', 'frame'].sort(() => r() - 0.5).slice(0, 2) };
   return kinGram;
 }
 function kinStyle(chorus) {
@@ -2013,7 +2045,7 @@ function kinStyle(chorus) {
   document.body.classList.toggle('chorus', !!chorus);
   return g.seed;
 }
-const kinClear = () => { kinTimers.forEach(clearTimeout); kinTimers = []; };
+const kinClear = () => { kinTimers.forEach((t) => { clearTimeout(t); clearInterval(t); }); kinTimers = []; };
 function kinIdle() {   // avant le premier couplet ou sans paroles : la carte titre de l'edit
   if (!document.body.classList.contains('zenLyr')) return;
   kinClear(); kinStyle(false);
@@ -2070,6 +2102,24 @@ function renderKin(i, words, ds) {
     const n = Math.min(words.length, 7), fs = Math.min(13, 62 / n) * boost;
     const shown = words.length > 7 ? words.slice(0, 7) : words;
     k.innerHTML = `<div class="kvert">${shown.map((w, j) => `<span class="${r() > 0.7 ? 'o' : accent(w) ? 'acc' : ''}" style="--fs:${fs.toFixed(1)}vh;--d:${D(j)}ms">${esc(w)}</span>`).join('')}</div>`;
+  } else if (id === 'scramble') {   // décodage : chaque mot défile en signes puis se fixe à son moment
+    const fs = (len > 40 ? 6.6 : len > 22 ? 8 : 10) * boost, G = '#@%&*+=?/<>01';
+    k.innerHTML = `<div class="kscr" style="--fs:${fs}vh">${words.map(() => '<span class="dim"></span>').join(' ')}</div>`;
+    const spans = k.querySelectorAll('.kscr span');
+    words.forEach((w, n) => {
+      const el = spans[n], t0 = D(n);
+      kinTimers.push(setTimeout(() => {
+        let step = 0; const iv = setInterval(() => {
+          step++; const fixed = Math.floor(step / 2);
+          el.textContent = w.slice(0, fixed) + [...w.slice(fixed)].map(() => G[Math.floor(Math.random() * G.length)]).join('');
+          if (fixed >= w.length) { clearInterval(iv); el.textContent = w; el.className = 'lit'; }
+        }, 35);
+        kinTimers.push(iv);
+      }, Math.max(0, t0 - 180)));
+    });
+  } else if (id === 'flip') {   // bascule 3D
+    const fs = (len > 40 ? 6.8 : len > 22 ? 8.4 : 10.5) * boost;
+    k.innerHTML = `<div class="kflip">${words.map((w, n) => `<span class="${accent(w) ? 'acc' : ''}" style="--fs:${fs}vh;--d:${D(n)}ms">${esc(w)}</span>`).join('')}</div>`;
   } else {   // cinéma
     const prev = i > 0 && lyr[i - 1] ? lyr[i - 1].text : '', fs = (len > 46 ? 7 : len > 30 ? 8.6 : len > 16 ? 10.5 : 12.5) * boost;
     k.innerHTML = `<div class="ksub p">${esc(prev)}</div><div class="kc" style="--fs:${fs}vh">${words.map((w, n) => `<span class="w" style="--d:${D(n)}ms">${esc(w)}</span>`).join('')}</div><div class="ksub">${esc(next)}</div>`;
@@ -2079,6 +2129,12 @@ function renderKin(i, words, ds) {
     words.forEach((w, n) => kinTimers.push(setTimeout(() => extEmit('ext-word', { i: n % extCount, w, acc: chorus || w.length > 6, hold: (D(n + 1) - D(n)) * extCount + 600 }), D(n))));
   }
   k.style.setProperty('--sp', bpm ? Math.max(0.6, Math.min(1.5, 110 / bpm)).toFixed(2) : '1');
+  // chaque ligne est une coupe : sa transition et son traitement d'image (le refrain garde les siens)
+  const pickL = rng(seed + hashStr(norm2(line)) + 77);
+  const trans = chorus ? g.transSet[0] : g.transSet[Math.floor(pickL() * g.transSet.length)];
+  k.className = k.className.replace(/\btr-\w+/g, '').trim() + ' tr-' + trans;
+  const look = chorus ? g.looks[0] : g.looks[Math.floor(pickL() * g.looks.length)];
+  for (const el of [$('vid'), $('kinBg')]) { el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark'); if (look) el.classList.add('lk-' + look); el.style.setProperty('--hue2', Math.floor(pickL() * 360) + 'deg'); }
   k.classList.remove('in'); void k.offsetWidth; k.classList.add('in');
   if (chorus) { const f = $('kinFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   clipCut(chorus);
@@ -2099,6 +2155,13 @@ function kinBeat() {
   retrig($('kin'), 'beat');
   if (kinEdit.fx === 'flash' || kinEdit.fx === 'zoom') retrig($('kinFlash'), 'go');
   extEmit('ext-beat', { flash: chorus || kinBeats % 4 === 0 });
+  if (kinGram && !LITE && kinBeats % (chorus ? 1 : 2) === 0) {   // formes graphiques sur les temps forts
+    const sh = kinGram.shapes[kinBeats % kinGram.shapes.length], el = document.createElement('i');
+    el.className = sh; if (sh === 'bar') { el.style.top = (10 + Math.random() * 70) + 'vh'; el.style.setProperty('--dy', (Math.random() > 0.5 ? 30 : -30) + 'vh'); }
+    if (sh === 'slash') el.style.rotate = (Math.random() > 0.5 ? -28 : 28) + 'deg';
+    const box = $('kinFx'); box.appendChild(el); el.addEventListener('animationend', () => el.remove(), { once: true });
+    while (box.children.length > 8) box.firstChild.remove();
+  }
   if (document.body.classList.contains('video')) {   // le clip est monté sur le rythme
     retrig($('vid'), 'punch');
     if (kinBeats % (chorus ? 2 : 4) === 0) clipCut(kinBeats % 8 === 0);
