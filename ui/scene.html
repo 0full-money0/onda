@@ -360,7 +360,10 @@
 
   /* ---------- menu « ⋯ », menu d'un titre, liste de droite ---------- */
   #more { position:fixed; right:calc(50% - min(500px, 46vw)); bottom:calc(4.2vh + 74px); z-index:650; display:none; flex-direction:column; padding:.8vh; border-radius:2vh; min-width:28vh; }
-  #more.open { display:flex; animation:rise .3s var(--ease); }
+  #more.open { display:grid; grid-template-columns:1fr 1fr; column-gap:.4vh; animation:rise .3s var(--ease); }
+  #more { min-width:46vh; }
+  #more .mh { grid-column:1 / -1; padding:1.3vh 1.4vh .5vh; font-size:1.2vh; font-weight:700; letter-spacing:.04em; color:rgba(255,255,255,.48); }
+  #more .mh:first-child { padding-top:.6vh; }
   #more .mi { width:auto; height:auto; border-radius:1.2vh; display:flex; justify-content:flex-start; align-items:center; gap:1.3vh; padding:1.1vh 1.4vh; font-size:1.45vh; font-weight:600; }
   #more .mi span { white-space:nowrap; }
   #act { position:fixed; z-index:700; display:none; flex-direction:column; padding:.8vh; border-radius:1.8vh; min-width:27vh; }
@@ -543,6 +546,26 @@
     animation:flipIn .55s cubic-bezier(.2,1.2,.3,1) var(--d) forwards; }
   @keyframes flipIn { from { opacity:0; transform:rotateX(-95deg) translateY(2vh); } to { opacity:1; transform:none; } }
 
+  /* mosaïque : l'écran découpé en mur de cases, les mots sautent de case en case */
+  #mosaic { position:fixed; inset:5vh 4vw 13vh; display:none; gap:1.2vh; z-index:5; pointer-events:none; grid-template-columns:repeat(var(--mc, 3), 1fr); }
+  body.zenLyr.mosa #mosaic { display:grid; }
+  body.zenLyr.mosa #kin { display:none; }
+  #mosaic .mc { position:relative; display:grid; place-items:center; overflow:hidden; border-radius:1.2vh; background:rgba(6,6,14,.55); border:1px solid rgba(255,255,255,.09);
+    box-shadow:inset 0 0 4vh rgba(0,0,0,.6); }
+  #mosaic .mc::before { content:""; position:absolute; inset:0; background:radial-gradient(70% 70% at 50% 50%, var(--c1), transparent 70%); opacity:0; transition:opacity .5s ease; }
+  #mosaic .mc.hit::before { opacity:.55; transition:none; }
+  #mosaic .mc span { position:relative; font-family:var(--fd, "Bahnschrift"); font-weight:900; font-size:var(--fs, 8vh); line-height:.95; white-space:nowrap; text-shadow:0 0 3vh color-mix(in srgb, var(--c1) 60%, transparent); }
+  #mosaic.up .mc span { text-transform:uppercase; }
+  #mosaic .mc span.acc { color:var(--c1); }
+  #mosaic .mc span.o { color:transparent; -webkit-text-stroke:.25vh #fff; }
+  #mosaic .mc span.out { animation:mOut .3s ease-in forwards; }
+  #mosaic .punch { animation:mPunch .3s cubic-bezier(.2,1.4,.3,1); } #mosaic .zoom { animation:mZoom .4s cubic-bezier(.2,.9,.25,1); }
+  #mosaic .slide { animation:mSlide .35s cubic-bezier(.2,.9,.25,1); } #mosaic .glitch { animation:mGlitch .3s steps(4); } #mosaic .blur { animation:mBlur .45s cubic-bezier(.2,.9,.25,1); }
+  @keyframes mPunch { from { opacity:0; transform:scale(2); } } @keyframes mZoom { from { opacity:0; transform:scale(.3); } }
+  @keyframes mSlide { from { opacity:0; transform:translateX(40%); } } @keyframes mBlur { from { opacity:0; filter:blur(2vh); transform:scale(1.3); } }
+  @keyframes mGlitch { 0% { opacity:0; transform:translateX(-10%); text-shadow:.5vh 0 #ff2a6d, -.5vh 0 #05d9e8; } 60% { opacity:1; transform:translateX(6%) skewX(-10deg); } 100% { transform:none; } }
+  @keyframes mOut { to { opacity:0; transform:scale(.85); } }
+
   /* le clip monté sur le rythme (mode edit) */
   body.zenLyr #vid.punch { animation:vPunch .22s ease-out; }
   @keyframes vPunch { 0% { filter:brightness(1.75) contrast(1.25) saturate(1.3); } 100% { filter:none; } }
@@ -707,6 +730,7 @@
   <div id="kinTint"></div>
   <div id="kinCut"></div>
   <div id="kinFx"></div>
+  <div id="mosaic"></div>
   <div id="zinfo"><b id="zt"></b><span id="za"></span><i><u id="zfill"></u></i></div>
   <video id="camv" muted playsinline></video><div id="camDot">Caméra active · rien n'est enregistré</div>
   <div class="glass frost" id="more"></div>
@@ -732,10 +756,10 @@
     <button class="ib" id="bLyr" title="Paroles"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 4v2h10V8zm0 4v2h7v-2z"/></svg></button>
     <button class="ib" id="bSpark" title="Étincelles"><svg viewBox="0 0 24 24"><path d="M12 2l1.8 5.6L19 9l-5.2 1.4L12 16l-1.8-5.6L5 9l5.2-1.4zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9zM5 14l.7 2 2 .7-2 .7L5 19.5l-.7-2.1-2-.7 2-.7z"/></svg></button>
     <button class="ib" id="bLight" title="Lumière des bords"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zM9 20h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg></button>
-    <button class="ib" id="bZen" title="Mode veille : le clip et l'heure"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+    <button class="ib" id="bZen" title="Veille simple : le clip et l'heure"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
     <button class="ib" id="bMix" title="Transitions douces : fondu enchaîné entre les titres"><svg viewBox="0 0 24 24"><path d="M3 17c4 0 6-10 9-10s5 10 9 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <button class="ib" id="bScreens" title="Tous les écrans : les paroles mot par mot sur chaque écran"><svg viewBox="0 0 24 24"><path d="M2 5h9v7H2zm11 0h9v7h-9zM2 14h9v5H2zm11 0h9v5h-9z" fill="currentColor"/></svg></button>
-    <button class="ib" id="bZen2" title="Veille paroles : un edit en temps réel"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 4h10v2H4zm0 4h16v2H4zm0 4h8v2H4zm13-2 4 3-4 3z"/></svg></button>
+    <button class="ib" id="bZen2" title="Veille edit : les paroles montées en edit"><svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 4h10v2H4zm0 4h16v2H4zm0 4h8v2H4zm13-2 4 3-4 3z"/></svg></button>
     <button class="ib" id="bCam" title="Effet 3D avec la caméra (rien n'est enregistré)"><svg viewBox="0 0 24 24"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button>
     <button class="ib" id="bFull" title="Plein écran / fenêtre (F11)"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
     <button class="ib" id="bMore" title="Plus"><svg viewBox="0 0 24 24"><path d="M5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg></button>
@@ -1956,8 +1980,9 @@ let extCount = 0;
 const extEmit = (name, payload) => { if (extCount) { try { T.event.emit(name, payload); } catch {} } };
 async function screensSet(on, quiet) {
   let n = 0; try { n = await invoke('screens_ext', { on }); } catch (e) { if (!quiet) toast('Impossible d’ouvrir les autres écrans : ' + e); }
-  extCount = n; $('bScreens').classList.toggle('off', !n);
-  if (on && !n && !quiet) toast('Un seul écran détecté : branche d’autres écrans pour y afficher les mots.');
+  extCount = n; $('bScreens').classList.toggle('off', !(n || on));
+  mosaicSet(!!(on && !n));
+  if (on && !n && !quiet) toast('Un seul écran : mode mosaïque. En veille edit, l’écran devient un mur de cases.');
   if (on && n && !quiet) toast(`${n} écran${n > 1 ? 's' : ''} en plus : en veille paroles, les mots y sautent d’écran en écran.`);
   if (n) { extStyle(); if (!document.body.classList.contains('zenLyr')) extEmit('ext-idle', {}); }
   if (!quiet) invoke('set_settings', { patch: { screens: !!(on && n) } });
@@ -1968,16 +1993,43 @@ function extStyle() {
   extEmit('ext-style', { c1: cs.getPropertyValue('--c1').trim(), c2: cs.getPropertyValue('--c2').trim(), fd: g ? g.font[0] : '', up: g ? g.up : true, cond: g ? !!g.font[2] : false,
     fx: g ? ({ wipe: ['slide', 'punch'], zoom: ['zoom', 'punch'], slide: ['slide', 'blur'], blur: ['blur', 'zoom'], glitch: ['glitch', 'punch'] })[g.trans] : null });
 }
-$('bScreens').onclick = () => screensSet(!extCount);
+$('bScreens').onclick = () => screensSet(!(extCount || mosaicOn));
+// ---- Mosaïque : un mur de cases sur un seul écran ----
+let mosaicOn = false, mosaicCells = 0;
+function mosaicSet(on) { mosaicOn = on; document.body.classList.toggle('mosa', on); if (on) mosaicBuild(6); }
+function mosaicBuild(n) {
+  if (n === mosaicCells) return; mosaicCells = n;
+  const m = $('mosaic'); m.style.setProperty('--mc', n > 6 ? 4 : 3); m.innerHTML = '<div class="mc"></div>'.repeat(n);
+}
+function mosaicLine(words, D, chorus) {   // chaque mot tombe dans une case, au moment où il est chanté
+  mosaicBuild(chorus ? 12 : 6);
+  const m = $('mosaic'), g = kinGram, cells = [...m.children];
+  m.className = g && g.up ? 'up' : ''; m.style.setProperty('--fd', g ? g.font[0] : '');
+  const order = cells.map((_, i) => i).sort(() => Math.random() - 0.5), fxs = ['punch', 'zoom', 'slide', 'glitch', 'blur'];
+  words.forEach((w, n) => kinTimers.push(setTimeout(() => {
+    const c = cells[order[n % cells.length]], r = c.getBoundingClientRect();
+    const fs = Math.min(r.height * 0.5, r.width * 0.88 / (Math.max(2, w.length) * 0.78)) / (innerHeight / 100);   // le mot tient dans sa case, avec une marge
+    c.querySelectorAll('span').forEach((x) => x.classList.add('out'));
+    const s = document.createElement('span'); s.textContent = w; s.style.setProperty('--fs', fs.toFixed(1) + 'vh');
+    if (chorus || w.length > 6) s.classList.add('acc'); else if (Math.random() > 0.75) s.classList.add('o');
+    s.classList.add(fxs[Math.floor(Math.random() * fxs.length)]); c.appendChild(s);
+    setTimeout(() => { if (c.contains(s) && s.classList.contains('out')) s.remove(); }, 4000);
+    while (c.children.length > 2) c.firstChild.remove();
+  }, D(n))));
+}
 $('bMix').onclick = () => invoke('set_settings', { patch: { mix: S.mix === false } });
 $('bLyr').onclick = () => flip('lyrics');
 $('bSpark').onclick = () => flip('sparks');
 $('bLight').onclick = () => flip('light');
 $('bHide').onclick = () => hideApp();
 $('bQuit').onclick = () => { stopAllAudio(); invoke('win', { action: 'quit' }); };
-['bRep', 'bVid', 'bSpark', 'bLight', 'bZen', 'bZen2', 'bMix', 'bScreens', 'bCam', 'bFull', 'bQuit', 'bHide'].forEach((id) => {
-  const b = $(id); if (!b) return;
-  b.classList.add('mi'); b.insertAdjacentHTML('beforeend', `<span>${b.title.split(' (')[0]}</span>`); $('more').appendChild(b);
+// le menu ⋯ est rangé par sections : chaque option à sa place
+[['Lecture', ['bRep', 'bMix']], ['Image', ['bVid', 'bLight', 'bSpark', 'bCam', 'bFull']], ['Veille', ['bZen', 'bZen2', 'bScreens']], ['Onda', ['bHide', 'bQuit']]].forEach(([titre, ids]) => {
+  $('more').insertAdjacentHTML('beforeend', `<div class="mh">${titre}</div>`);
+  ids.forEach((id) => {
+    const b = $(id); if (!b) return;
+    b.classList.add('mi'); b.insertAdjacentHTML('beforeend', `<span>${b.title.split(/ \(| : /)[0]}</span>`); $('more').appendChild(b);
+  });
 });
 if (LITE) $('bCam').style.display = 'none';   // l'effet 3D par caméra : seulement sur les PC assez puissants
 $('bMore').onclick = (e) => { e.stopPropagation(); $('more').classList.toggle('open'); };
@@ -1999,7 +2051,7 @@ function hideApp() {   // masquer Onda coupe toute la musique
 }
 const zen = (on, lyrMode) => {
   document.body.classList.toggle('zen', on); document.body.classList.toggle('zenLyr', !!(on && lyrMode));
-  if (!(on && lyrMode)) { extEmit('ext-idle', {}); kinClear(); document.body.classList.remove('chorus'); $('vid').style.scale = ''; $('vid').classList.remove('punch'); kinZoom = 0; for (const el of [$('vid'), $('kinBg')]) el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark'); $('kinFx').innerHTML = ''; }
+  if (!(on && lyrMode)) { extEmit('ext-idle', {}); kinClear(); $('mosaic').querySelectorAll('span').forEach((x) => x.remove()); document.body.classList.remove('chorus'); $('vid').style.scale = ''; $('vid').classList.remove('punch'); kinZoom = 0; for (const el of [$('vid'), $('kinBg')]) el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark'); $('kinFx').innerHTML = ''; }
   if (on && lyrMode) { lyrIdx = -2; if (!S.lyrics) invoke('set_settings', { patch: { lyrics: true } }); kinIdle(); }
 };
 $('bZen2').onclick = () => { setView('ambiance'); zen(true, true); toast('Veille paroles : clique ou appuie sur une touche pour revenir.'); };
@@ -2124,6 +2176,7 @@ function renderKin(i, words, ds) {
     const prev = i > 0 && lyr[i - 1] ? lyr[i - 1].text : '', fs = (len > 46 ? 7 : len > 30 ? 8.6 : len > 16 ? 10.5 : 12.5) * boost;
     k.innerHTML = `<div class="ksub p">${esc(prev)}</div><div class="kc" style="--fs:${fs}vh">${words.map((w, n) => `<span class="w" style="--d:${D(n)}ms">${esc(w)}</span>`).join('')}</div><div class="ksub">${esc(next)}</div>`;
   }
+  if (mosaicOn) mosaicLine(words, D, chorus);
   if (extCount) {
     extStyle();
     words.forEach((w, n) => kinTimers.push(setTimeout(() => extEmit('ext-word', { i: n % extCount, w, acc: chorus || w.length > 6, hold: (D(n + 1) - D(n)) * extCount + 600 }), D(n))));
@@ -2155,6 +2208,7 @@ function kinBeat() {
   retrig($('kin'), 'beat');
   if (kinEdit.fx === 'flash' || kinEdit.fx === 'zoom') retrig($('kinFlash'), 'go');
   extEmit('ext-beat', { flash: chorus || kinBeats % 4 === 0 });
+  if (mosaicOn) { const cs = $('mosaic').children; for (let j = 0; j < (chorus ? cs.length : 2); j++) { const c = cs[Math.floor(Math.random() * cs.length)]; if (c) { c.classList.add('hit'); setTimeout(() => c.classList.remove('hit'), 120); } } }
   if (kinGram && !LITE && kinBeats % (chorus ? 1 : 2) === 0) {   // formes graphiques sur les temps forts
     const sh = kinGram.shapes[kinBeats % kinGram.shapes.length], el = document.createElement('i');
     el.className = sh; if (sh === 'bar') { el.style.top = (10 + Math.random() * 70) + 'vh'; el.style.setProperty('--dy', (Math.random() > 0.5 ? 30 : -30) + 'vh'); }
