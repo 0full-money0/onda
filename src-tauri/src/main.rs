@@ -290,6 +290,41 @@ fn place_player(app: &AppHandle, w: &tauri::WebviewWindow) {
 /// Script chargé dans la page du service : il exécute la demande de lecture laissée par l'app (recherche + lancement), sans rien afficher.
 const PLAYER_INIT: &str = r#"(function () {
   if (window.top !== window) return;
+  // Apple Music cachée : la page ne sert qu'à lire la bibliothèque. Elle n'affiche rien et (sous Windows) ne joue aucune vidéo.
+  if (location.hostname === 'music.apple.com') {
+    var light = true, css = null, isWin = /Windows/.test(navigator.userAgent);
+    try { light = sessionStorage.getItem('ondaShow') !== '1'; } catch (e) {}
+    var paint = function () {
+      var root = document.documentElement; if (!root) return;
+      if (light && !css) { css = document.createElement('style'); css.textContent = 'body{display:none!important}'; root.appendChild(css); }
+      else if (!light && css) { css.remove(); css = null; }
+    };
+    var emptied = false;
+    window.__ondaLight = function (on) {
+      light = on; try { sessionStorage.setItem('ondaShow', on ? '0' : '1'); } catch (e) {}
+      if (!on && emptied) { location.reload(); return; }   // page vidée : on la recharge pour l'afficher
+      paint();
+    };
+    if (isWin) {   // sous Windows Apple ne joue jamais ici : ni vidéo d'illustration, ni image
+      var mp = HTMLMediaElement.prototype, play = mp.play;
+      mp.play = function () { return light ? Promise.resolve() : play.apply(this, arguments); };
+      var lock = function (proto, name) {
+        var d = Object.getOwnPropertyDescriptor(proto, name); if (!d || !d.set) return;
+        Object.defineProperty(proto, name, { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { if (!light) d.set.call(this, v); } });
+      };
+      lock(mp, 'src'); lock(mp, 'srcObject'); lock(HTMLImageElement.prototype, 'src'); lock(HTMLImageElement.prototype, 'srcset'); lock(HTMLSourceElement.prototype, 'srcset');
+      // dès que le moteur de bibliothèque est prêt, la page elle-même ne sert plus à rien
+      var clean = setInterval(function () {
+        if (!light) return;
+        var m = window.MusicKit && MusicKit.getInstance && MusicKit.getInstance();
+        if (!m || !m.isAuthorized || document.readyState !== 'complete' || performance.now() < 8000) return;
+        clearInterval(clean); emptied = true;
+        document.querySelectorAll('video, audio').forEach(function (e) { try { e.pause(); e.removeAttribute('src'); e.load(); } catch (x) {} });
+        document.body.textContent = '';
+      }, 2000);
+    }
+    paint(); document.addEventListener('DOMContentLoaded', paint);
+  }
   // SoundCloud : garde l'identifiant que le site utilise pour ses propres requêtes
   if (location.hostname === 'soundcloud.com') {
     var grab = function (u) { try { var x = /[?&]client_id=([A-Za-z0-9]+)/.exec(String(u)); if (x) window.__scId = x[1]; } catch (e) {} };
@@ -653,6 +688,17 @@ fn build_player(app: &AppHandle, url: tauri::WebviewUrl) -> Result<tauri::Webvie
     place_player(app, &w);
     Ok(w)
 }
+/// Page du service : légère quand elle est cachée, complète quand on la montre (répété : la page peut être en train de changer).
+fn light_player(w: &tauri::WebviewWindow) {
+    let w = w.clone();
+    std::thread::spawn(move || {
+        for ms in [0u64, 400, 1200, 3000] {
+            std::thread::sleep(Duration::from_millis(ms));
+            let hidden = !w.is_visible().unwrap_or(false);
+            let _ = w.eval(&format!("window.__ondaLight && window.__ondaLight({hidden})"));
+        }
+    });
+}
 fn go_to(w: &tauri::WebviewWindow, url: &str) {
     let _ = w.eval(&format!("location.href = {}", serde_json::to_string(url).unwrap_or_default()));
 }
@@ -691,6 +737,7 @@ async fn open_service(app: AppHandle, id: String, show: bool, login: Option<bool
         place_player(&app, &w);
         let _ = w.show();
         let _ = w.set_focus();
+        light_player(&w);
     }
     Ok(())
 }
@@ -1008,8 +1055,10 @@ fn player_show(app: AppHandle, show: bool) {
         if show {
             place_player(&app, &w);
             let _ = w.show();
-        } else {
+            light_player(&w);
+        } else if w.is_visible().unwrap_or(true) {
             let _ = w.hide();
+            light_player(&w);
         }
     }
 }
@@ -1537,14 +1586,18 @@ fn audio_thread(app: AppHandle) {
     let alpha = 1.0 - (-2.0 * std::f32::consts::PI * 150.0 / sr).exp(); // passe-bas ~150 Hz : les basses
 
     // (énergie des basses, énergie totale, nombre d'échantillons, dernier son reçu, énergie des aigus)
-    let acc = Arc::new(Mutex::new((0f32, 0f32, 0u32, Instant::now(), 0f32)));
+    let acc = Arc::new(Mutex::new((0f32, 0f32, 0u32, Instant::now(), 0f32, 0f32)));
     let acc2 = acc.clone();
     let mut lp = 0f32;
     let mut prev = 0f32;
+    // bande de la voix : on retire ce qui est sous 300 Hz, puis ce qui dépasse 3 400 Hz
+    let av = |hz: f32| 1.0 - (-2.0 * std::f32::consts::PI * hz / sr).exp();
+    let (alo, ahi) = (av(300.0), av(3400.0));
+    let (mut vlo, mut vhi) = (0f32, 0f32);
     let stream = dev.build_input_stream(
         &cfg.config(),
         move |data: &[f32], _: &cpal::InputCallbackInfo| {
-            let (mut b, mut f, mut n, mut h) = (0f32, 0f32, 0u32, 0f32);
+            let (mut b, mut f, mut n, mut h, mut v) = (0f32, 0f32, 0u32, 0f32, 0f32);
             for frame in data.chunks(ch) {
                 let m = frame.iter().sum::<f32>() / ch as f32;
                 lp += alpha * (m - lp);
@@ -1553,6 +1606,9 @@ fn audio_thread(app: AppHandle) {
                 let d = m - prev; // différence entre deux échantillons : fait ressortir les aigus (voix, cymbales)
                 prev = m;
                 h += d * d;
+                vlo += alo * (m - vlo);
+                vhi += ahi * ((m - vlo) - vhi);
+                v += vhi * vhi;
                 n += 1;
             }
             let mut g = acc2.lock().unwrap();
@@ -1561,6 +1617,7 @@ fn audio_thread(app: AppHandle) {
             g.2 += n;
             g.3 = Instant::now();
             g.4 += h;
+            g.5 += v;
         },
         |_err| {},
         None,
@@ -1573,21 +1630,22 @@ fn audio_thread(app: AppHandle) {
     let mut silent = true;
     loop {
         thread::sleep(Duration::from_millis(33));
-        let (b, f, n, last, hi) = {
+        let (b, f, n, last, hi, vo) = {
             let mut g = acc.lock().unwrap();
-            let v = (g.0, g.1, g.2, g.3, g.4);
+            let v = (g.0, g.1, g.2, g.3, g.4, g.5);
             g.0 = 0.0;
             g.1 = 0.0;
             g.2 = 0;
             g.4 = 0.0;
+            g.5 = 0.0;
             v
         };
-        let (bass, level, treble) = if n > 0 {
-            ((b / n as f32).sqrt(), (f / n as f32).sqrt(), (hi / n as f32).sqrt())
+        let (bass, level, treble, voice) = if n > 0 {
+            ((b / n as f32).sqrt(), (f / n as f32).sqrt(), (hi / n as f32).sqrt(), (vo / n as f32).sqrt())
         } else if last.elapsed() < Duration::from_millis(120) {
             continue;
         } else {
-            (0.0, 0.0, 0.0)
+            (0.0, 0.0, 0.0, 0.0)
         };
         if bass == 0.0 && level == 0.0 {
             if silent {
@@ -1597,7 +1655,7 @@ fn audio_thread(app: AppHandle) {
         } else {
             silent = false;
         }
-        let _ = app.emit("audio", json!({ "b": bass, "l": level, "h": treble }));
+        let _ = app.emit("audio", json!({ "b": bass, "l": level, "h": treble, "v": voice }));
     }
 }
 
