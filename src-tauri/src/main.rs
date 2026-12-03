@@ -576,7 +576,7 @@ const PLAYER_INIT: &str = r#"(function () {
       if (a.op === 'mstate') {
         var el = media(), ms = navigator.mediaSession;
         out.playing = (ms && ms.playbackState === 'playing') || !!(el && !el.paused);
-        out.title = (ms && ms.metadata && ms.metadata.title) || ''; out.pos = el ? Math.round(el.currentTime * 1000) : 0; out.ok = true;
+        out.title = (ms && ms.metadata && ms.metadata.title) || ''; out.pos = el ? Math.round(el.currentTime * 1000) : 0; out.at = Date.now(); out.ok = true;
         return send(out);
       }
       if (a.op === 'mtoggle') { var me = media(); if (me) { if (me.paused) me.play(); else me.pause(); } out.ok = !!me; return send(out); }
@@ -606,7 +606,8 @@ const PLAYER_INIT: &str = r#"(function () {
       }
       if (location.hostname !== 'open.spotify.com') throw 'non-pris-en-charge';
       if (a.op === 'state') {
-        var rs = await fetch('https://api.spotify.com/v1/me/player', { headers: { Authorization: window.__spToken } });
+        var t0 = Date.now(), rs = await fetch('https://api.spotify.com/v1/me/player', { headers: { Authorization: window.__spToken } });
+        out.at = Math.round((t0 + Date.now()) / 2);   // la position donnée par Spotify est celle du milieu de l'aller-retour
         var js = rs.status === 200 ? await rs.json() : null;
         out.playing = !!(js && js.is_playing); out.pos = (js && js.progress_ms) || 0; out.id = (js && js.item && js.item.id) || ''; out.ok = true;
         return send(out);
@@ -663,6 +664,22 @@ const PLAYER_INIT: &str = r#"(function () {
   };
   window.__vesperAct = act;
   if (document.readyState === 'complete') act(); else window.addEventListener('load', act);
+})();"#;
+
+// Dans le lecteur YouTube du clip (et seulement lui) : la meilleure image, 1080p.
+// Si la connexion n'arrive pas à suivre (le clip s'arrête pour charger), on redescend en 720p pour ne pas couper.
+const CLIP_BEST: &str = r#"(function () {
+  if (!/(^|\.)youtube(-nocookie)?\.com$/.test(location.hostname) || location.pathname.indexOf('/embed') !== 0) return;
+  var stalls = 0, was = 0, cap = 'hd1080', since = Date.now();
+  setInterval(function () {
+    var p = document.getElementById('movie_player');
+    if (!p || !p.setPlaybackQualityRange || innerWidth < 400) return;   // le petit lecteur caché du son n'est pas concerné
+    var st = p.getPlayerState ? p.getPlayerState() : -1;
+    if (st === 3 && was === 1 && Date.now() - since > 4000) { stalls++; since = Date.now(); if (stalls >= 2 && cap === 'hd1080') cap = 'hd720'; }
+    was = st;
+    var lv = (p.getAvailableQualityLevels && p.getAvailableQualityLevels()) || [], want = lv.indexOf(cap) >= 0 ? cap : lv.indexOf('hd720') >= 0 ? 'hd720' : lv[0] === 'highres' ? lv[1] : lv[0];
+    if (want && p.getPlaybackQuality && p.getPlaybackQuality() !== want) p.setPlaybackQualityRange(want, want);
+  }, 400);
 })();"#;
 
 fn build_player(app: &AppHandle, url: tauri::WebviewUrl) -> Result<tauri::WebviewWindow, String> {
@@ -1890,6 +1907,10 @@ fn main() {
         })
         .setup(move |app| {
             let handle = app.handle().clone();
+            // la scène est créée ici (et pas par la config) pour que le clip YouTube reçoive le réglage de qualité
+            if let Some(c) = app.config().app.windows.iter().find(|w| w.label == "scene").cloned() {
+                tauri::WebviewWindowBuilder::from_config(&handle, &c)?.initialization_script_for_all_frames(CLIP_BEST).build()?;
+            }
             { let sh = app.state::<Arc<Shared>>(); let root = lib_root(&sh); lib_allow(&handle, &root); }
             // Fenêtre de lumière : transparente, par-dessus tout, traversée par les clics
             if let Some(ov) = app.get_webview_window("overlay") {

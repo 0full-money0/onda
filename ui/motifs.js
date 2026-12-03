@@ -19,9 +19,9 @@
   @keyframes moAway { 0%, 70% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(3.2); } }
   .mo .drop { top:-12vh; width:.25vh; height:9vh; background:linear-gradient(transparent, rgba(220,235,255,.85)); transform:rotate(12deg); animation:moRain var(--t2) linear var(--d) infinite; }
   @keyframes moRain { to { transform:translate(-14vh, 125vh) rotate(12deg); } }
-  .mo .star { width:var(--z); height:var(--z); border-radius:50%; background:#fff; box-shadow:0 0 1.4vh #fff; opacity:0; animation:moTwinkle calc(var(--t) * .55) ease var(--d) forwards, moWarp calc(var(--t) * .4) cubic-bezier(.6,0,1,.5) calc(var(--t) * .58) forwards; }
+  .mo .star { width:var(--z); height:var(--z); border-radius:50%; background:radial-gradient(#fff 35%, rgba(255,255,255,.35) 55%, transparent 72%); scale:2.2; opacity:0; will-change:transform, opacity; animation:moTwinkle calc(var(--t) * .55) ease var(--d) forwards, moWarp calc(var(--t) * .4) cubic-bezier(.6,0,1,.5) calc(var(--t) * .58) forwards; }
   @keyframes moTwinkle { 0% { opacity:0; } 40% { opacity:1; } 70% { opacity:.4; } 100% { opacity:1; } }
-  @keyframes moWarp { to { transform:translate(var(--x), var(--y)) scale(1, 14) ; opacity:0; } }
+  @keyframes moWarp { to { transform:translate(var(--x), var(--y)) scale(1, 4); opacity:0; } }
   .mo .ember { bottom:-4vh; width:var(--z); height:var(--z); border-radius:50%; background:radial-gradient(#fff6c0, #ff9a3c 45%, transparent 70%); opacity:0; animation:moRise var(--t2) ease-out var(--d) forwards; }
   @keyframes moRise { 0% { opacity:0; transform:none; } 15% { opacity:1; } 100% { opacity:0; transform:translate(var(--x), -95vh); } }
   .mo .flake { top:-4vh; width:var(--z); height:var(--z); border-radius:50%; background:#fff; opacity:.85; animation:moSnow var(--t2) linear var(--d) forwards; }
@@ -42,9 +42,9 @@
   const WORDS = [
     ['birds', /^(vol(e|es|ent|er|ons|ez|ais|ait)?|envol|s.?envol|fly|flying|flew|oiseau|bird|aile|wing|plane|planer)$/],
     ['heart', /^(coeur|heart|aime|amour|love)$/],
-    ['rain', /^(pluie|pleut|pleur|pleure|pleurer|larme|larmes|tears|rain|raining|cry|crying)$/],
+    ['rain', /^(pluie|pleut|pleur|pleure|pleurer|pleures|larme|larmes|tear|tears|rain|raining|rainy|cry|cries|crying|storm|orage|tempete)$/],
     ['stars', /^(etoile|etoiles|star|stars|ciel|sky|cosmos|galaxie|univers)$/],
-    ['fire', /^(feu|fire|flamme|flammes|brule|bruler|burn|burning|enfer|braise)$/],
+    ['fire', /^(feu|feux|fire|fires|flame|flames|flamme|flammes|flaming|blaze|blazing|brule|bruler|brulant|burn|burns|burning|burned|burnt|enfer|hell|braise|cendre|cendres|ash|ashes|incendie|ignite|fuego|llamas|smoke|fumee)$/],
     ['snow', /^(neige|snow|hiver|winter|glace|froid|cold)$/],
     ['waves', /^(mer|ocean|vague|vagues|wave|waves|plage|sea|maree)$/],
     ['moon', /^(lune|moon|minuit|midnight)$/],
@@ -58,7 +58,7 @@
     el.className = 'mo'; el.style.setProperty('--t', t + 'ms'); if (o.bpm) el.style.setProperty('--bpm', o.bpm);
     if (o.c1) el.style.setProperty('--c1', o.c1); if (o.c2) el.style.setProperty('--c2', o.c2);
     let h = '', cover = 0;
-    const N = o.lite ? 0.6 : 1;
+    const N = o.lite ? 0.3 : 1;   // PC modeste : moins d'éléments, la même image
     if (kind === 'birds') {   // des oiseaux en V qui viennent vers nous ; les derniers couvrent l'écran
       const n = Math.round(14 * N);
       for (let i = 0; i < n; i++) {
