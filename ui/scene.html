@@ -30,7 +30,7 @@
   #bg:not([src]) { visibility:hidden; }
   #vid { position:fixed; left:50%; top:50%; width:var(--vw, 1280px); height:var(--vh, 720px); margin:calc(var(--vh, 720px) / -2) 0 0 calc(var(--vw, 1280px) / -2); transform:translate(var(--cx, 0px), var(--cy, 0px)) rotate(var(--cr, 0deg)) scale(calc(var(--vs, 2.5) * var(--cz, 1) * var(--mx, 1)), calc(var(--vs, 2.5) * var(--cz, 1)));
     pointer-events:none; opacity:0; transition:opacity 1.6s ease; }
-  #vid.on { opacity:1; }
+  #vid.on { opacity:1; } body.zenLyr #vid:not(.on) { transition-duration:.25s; }
   #vid iframe { width:100%; height:100%; border:0; display:block; }
   /* étalonnage « cinéma » : on ne noircit plus tout, on protège juste le bas et le coin du texte */
   #vshade { position:fixed; inset:0; display:none; pointer-events:none;
@@ -1058,20 +1058,38 @@
   body.zenLyr[data-sc="ko"] #vshade { background:color-mix(in srgb, var(--c1) 30%, rgba(255,255,255,.5)) !important; }
   body.zenLyr[data-sc="plein"] #vshade { background:rgba(0,0,0,.46) !important; }
   body.zenLyr[data-sc="mot"] #vshade { background:radial-gradient(80% 60% at 50% 50%, rgba(0,0,0,.5), rgba(0,0,0,.2)) !important; }
-  /* le carton : couleur de la pochette, rien que le texte (le clip change de moment derrière) */
-  /* les décors : une fenêtre sur le clip, une bande, un cercle, un carton de couleur, le noir et blanc… */
-  #kinMask { position:fixed; inset:0; z-index:4; opacity:0; pointer-events:none; }
-  body.zenLyr:not(.wall) #kinMask { transition:opacity .3s ease-out; }
-  body.zenLyr:is([data-bd="fenG"], [data-bd="fenD"], [data-bd="bande"], [data-bd="bandeB"], [data-bd="cercle"], [data-bd="carton"]):not(.wall) #kinMask { opacity:1; }
-  body[data-bd="fenG"] #kinMask { inset:var(--mi, 17vh 54vw 17vh 7vw); border-radius:var(--mr, 1.2vh); box-shadow:0 0 0 100vmax #060607; animation:mkL .7s cubic-bezier(.12,.8,.2,1); }
-  body[data-bd="fenD"] #kinMask { inset:var(--mi, 17vh 7vw 17vh 54vw); border-radius:var(--mr, 1.2vh); box-shadow:0 0 0 100vmax #060607; animation:mkR .7s cubic-bezier(.12,.8,.2,1); }
-  body[data-bd="bande"] #kinMask { inset:var(--mi, 9vh 0 42vh 0); box-shadow:0 0 0 100vmax #060607; animation:mkB .7s cubic-bezier(.12,.8,.2,1); }
-  body[data-bd="bandeB"] #kinMask { inset:var(--mi, 42vh 0 9vh 0); box-shadow:0 0 0 100vmax #060607; animation:mkB .7s cubic-bezier(.12,.8,.2,1); }
-  body[data-bd="cercle"] #kinMask { inset:0; margin:auto; width:var(--mw, 78vh); height:78vh; border-radius:var(--mr, 50%); box-shadow:0 0 0 100vmax #060607; animation:mkC .7s cubic-bezier(.12,.8,.2,1); }
-  body[data-bd="carton"] #kinMask { background:var(--mg, radial-gradient(120% 90% at 50% 38%, color-mix(in srgb, var(--c1) 50%, #101010), color-mix(in srgb, var(--c1) 16%, #050505))); animation:var(--ma, mkUp) .6s cubic-bezier(.12,.8,.2,1); }
-  @keyframes mkSide { from { transform:translateX(101vw); } } @keyframes mkDown { from { transform:translateY(-101vh); } } @keyframes mkIris { from { clip-path:circle(0 at 50% 50%); } to { clip-path:circle(80% at 50% 50%); } }
-  @keyframes mkL { from { transform:translateX(-7vw); } } @keyframes mkR { from { transform:translateX(7vw); } }
-  @keyframes mkB { from { transform:scaleY(.5); } } @keyframes mkC { from { transform:scale(.6); } } @keyframes mkUp { from { transform:translateY(101vh); } }
+  /* pendant que le clip change de moment, les images prennent sa place */
+  /* les zones : le clip entier, recadré dans une forme ; autour, la pochette floutée */
+  #kinMask { position:fixed; inset:0; z-index:4; opacity:0; pointer-events:none; background:linear-gradient(rgba(5,5,8,.5), rgba(5,5,8,.62)), #060607 var(--frost) center / cover no-repeat; }
+  body.zenLyr:not(.wall) #kinMask.on { opacity:.995; }   /* jamais opaque : sinon le moteur croit le clip caché et ne le dessine plus */
+  /* les images de la chanson : pochette, disque, artiste, albums */
+  .kart { position:fixed; inset:0; z-index:4; opacity:0; pointer-events:none; overflow:hidden; background:#060607; }
+  body.zenLyr:not(.wall) .kart.on { opacity:1; }
+  .kart:not(.on) * { animation-play-state:paused !important; }
+  .kart .ab { position:absolute; inset:-4%; background:linear-gradient(rgba(5,5,8,.42), rgba(5,5,8,.6)), var(--frost) center / cover no-repeat; animation:artBg 16s ease-in-out infinite alternate; }
+  @keyframes artBg { from { transform:scale(1); } to { transform:scale(1.1) rotate(1.2deg); } }
+  .kart .po, .kart .po2 { position:absolute; top:50%; width:58vh; height:58vh; margin-top:-29vh; background:center / cover no-repeat; border-radius:.8vh; box-shadow:0 3vh 8vh rgba(0,0,0,.55); }
+  .kart .po { left:9vw; animation:artSwing 8s ease-in-out infinite alternate; }
+  .kart .po2 { left:15vw; width:46vh; height:46vh; margin-top:-31vh; opacity:.5; animation:artSwing2 11s ease-in-out infinite alternate; }
+  .kart.D .po { left:auto; right:9vw; } .kart.D .po2 { left:auto; right:15vw; }
+  @keyframes artSwing { from { transform:perspective(150vh) rotateY(-20deg) rotate(-2deg); } to { transform:perspective(150vh) rotateY(16deg) rotate(1.5deg) translateY(-1.5vh); } }
+  @keyframes artSwing2 { from { transform:rotate(9deg) translateY(1vh); } to { transform:rotate(14deg) translate(2vw, -2vh); } }
+  .kart .vi { position:absolute; top:50%; left:-20vh; width:100vh; height:100vh; margin-top:-50vh; border-radius:50%; background:repeating-radial-gradient(circle, #0a0a0b 0 .3vh, #1b1b1e .35vh .6vh); box-shadow:0 0 12vh rgba(0,0,0,.7); }
+  .kart.D .vi { left:auto; right:-20vh; }
+  .kart .vi::after { content:""; position:absolute; inset:0; border-radius:50%; background:conic-gradient(from 20deg, rgba(255,255,255,0) 0 8%, rgba(255,255,255,.13) 13%, rgba(255,255,255,0) 20% 56%, rgba(255,255,255,.11) 63%, rgba(255,255,255,0) 70%); }
+  .kart .vi i { position:absolute; inset:29%; border-radius:50%; background:center / cover no-repeat; animation:artSpin 6s linear infinite; }
+  .kart .vi b { position:absolute; left:50%; top:50%; width:2.4vh; height:2.4vh; margin:-1.2vh; border-radius:50%; background:#060607; z-index:2; }
+  @keyframes artSpin { to { transform:rotate(360deg); } }
+  .kart .ar { position:absolute; inset:-3%; background:center 24% / cover no-repeat; animation:artKen 15s ease-out both; }
+  .kart .ar::after, .kart .ma::after { content:""; position:absolute; inset:0; background:linear-gradient(100deg, rgba(5,5,8,.78), rgba(5,5,8,.38) 60%, rgba(5,5,8,.5)); }
+  @keyframes artKen { from { transform:scale(1.02); } to { transform:scale(1.14) translateY(-1.5%); } }
+  .kart .al { position:absolute; left:-10vw; top:50%; display:flex; gap:3.4vh; transform:translateY(-50%) rotate(var(--ar, -7deg)); }
+  .kart .al span { flex:none; width:47vh; height:47vh; background:center / cover no-repeat; }
+  .kart .al > div { display:flex; gap:3.4vh; will-change:transform; animation:artSlide 34s linear infinite alternate; }
+  @keyframes artSlide { to { transform:translateX(-34%); } }
+  .kart .as { position:absolute; inset:0; background:rgba(5,5,8,.6); }
+  .kart .ma { position:absolute; inset:0; background:center / cover no-repeat; transform-origin:var(--ox, 50%) var(--oy, 40%); animation:artMac 14s ease-out both; }
+  @keyframes artMac { from { transform:scale(1.7); } to { transform:scale(1.25); } }
   body.zenLyr[data-bd="bw"]:not(.wall) #vid { filter:grayscale(1) contrast(1.12) !important; }
   body.zenLyr:is([data-sc="gauche"], [data-sc="droite"], [data-sc="echelle"], [data-sc="cascade"], [data-sc="monte"], [data-sc="contour"]) #vshade { background:rgba(0,0,0,.5) !important; }
   body.zenLyr:is([data-bd="fenG"], [data-bd="fenD"], [data-bd="bande"], [data-bd="bandeB"]) #vshade { background:rgba(0,0,0,.08) !important; }
@@ -1095,7 +1113,8 @@
   #kinOut.go.ex-down { animation:exDown .09s ease-in forwards !important; } @keyframes exDown { to { opacity:0; transform:translateY(8vh); } }
   #kinOut.go.ex-flat { animation:exFlat .09s ease-in forwards !important; } @keyframes exFlat { to { opacity:0; transform:scaleY(.2); } }
   body.zenLyr #kinMotif { z-index:4 !important; opacity:.7; }   /* l'image passe derrière la phrase */
-  #kinCut.hold { opacity:1; animation:none; background:radial-gradient(120% 90% at 50% 38%, color-mix(in srgb, var(--c1) 58%, #101010), color-mix(in srgb, var(--c1) 20%, #050505)); }
+  body.zenLyr #kinCut { z-index:3; background:#060607; transition:opacity .6s ease-out; }
+  body.zenLyr #kinCut.hold { opacity:1; animation:none; transition:none; }   /* le clip change de moment derrière les images */
   :is(#kin, #kinOut) .kc:is(.kbig, .khit) .w { margin:0 !important; }
   /* écran étroit : la file passe sous la dalle */
   /* PC modeste : la dalle et la colonne ne floutent plus ce qu'il y a derrière (c'est ce qui coûtait le plus) ;
@@ -1168,6 +1187,7 @@
   <button id="mark" title="Changer de service"><span class="mbars"><i></i><i></i><i></i><i></i><i></i></span>ONDA</button>
   <div id="kinBg"></div>
   <div id="kinMask"></div>
+  <div id="kinArt" class="kart"></div>
   <div id="kin"></div>
   <div id="kinFlash"></div>
   <div id="kinTint"></div>
@@ -1438,7 +1458,7 @@ async function loadArtist(raw) {
   const [top, albums] = await Promise.all([getJson(`${DZ}/artist/${a.id}/top?limit=10`), getJson(`${DZ}/artist/${a.id}/albums?limit=20`)]);
   if (artist !== artistKey) return;
   const seen = new Set();
-  AD = { artist: a.name,
+  AD = { artist: a.name, photo: a.picture_xl || a.picture_big || '',
     tracks: ((top && top.data) || []).map(x => mkTrack(x)),
     albums: ((albums && albums.data) || []).map(x => ({ ...mkAlbum(x), artist: a.name })).filter(x => { const k = norm(x.name); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 14) };
   buildCards(); buildSide();
@@ -2451,7 +2471,7 @@ function playNextId() {
           if (S.repeat) { e.target.seekTo(0); e.target.playVideo(); } else if (queue[qi + 1]) step(1);
         }
         if (performance.now() - edJumpAt < 1500 && vidPlayAt && vidStartAt && e.data !== 0 && e.data !== 2) return;   // saut de montage : l'image reste
-        if (e.data === 1) { vidPlayAt = performance.now(); if (!vidStartAt) vidStartAt = vidPlayAt; setTimeout(showVideo, 3000); setTimeout(showVideo, 1300); } else { vidPlayAt = 0; showVideo(); }   // on attend que le titre et les icônes de YouTube disparaissent
+        if (e.data === 1) { if (!vidPlayAt && vidStartAt) vidQuiet = Math.max(vidQuiet, performance.now() + YT_ICON);   /* après un chargement YouTube remontre son bouton */ vidPlayAt = performance.now(); if (!vidStartAt) vidStartAt = vidPlayAt; setTimeout(showVideo, 4700); setTimeout(showVideo, 3000); setTimeout(showVideo, 1300); } else { vidPlayAt = 0; showVideo(); }   // on attend que le titre et les icônes de YouTube disparaissent
       },
     },
   });
@@ -2923,24 +2943,147 @@ function kinStyle(chorus) {
 }
 const kinClear = () => { kinTimers.forEach((t) => { clearTimeout(t); clearInterval(t); }); kinTimers = []; };
 function kinIdle() {
+  if (document.body.classList.contains('zenLyr') && !edMaking) { const b0 = document.body.dataset.bd || 'clip'; const ready = document.body.classList.contains('video') && !$('kinCut').classList.contains('hold'), img = ['alb', 'art', 'viG', 'mac'].find(bdHas); if (b0 !== 'clip' && b0 !== 'bw' || edStandOn) { if (ready || !nativeOn || !img) { edStandOn = false; edScene('clip', {}); camPlayed = null; } else if (!ART_BD.test(edShown)) { edStandOn = true; edScene(img, { q: 0, ar: -6 }); } else edStandOn = true; } edGeoNow = null; } else edReset();   // pas de paroles : le clip reprend tout l'écran
   document.body.dataset.sc = document.body.dataset.bd = ''; $('kin').classList.remove('ko'); for (const p of ['paddingTop', 'paddingLeft', 'paddingRight', 'paddingBottom', 'justifyContent', 'alignItems']) $('kin').style[p] = '';   // avant le premier couplet ou sans paroles : la carte titre de l'edit
   if (!document.body.classList.contains('zenLyr')) return;
   kinClear(); kinStyle(false);
+  if (lyr && lyr.length) { $('kin').innerHTML = ''; return; }   // la création a déjà montré le titre
   $('kin').innerHTML = `<div class="ktitle">${esc(st.title || 'Onda')}</div><div class="kartist">${esc(st.artist || '')}</div>`;
 }
 let plan = null;
-function edGeo(bd, r) {   // la forme du décor, dessinée pour cette fois : place, taille, arrondi, couleurs
-  const n = (a, b) => (a + r() * (b - a)).toFixed(1), rad = ['1.2vh', '0', '50vh 50vh 1vh 1vh', '1vh 24vh 1vh 24vh', '4vh'][Math.floor(r() * 5)];
-  if (bd === 'fenG') return { mi: `${n(9, 22)}vh ${n(54, 60)}vw ${n(9, 22)}vh ${n(4, 10)}vw`, mr: rad };
-  if (bd === 'fenD') return { mi: `${n(9, 22)}vh ${n(4, 10)}vw ${n(9, 22)}vh ${n(54, 60)}vw`, mr: rad };
-  if (bd === 'bande') { const x = r() > 0.5 ? n(5, 14) : 0; return { mi: `${n(5, 11)}vh ${x}vw ${n(40, 45)}vh ${x}vw` }; }
-  if (bd === 'bandeB') { const x = r() > 0.5 ? n(5, 14) : 0; return { mi: `${n(40, 45)}vh ${x}vw ${n(5, 11)}vh ${x}vw` }; }
-  if (bd === 'cercle') return [{ mw: '78vh', mr: '50%' }, { mw: n(105, 130) + 'vh', mr: '50%' }, { mw: n(100, 125) + 'vh', mr: '39vh' }, { mw: '74vh', mr: '37vh 37vh 2vh 2vh' }][Math.floor(r() * 4)];
-  if (bd === 'carton') {
-    const c = ['--c1', '--c2'][Math.floor(r() * 2)], hi = `color-mix(in srgb, var(${c}) ${n(38, 60)}%, #101010)`, lo = `color-mix(in srgb, var(${c}) ${n(10, 22)}%, #050505)`;
-    return { ma: ['mkUp', 'mkSide', 'mkDown', 'mkIris'][Math.floor(r() * 4)], mg: [`radial-gradient(120% 90% at ${n(15, 85)}% ${n(15, 85)}%, ${hi}, ${lo})`, `linear-gradient(${n(0, 360)}deg, ${hi}, ${lo})`, `linear-gradient(${n(95, 125)}deg, ${hi} 0 50%, ${lo} 50.1% 100%)`][Math.floor(r() * 3)] };
+// ---- les images de la chanson, chargées pendant la création ----
+let edImgs = { cover: '', photo: '', covers: [] };
+const artBig = (u) => (u || '').replace(/\d{2,4}x\d{2,4}/, '1000x1000');
+const imgOk = (u) => new Promise((r) => { if (!u) return r(''); const im = new Image(), t = setTimeout(() => r(''), 3500); im.onload = () => { clearTimeout(t); r(im.naturalWidth > 120 ? u : ''); }; im.onerror = () => { clearTimeout(t); r(''); }; im.src = u; });
+let edBox = { id: '', cw: 1, ch: 1, dx: 0, dy: 0 };   // la vraie image du clip, sans ses barres noires (parts de l'image)
+async function edLoadBox() {
+  const id = curVid, box = { id, cw: 1, ch: 1, dx: 0, dy: 0 }; edBox = box;
+  if (!id) return;
+  const N = 64, M = 36, cols = new Float32Array(N), rows = new Float32Array(M); let seen = 0;
+  await Promise.all([1, 2, 3].map((k) => new Promise((R) => {
+    const im = new Image(), t = setTimeout(R, 2500); im.crossOrigin = 'anonymous';
+    im.onload = () => { try {
+      if (im.naturalWidth >= 300) {
+        const c = document.createElement('canvas'); c.width = N; c.height = M; const x = c.getContext('2d'); x.drawImage(im, 0, 0, N, M);
+        const d = x.getImageData(0, 0, N, M).data; seen++;
+        for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const o = (j * N + i) * 4, v = Math.max(d[o], d[o + 1], d[o + 2]); if (v > cols[i]) cols[i] = v; if (v > rows[j]) rows[j] = v; }
+      } } catch {} clearTimeout(t); R(); };
+    im.onerror = () => { clearTimeout(t); R(); };
+    im.src = `https://i.ytimg.com/vi/${id}/mq${k}.jpg`;
+  })));
+  if (seen < 2 || edBox !== box) return;
+  const span = (a) => { let p = 0, q = a.length - 1; while (p < q && a[p] < 22) p++; while (q > p && a[q] < 22) q--; return [p / a.length, (q + 1) / a.length]; };
+  const [l, r] = span(cols), [t, b] = span(rows);
+  if (r - l > 0.4 && r - l < 0.97) { box.cw = r - l; box.dx = (l + r) / 2 - 0.5; }
+  if (b - t > 0.5 && b - t < 0.97) { box.ch = b - t; box.dy = (t + b) / 2 - 0.5; }
+}
+const edRatio = () => Math.max(1, Math.min(2.1, 16 / 9 * edBox.cw / edBox.ch));
+async function edLoadImgs() {
+  const boxP = edLoadBox();
+  const base = currentImg(), mine = AD && norm(AD.artist) === norm((st.artist || '').split(/,| feat|&/i)[0]) ? AD : null;   // seulement si c'est bien cet artiste
+  const set = [...new Set(((mine && mine.albums) || []).map((x) => x.art).filter(Boolean))].slice(0, 7);
+  const [big, photo, ...cs] = await Promise.all([imgOk(artBig(base)), imgOk(mine && !/\/artist\/\//.test(mine.photo || '') ? mine.photo : ''), ...set.map(imgOk)]);
+  await boxP;
+  edImgs = { cover: big || await imgOk(base), photo, covers: cs.filter(Boolean) };
+}
+const ART_BD = /^(po|vi|art|alb|mac)/, ZONE_BD = /^(fen|bande|cercle)/;
+const bdHas = (bd) => /^(po|vi|mac)/.test(bd) ? !!edImgs.cover : bd === 'art' ? !!edImgs.photo : bd === 'alb' ? edImgs.covers.length >= 4 : /^bande/.test(bd) ? edRatio() >= 1.5 : true;
+const edStand = (bd) => [/G$/.test(bd) ? 'poG' : /D$/.test(bd) ? 'viD' : 'art', /[GD]$/.test(bd) ? bd : 'mac'].find(bdHas) || bd;   // le clip n'est pas prêt : une image à sa place
+function edArtFill(el, bd, geo) {
+  const u = (x) => `background-image:url('${esc(x).replace(/'/g, '%27')}')`, C = edImgs.cover, other = edImgs.covers.filter((x) => artBig(x) !== C), o2 = other.length ? other[Math.floor((geo.q || 0) * other.length)] : '';
+  el.innerHTML = /^po/.test(bd) ? `<div class="ab"></div>${o2 ? `<div class="po2" style="${u(o2)}"></div>` : ''}<div class="po" style="${u(C)}"></div>`
+    : /^vi/.test(bd) ? `<div class="ab"></div><div class="vi"><i style="${u(C)}"></i><b></b></div>`
+    : bd === 'art' ? `<div class="ar" style="${u(edImgs.photo)}"></div>`
+    : bd === 'alb' ? `<div class="ab"></div><div class="al" style="--ar:${geo.ar || -7}deg"><div>${[...edImgs.covers, ...edImgs.covers].slice(0, 10).map((x) => `<span style="${u(x)}"></span>`).join('')}</div></div><div class="as"></div>`
+    : `<div class="ma" style="${u(C)};--ox:${geo.ox || 50}%;--oy:${geo.oy || 40}%"></div>`;
+  el.className = 'kart on' + (/D$/.test(bd) ? ' D' : '');
+}
+let edGeoNow = null, edRect = null;   // la zone où le clip est cadré (null : tout l'écran)
+function edGeo(bd, r) {   // la forme du décor, dessinée pour cette fois
+  const W = innerWidth, H = innerHeight, n = (a, b) => a + r() * (b - a);
+  const g = { q: r(), ar: (r() > 0.5 ? 1 : -1) * Math.round(n(4, 10)), ox: Math.round(n(20, 80)), oy: Math.round(n(20, 70)) };
+  if (/^fen/.test(bd)) {   // une fenêtre au format du clip : on voit l'image entière
+    const w = n(0.39, 0.44) * W, h = Math.min(H * 0.74, w / (edRatio() >= 1.6 ? [edRatio(), 3 / 2, 4 / 3][Math.floor(r() * 3)] : edRatio())), x = n(0.035, 0.06) * W;
+    g.rect = { x: bd === 'fenG' ? x : W - x - w, y: (H - h) * n(0.4, 0.6), w, h }; g.rad = [[0.012, 0.012, 0.012, 0.012], [0, 0, 0, 0], [0.05, 0.05, 0.05, 0.05], [0.012, 0.14, 0.012, 0.14], [0.14, 0.012, 0.14, 0.012]][Math.floor(r() * 5)].map((q) => q * H);
+  } else if (/^bande/.test(bd)) {
+    const w = n(0.72, 1) * W, full = w > 0.93 * W, h = H * n(0.45, 0.5);
+    g.rect = { x: full ? 0 : (W - w) / 2, y: bd === 'bande' ? H * 0.07 : H - h - H * 0.07, w: full ? W : w, h }; g.rad = full ? [0, 0, 0, 0] : Array(4).fill(H * 0.012); g.ky = 0.3;
+  } else if (bd === 'cercle') {
+    const h = H * 0.8, w = r() > 0.5 ? h : h * n(1.3, 1.6);
+    g.rect = { x: (W - w) / 2, y: (H - h) / 2, w, h }; g.rad = Array(4).fill(h / 2);
   }
-  return {};
+  return g;
+}
+function edPath(r, rad) {   // un écran plein percé d'une forme ; toujours écrite pareil, pour passer d'une forme à l'autre en douceur
+  const { x, y, w, h } = r, [a, b, c, d] = rad.map((v) => Math.max(0.1, Math.min(v, w / 2, h / 2))), f = (v) => v.toFixed(1), W = innerWidth, H = innerHeight;
+  return `path(evenodd, "M-400 -400L${W + 400} -400L${W + 400} ${H + 400}L-400 ${H + 400}Z M${f(x + a)} ${f(y)}L${f(x + w - b)} ${f(y)}A${f(b)} ${f(b)} 0 0 1 ${f(x + w)} ${f(y + b)}L${f(x + w)} ${f(y + h - c)}A${f(c)} ${f(c)} 0 0 1 ${f(x + w - c)} ${f(y + h)}L${f(x + d)} ${f(y + h)}A${f(d)} ${f(d)} 0 0 1 ${f(x)} ${f(y + h - d)}L${f(x)} ${f(y + a)}A${f(a)} ${f(a)} 0 0 1 ${f(x + a)} ${f(y)}Z")`;
+}
+// ---- les raccords : la nouvelle scène arrive pendant que l'ancienne s'en va, dans le même geste ----
+let edTok = 0, edGlide = -1, edBag = [], edWay = 1;
+const ED_EASE = 'cubic-bezier(.62,.02,.1,1)';
+function edReset() {
+  edTok++; edRect = null; edGeoNow = null; edGlide = -1; edShown = ''; edStandOn = false; edMiss = 0; document.querySelectorAll('.kart.gone').forEach((e) => e.remove());
+  const el = $('kinArt'), mk = $('kinMask'); el.getAnimations().forEach((a) => a.cancel()); el.className = 'kart'; el.innerHTML = '';
+  mk.getAnimations().forEach((a) => a.cancel()); mk.className = ''; mk.style.clipPath = '';
+}
+let edShown = '', edMiss = 0, edStandOn = false;   // la scène vraiment affichée ; le clip manque depuis quand
+function edWatch(now) {   // le clip charge ? une image de la chanson prend sa place, il revient quand il est prêt
+  const b = document.body.classList;
+  if (edMaking || !nativeOn || !b.contains('zenLyr') || b.contains('wall') || mosaicOn || !$('kinArt')) { edMiss = 0; return; }
+  const bd = document.body.dataset.bd || 'clip', vid = b.contains('video') && !$('kinCut').classList.contains('hold');
+  if (ART_BD.test(bd)) { edMiss = 0; edStandOn = false; return; }
+  if (!vid) {
+    if (edStandOn) return;
+    if (!edMiss) { edMiss = now; return; }
+    if (now - edMiss < 350) return;
+    const st2 = document.body.dataset.bd ? edStand(bd) : ['alb', 'art', 'viG', 'mac'].find(bdHas); if (!st2 || !ART_BD.test(st2)) return;
+    edStandOn = true; edScene(st2, { q: Math.random(), ar: -6, ox: 50, oy: 40 });
+  } else { edMiss = 0; if (edStandOn) { edStandOn = false; edScene(bd, edGeoNow || {}); camPlayed = null; } }
+}
+function edScene(bd, g) {
+  edShown = bd;
+  const tok = ++edTok, mk = $('kinMask'), old = $('kinArt'), wasArt = old.classList.contains('on'), isArt = ART_BD.test(bd);
+  const ms = /melancolie|romance/.test(songMood().name) ? 1000 : 760, W = innerWidth, H = innerHeight;
+  const full = { x: -60, y: -60, w: W + 120, h: H + 120 }, hole = (r, rad) => edPath(r || full, rad || [0, 0, 0, 0]);
+  const rect = ZONE_BD.test(bd) && g.rect ? { ...g.rect, ky: g.ky || 0.5, rad: g.rad } : null;
+  const opt = { duration: ms, easing: ED_EASE, fill: 'both' };
+  document.querySelectorAll('.kart.gone').forEach((e) => e.remove());
+  if (!isArt) {   // le clip, entier ou dans une forme
+    const now = hole(rect, rect && rect.rad);
+    if (wasArt) { edGlide = 0; mk.getAnimations().forEach((a) => a.cancel()); mk.style.clipPath = now; mk.classList.toggle('on', !!rect); }
+    else {   // la forme s'ouvre ou se referme, la caméra suit le même geste
+      const from = mk.classList.contains('on') ? getComputedStyle(mk).clipPath : hole(null);
+      mk.getAnimations().forEach((a) => a.cancel()); mk.style.clipPath = now; edGlide = ms;
+      if (rect || mk.classList.contains('on')) {
+        mk.classList.add('on');
+        const a = mk.animate([{ clipPath: from }, { clipPath: now }], { duration: ms, easing: ED_EASE });
+        a.onfinish = () => { if (tok === edTok && !rect) mk.classList.remove('on'); };
+      }
+    }
+    edRect = rect;
+  }
+  if (!isArt && !wasArt) return;
+  let inn = old, out = null;
+  if (wasArt) { out = old; out.removeAttribute('id'); out.classList.add('gone'); inn = document.createElement('div'); inn.id = 'kinArt'; inn.className = 'kart'; out.after(inn); }
+  inn.getAnimations().forEach((a) => a.cancel());
+  if (isArt) edArtFill(inn, bd, g);
+  if (!edBag.length) edBag = ['glisse', 'balaye', 'iris', 'rideau', 'plonge'].sort(() => Math.random() - 0.5);
+  const kind = edBag.shift(), d = edWay = -edWay;
+  const IN = {
+    glisse: [{ transform: `translateX(${d * 100}%)` }, { transform: 'none' }],
+    balaye: [{ clipPath: d > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+    iris: [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }],
+    rideau: [{ clipPath: 'inset(0 50% 0 50%)' }, { clipPath: 'inset(0 0 0 0)' }],
+    plonge: [{ opacity: 0, transform: 'scale(1.22)' }, { opacity: 1, transform: 'none' }] }[kind];
+  const under = { glisse: `translateX(${-d * 34}%)`, balaye: `translateX(${-d * 9}%)`, iris: 'scale(1.08)', rideau: 'scale(1.08)', plonge: 'scale(1.12)' }[kind];
+  const OUT = kind === 'glisse' ? [{ transform: 'none' }, { transform: `translateX(${-d * 100}%)` }] : [IN[1], IN[0]];
+  if (isArt) {
+    const a = inn.animate(IN, opt);
+    a.onfinish = () => { a.cancel(); if (out) out.remove(); if (tok === edTok) { mk.classList.remove('on'); edRect = null; } };
+    if (out) out.animate([{ transform: 'none' }, { transform: under }], opt);
+  } else {   // l'image s'en va : le clip est déjà cadré derrière
+    const a = out.animate(OUT, opt); a.onfinish = () => out.remove();
+  }
 }
 function planEdit() {   // découpe en sections, refrains, mises en page, caméra, habillage, mots vedettes et illustrations
   const g = kinGram; if (!g || !lyr || !lyr.length) return null;
@@ -2995,7 +3138,8 @@ function planEdit() {   // découpe en sections, refrains, mises en page, camér
   // le tirage : un décor tient deux phrases, la mise en page change à chaque phrase ; rien ne revient avant que le reste soit passé
   const rg = rng(g.seed + 991), mix = (l) => { const x = l.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(rg() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
   const LAY = { clip: ['plein', 'gauche', 'echelle', 'ko', 'cascade', 'contour', 'monte', 'bas', 'droite', 'penche', 'mot'], bw: ['plein', 'cascade', 'droite', 'monte', 'penche'], miroir: ['echelle', 'gauche', 'contour', 'plein'],
-    carton: ['echelle', 'contour', 'gauche', 'monte', 'penche'], fenG: ['droite', 'monte', 'echelle'], fenD: ['gauche', 'monte', 'echelle'], bande: ['plein', 'echelle', 'contour'], bandeB: ['plein', 'echelle', 'contour'], cercle: ['plein', 'contour', 'echelle'] };
+poG: ['droite', 'monte', 'echelle', 'contour'], poD: ['gauche', 'monte', 'echelle', 'contour'], viG: ['droite', 'echelle', 'monte'], viD: ['gauche', 'echelle', 'monte'], art: ['gauche', 'echelle', 'penche', 'cascade'], alb: ['plein', 'echelle', 'contour'], mac: ['gauche', 'contour', 'penche', 'monte'],
+    fenG: ['droite', 'monte', 'echelle'], fenD: ['gauche', 'monte', 'echelle'], bande: ['plein', 'echelle', 'contour'], bandeB: ['plein', 'echelle', 'contour'], cercle: ['plein', 'contour', 'echelle'] };
   let decors = [], used = [], bd = '', left2 = 0, geo = {};
   const ENTR = ['enRise', 'enDepth', 'enPush', 'enSpread', 'enTilt', 'enDrop', 'enFlip', 'enWide', 'enSlide', 'enTurn', LITE ? 'enFocusLite' : 'enFocus'], EXT = ['ex-up', 'ex-zoom', 'ex-back', 'ex-left', 'ex-right', 'ex-down', 'ex-flat', ''];
   let bagE = [], bagX = [];
@@ -3003,9 +3147,9 @@ function planEdit() {   // découpe en sections, refrains, mises en page, camér
     const text = lyr[i].text || '', n = text.split(/\s+/).filter(Boolean).length, gap = lyr[i + 1] ? lyr[i + 1].t - lyr[i].t : 5000;
     const ok = (x) => x === 'ko' ? text.length <= 34 && gap > Math.max(1600, text.length * 60) : x === 'mot' ? n > 1 && n <= 12 && gap / n > 420 && gap > 2200 : x === 'echelle' ? n >= 3 && text.length <= 46 : x === 'penche' ? text.length <= 40 : x === 'cascade' ? n >= 3 && text.length <= 44 : x === 'monte' ? text.length > 14 : true;
     if (left2 <= 0 || L.start) {
-      if (!decors.length) { decors = mix(['clip', 'fenG', 'carton', 'clip', 'bw', 'bande', 'clip', 'fenD', 'miroir', 'cercle', 'bandeB']); if (decors[0] === bd) decors.push(decors.shift()); }
-      if (L.start && L.chorus) { bd = 'carton'; left2 = 3; } else { bd = decors.shift(); left2 = 1 + Math.floor(rg() * 2) + (bd === 'clip' ? 1 : 0); }
-      geo = edGeo(bd, rg);   // un refrain s'ouvre sur un carton de couleur
+      if (!decors.length) { decors = mix(['clip', 'fenG', 'poD', 'clip', 'art', 'bande', 'clip', 'viG', 'fenD', 'alb', 'clip', 'cercle', 'mac', 'poG', 'bw', 'bandeB', 'viD'].filter(bdHas)); }
+      if (L.start && L.chorus) { const A = mix(['art', 'alb', 'viG', 'poD', 'poG', 'viD', 'mac'].filter(bdHas)).filter((x) => x !== bd); bd = A[0] || 'clip'; left2 = 2; } else { const fam = (x) => x.replace(/^bw$/, 'clip').replace(/[GD]$/, ''), k = Math.max(0, decors.findIndex((x) => fam(x) !== fam(bd))); bd = decors.splice(k, 1)[0]; left2 = 1 + Math.floor(rg() * 2); }   // jamais deux fois de suite la même famille d'image
+      geo = edGeo(bd, rg);   // un refrain s'ouvre sur une image de la chanson
     }
     const pool = LAY[bd].filter(ok), rank = (x) => used.lastIndexOf(x);   // la mise en page la plus anciennement vue passe d'abord
     const fresh = mix(pool).sort((x, y) => rank(x) - rank(y));
@@ -3080,7 +3224,7 @@ function renderKin(i, words, ds) {
     else if (words.length <= 2 && !chorus) id = 'punch'; }
   const PL = planLine(i);
   id = 'cinema';
-  const solo = !document.body.classList.contains('wall') && !mosaicOn, sc = solo && PL && PL.sc || 'bas', bdn = solo && performance.now() - edCardAt < YT_ICON ? 'carton' : solo && PL && PL.bd || 'clip';
+  const solo = !document.body.classList.contains('wall') && !mosaicOn, sc = solo && PL && PL.sc || 'bas', bdn = solo && $('kinCut').classList.contains('hold') && !ART_BD.test(PL && PL.bd || '') ? edHoldBd : solo && PL && (!document.body.classList.contains('video') && !ART_BD.test(PL.bd) ? edStand(PL.bd) : PL.bd) || 'clip';
   const rows0 = sc !== 'bas' && sc !== 'mot';
   kinExitMs = sc === 'ko' ? 200 : 90;
   const D = (n) => Math.max(0, Math.round(ds[n] || 0));   // le mot apparaît quand il est chanté, jamais avant
@@ -3217,9 +3361,10 @@ function renderKin(i, words, ds) {
   for (const el of [$('vid'), $('kinBg')]) { el.classList.remove('lk-bw', 'lk-duo', 'lk-mirror', 'lk-tint', 'lk-dark', 'lk-film', 'lk-bleach'); if (look) el.classList.add('lk-' + look); el.style.setProperty('--hue2', Math.floor(pickL() * 360) + 'deg'); }
   document.body.dataset.scn = sc; document.body.dataset.bdn = bdn; kinPlace(i, chorus, id, pickL, words.length);
   k.classList.toggle('ko', sc === 'ko'); document.body.dataset.sc = sc;
-  if (document.body.dataset.bd !== bdn) { if (document.body.dataset.bd && !(PL && PL.start)) edTrans(['doux', 'filX', 'zoom', 'filY', 'bascule'][edShotN++ % 5]); { const mk = $('kinMask').style, G = PL && PL.bd === bdn && PL.geo || {}; for (const [p, v] of [['--mi', G.mi], ['--mr', G.mr], ['--mw', G.mw], ['--mg', G.mg], ['--ma', G.ma]]) v ? mk.setProperty(p, v) : mk.removeProperty(p); } document.body.dataset.bd = bdn; camMove = { id: ['wide', 'close', 'push', 'left', 'right', 'panL'][edShotN % 6], t0: performance.now(), dur: 7000, side: edShotN % 2 ? 1 : -1 }; edCutAt = performance.now(); }
+  { const G = PL && PL.geo || {}, B0 = document.body.dataset.bd || 'clip', plain = (x) => x === 'clip' || x === 'bw'; if ((edGeoNow !== G || B0 !== bdn) && !(plain(B0) && plain(bdn) && !edStandOn) || edStandOn && edShown !== bdn) { edStandOn = false; edScene(bdn, G); if (B0 === bdn) camPlayed = null; } edGeoNow = G; }
+  if (document.body.dataset.bd !== bdn) { document.body.dataset.bd = bdn; camMove = { id: ['wide', 'close', 'push', 'left', 'right', 'panL'][edShotN % 6], t0: performance.now(), dur: 7000, side: edShotN % 2 ? 1 : -1 }; edCutAt = performance.now(); }
   k.classList.remove('in'); void k.offsetWidth; k.classList.add('in');
-  if (PL ? PL.start : chorus) clipCut(PL ? PL.chorus : chorus);
+  if (!PL && chorus) clipCut(chorus);
 }
 // Chaque ligne se pose ailleurs sur l'écran : coin, bord, centre, en biais… selon la chanson, le tempo et la force du son
 const KZONE = [['flex-start', 'flex-start'], ['flex-start', 'center'], ['flex-start', 'flex-end'], ['center', 'flex-start'], ['center', 'center'], ['center', 'flex-end'], ['flex-end', 'flex-start'], ['flex-end', 'center'], ['flex-end', 'flex-end']];
@@ -3227,7 +3372,7 @@ let kinLine = 0;
 function kinPlace(i, chorus, id, r, nWords) {
   const g = kinGram, k = $('kin'); kinLine++;
   {   // une place fixe : le couplet en bas du cadre, le refrain au centre
-    const S0 = document.body.dataset.scn, B0 = document.body.dataset.bdn, side = B0 === 'fenG' ? 'R' : B0 === 'fenD' ? 'L' : S0 === 'gauche' || S0 === 'cascade' ? 'l' : S0 === 'droite' ? 'r' : '';
+    const S0 = document.body.dataset.scn, B0 = document.body.dataset.bdn, side = /^(fen|po|vi)G$/.test(B0) ? 'R' : /^(fen|po|vi)D$/.test(B0) ? 'L' : S0 === 'gauche' || S0 === 'cascade' ? 'l' : S0 === 'droite' ? 'r' : '';
     k.style.justifyContent = S0 === 'bas' || B0 === 'bande' ? 'flex-end' : B0 === 'bandeB' ? 'flex-start' : 'center'; k.style.paddingTop = B0 === 'bandeB' ? '3vh' : '0'; k.style.rotate = '0deg';
     k.style.alignItems = side === 'l' ? 'flex-start' : side === 'r' ? 'flex-end' : 'center'; k.style.textAlign = 'center';
     k.style.paddingBottom = S0 === 'bas' ? '9vh' : B0 === 'bande' ? '2vh' : '0'; k.style.paddingLeft = side === 'R' ? '46vw' : side === 'l' ? '5vw' : '0'; k.style.paddingRight = side === 'L' ? '46vw' : side === 'r' ? '5vw' : '0';
@@ -3318,7 +3463,9 @@ function camPose(mv, p, W, H) {
   return { x: x * 0.85, y: y * 0.85, rz: rz * 0.6, z: (1 + (z - 1) * 0.95) * 1.17 };
 }
 let camPlayed = null, camAnims = [];
+const glidePose = (ps, p) => { const q = Math.min(1, p) * (ps.length - 1), i = Math.min(ps.length - 2, Math.floor(q)), t = q - i, A = ps[i], B = ps[i + 1], m = (k) => A[k] + (B[k] - A[k]) * t; return { x: m('x'), y: m('y'), rz: m('rz'), z: m('z') }; };
 function camPlay(mv) {
+  const from = mv && camAnims.length ? getComputedStyle($('vid')).transform : '', glide = edGlide; edGlide = -1;
   camAnims.forEach((a) => { try { a.cancel(); } catch {} }); camAnims = [];
   if (!mv || document.body.classList.contains('wall')) return;
   const W = innerWidth, H = innerHeight, n = mv.id === 'whip' || mv.id === 'punchIn' || mv.id === 'dutch' ? 10 : 6, poses = [];
@@ -3326,8 +3473,18 @@ function camPlay(mv) {
   const v = $('vid'), bg = $('kinBg'), vs = parseFloat(getComputedStyle(v).getPropertyValue('--vs')) || 2.5;
   const tf = (o, base, el) => { const mx = el.classList.contains('lk-mirror') || document.body.dataset.bd === 'miroir' ? -1 : 1; return `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px) rotate(${o.rz.toFixed(2)}deg) scale(${(base * o.z * mx).toFixed(4)}, ${(base * o.z).toFixed(4)})`; };
   const opt = { duration: mv.dur, easing: 'linear', fill: 'forwards' };
+  const B = edBox.id === curVid ? edBox : { cw: 1, ch: 1, dx: 0, dy: 0 };   // clip changé depuis la mesure : cadrage normal
+  let vb = vs, vp = poses;
+  if (!edRect) vb = Math.min(vs * 1.35, Math.max(vs, Math.max(W / ((v.offsetWidth || 1280) * B.cw), H / ((v.offsetHeight || 720) * B.ch)) * 1.02));
+  if (edRect) {   // le clip est cadré dans la zone : presque toute l'image se voit, la caméra bouge à peine
+    const vw = v.offsetWidth || 1280, vh = v.offsetHeight || 720; vb = Math.max(Math.max(edRect.w / vw, edRect.h / vh) * 1.27, Math.max(edRect.w / (vw * B.cw), edRect.h / (vh * B.ch)) * 1.06);
+    const dy = (vh * B.ch * vb - edRect.h) / 2 * (1 - 2 * edRect.ky) * 0.8, cx = edRect.x + edRect.w / 2 - W / 2 - B.dx * vw * vb, cy = edRect.y + edRect.h / 2 - H / 2 + dy - B.dy * vh * vb;
+    vp = poses.map((o) => ({ x: cx + o.x * 0.08, y: cy + o.y * 0.08, rz: 0, z: 1 + (o.z / 1.17 - 1) * 0.35 }));
+  }
   try {
-    camAnims.push(v.animate(poses.map((o) => ({ transform: tf(o, vs, v) })), opt));
+    camAnims.push(v.animate(vp.map((o) => ({ transform: tf(o, vb, v) })), opt));
+    const gms = glide >= 0 ? glide : /melancolie|romance/.test(songMood().name) ? 1500 : 1000;   // d'un plan à l'autre, la caméra voyage
+    if (from && from !== 'none' && gms) camAnims.push(v.animate([{ transform: from }, { transform: tf(glidePose(vp, gms / mv.dur), vb, v) }], { duration: gms, easing: ED_EASE }));
     camAnims.push(bg.animate(poses.map((o) => ({ transform: tf(o, 1.06, bg) })), opt));
   } catch {}
 }
@@ -3336,6 +3493,7 @@ function camFrame(now) {   // boucle légère : elle ne bouge rien elle-même, e
   if (now - camLast < 66) return; camLast = now;
   eSlow = eSlow * 0.98 + volNow * 0.02; eFast = eFast * 0.7 + volNow * 0.3;
   if (eFast > eSlow * 1.55 && eFast > 0.55 && now - dropAt > 8000 && lyrIdx >= 0) { dropAt = now; kinDrop(); }
+  edWatch(now);
   if (camMove !== camPlayed) { camPlayed = camMove; camPlay(camMove); }
   if (camKz > 0.004) {   // coup sur le temps fort : un petit zoom, joué lui aussi par la carte graphique
     const k = 0.045; camKz = 0;
@@ -3347,7 +3505,7 @@ function camFrame(now) {   // boucle légère : elle ne bouge rien elle-même, e
 }
 function edCamStart() { document.body.classList.add('cam'); if (!edRaf) edRaf = requestAnimationFrame(camFrame); }
 function edCamStop() {
-  edRate(1); edCardAt = -1e9; $('kinCut').classList.remove('hold'); if (performance.now() - edJumpAt < YT_ICON) vidQuiet = edJumpAt + YT_ICON; document.body.dataset.sc = document.body.dataset.bd = '';
+  edRate(1); edCardAt = -1e9; $('kinCut').classList.remove('hold'); if (performance.now() - edJumpAt < YT_ICON) vidQuiet = edJumpAt + YT_ICON; document.body.dataset.sc = document.body.dataset.bd = ''; edReset();
   cancelAnimationFrame(edRaf); edRaf = 0; camMove = null; camPlayed = null; camPlay(null); camKz = 0; document.body.classList.remove('cam');
 }
 function camKick(chorus) { const m = songMood(); camKz += m.kick * (chorus ? 1.3 : 1) * (0.6 + Math.min(1, pulse)); camShake = Math.min(1, camShake + (chorus ? 0.5 : 0.2)); }
@@ -3377,7 +3535,7 @@ setInterval(() => {   // compteur du cadre caméra
 }, 200);
 function kinDrop() {   // le son explose : flash, coupe, zoom, nouvel habillage
   if (!kinGram) return;
-  edTrans('doux');   // le son explose : un élan d'image
+  edHit(0.05);   // le son explose : un élan d'image
   extEmit('ext-beat', { flash: true, cut: true });
 }
 // ---- l'ouverture de l'edit ----
@@ -3387,7 +3545,7 @@ async function kinIntro() {
   const el = $('kinIntro'); if (!el || !st.title) return;
   const tok = ++edMakeTok, key = st.title + '|' + st.artist, t0 = performance.now(), W = (ms) => new Promise((r) => setTimeout(r, ms));
   const alive = () => tok === edMakeTok && document.body.classList.contains('zenLyr') && key === st.title + '|' + st.artist;
-  edMaking = true; kinClear(); kinSong = ''; plan = null; $('kin').innerHTML = ''; $('kinOut').innerHTML = ''; $('kin').classList.remove('ko'); document.body.dataset.sc = document.body.dataset.bd = '';
+  edMaking = true; kinClear(); kinSong = ''; plan = null; $('kin').innerHTML = ''; $('kinOut').innerHTML = ''; $('kin').classList.remove('ko'); document.body.dataset.sc = document.body.dataset.bd = ''; edReset();
   outroDone = ''; introKey = key; gfxSet([]);
   const g = kinGrammar(), t = st.title.replace(/\s*[\(\[].*$/, ''), fs = Math.min(13, 130 / Math.max(4, t.length) * (innerWidth / innerHeight) / 1.4);
   const say = (p, x) => { el.style.setProperty('--mk', p); el.querySelector('.sig').textContent = x; };
@@ -3399,12 +3557,13 @@ async function kinIntro() {
   try {
     while (alive() && !(lyr && lyr.length) && performance.now() - t0 < 6000) await W(120);   // les paroles arrivent
     if (!alive()) return;
-    say(0.3, 'Onda découpe la chanson'); await W(500);
+    say(0.2, 'Onda rassemble les images'); await edLoadImgs(); if (!alive()) return; plan = null;
+    say(0.35, 'Onda découpe la chanson');
     kinStyle(false); const P0 = planEdit();
     if (P0) for (let i = 0; i < P0.lines.length; i++) {   // chaque phrase est composée et mesurée
       const L = P0.lines[i], words = (lyr[i] && lyr[i].text || '').split(/\s+/).filter(Boolean);
       if (words.length && L.sc !== 'bas' && L.sc !== 'mot') { L.html = edRows($('kin'), words, L.sc, L.bd, L); L.hw = innerWidth; }
-      if (i % 4 === 3) { if (!alive()) return; say(0.3 + 0.6 * i / P0.lines.length, 'Onda compose les plans'); await W(16); }
+      if (i % 4 === 3) { if (!alive()) return; say(0.35 + 0.55 * i / P0.lines.length, 'Onda compose les plans'); await W(16); }
     }
     $('kin').innerHTML = '';
     say(0.95, 'Onda monte le clip');
@@ -3424,7 +3583,7 @@ async function kinIntro() {
 function edRows(k, words, sc, bdn, PL) {
   let par = false; const ech = words.map((w) => { const st0 = par || /^\(/.test(w); par = st0 && !/\)[,.!?]*$/.test(w); return st0; });
   if (ech.every(Boolean)) ech.fill(false);
-  const boxW = /^fen/.test(bdn) ? 0.38 : 0.6, boxH = /^bande/.test(bdn) ? 25 : 40;
+  const boxW = /^(fen|po|vi)/.test(bdn) ? 0.38 : 0.6, boxH = /^bande/.test(bdn) ? 25 : 40;
   const W = (w, n) => `<span class="w${ech[n] ? ' echo' : ''}" style="--n:${n};--c:${words.length > 1 ? (n / (words.length - 1) - 0.5).toFixed(2) : 0}">${esc(w)}</span>`;
   const cut = (idx, max) => {   // coupe une suite de mots en rangées équilibrées
     const tl = idx.filter((n) => !ech[n]).map((n) => words[n]).join(' ').length, nr = Math.max(1, Math.min(4, Math.round(tl / max) || 1)), per = tl / nr, out = [[]]; let c = 0;
@@ -3436,7 +3595,7 @@ function edRows(k, words, sc, bdn, PL) {
     let h = 0, best = -1; words.forEach((w, n) => { const v = ech[n] ? -2 : bare(w).length + (PL && PL.hero === n ? 4 : 0); if (v > best) { best = v; h = n; } });
     const a0 = cut(all.slice(0, h), 22), b0 = cut(all.slice(h + 1), 22);
     rows = [...(h ? a0 : []), [h], ...(h + 1 < words.length ? b0 : [])]; caps = rows.map((r2) => r2.length === 1 && r2[0] === h ? cap * (PL && PL.hs || 1.25) : cap * 0.5);
-  } else { rows = cut(all, sc === 'ko' ? 11 : /^fen/.test(bdn) ? 12 : /^bande/.test(bdn) ? 24 : sc === 'cascade' ? 12 : (PL && PL.rm) || 15); caps = rows.map(() => cap); }
+  } else { rows = cut(all, sc === 'ko' ? 11 : /^(fen|po|vi)/.test(bdn) ? 12 : /^bande/.test(bdn) ? 24 : sc === 'cascade' ? 12 : (PL && PL.rm) || 15); caps = rows.map(() => cap); }
   k.innerHTML = `<div class="kc kbig s-${sc}" style="--rot:${PL && PL.rot || -4}deg;--casc:${PL && PL.casc || 6}vw">${rows.map((r2, j) => `<div class="kr" style="--j:${j}">${r2.map((n) => W(words[n], n)).join(' ')}</div>`).join('')}</div>`;
   const els = [...k.querySelectorAll('.kr')]; els.forEach((e) => { e.style.display = 'inline-block'; e.style.setProperty('--rf', '10vh'); });
   let fsz = els.map((e, j) => Math.min(caps[j], 10 * innerWidth * (boxW - (sc === 'cascade' ? 0.06 * j : 0)) / Math.max(1, e.offsetWidth)));
@@ -3483,14 +3642,14 @@ let edJumpAt = -1e9, edCutAt = 0, edShotN = 0, edSpeed = 1;
 const edClip = () => nativeOn && player && playerOk && document.body.classList.contains('zenLyr') && document.body.classList.contains('video') && !document.body.classList.contains('wall');
 function edRate(r) { if (r === edSpeed || !player || !playerOk) return; if (r !== 1 && !edClip()) return; try { player.setPlaybackRate(r); edSpeed = r; } catch {} }
 const YT_ICON = 4600;   // après un saut, YouTube montre son bouton pendant environ 4 s : le clip reste caché tout ce temps
-let edCardAt = -1e9;
+let edCardAt = -1e9, edHoldBd = 'clip';
 function edHold() {
   const cut = $('kinCut'), t0 = edCardAt = performance.now(); cut.classList.add('hold');
   const iv = setInterval(() => {
     if (edCardAt !== t0) { clearInterval(iv); return; }
     let ps = 1; try { ps = player.getPlayerState(); } catch {}
     const dt = performance.now() - t0, onBeat = performance.now() - lastBeat < 60;
-    if (dt > YT_ICON && ps === 1 && (onBeat || dt > YT_ICON + 900)) { clearInterval(iv); cut.classList.remove('hold'); edTrans('zoom'); edCutAt = performance.now(); }   // le clip revient sur un temps
+    if (dt > YT_ICON && ps === 1 && (onBeat || dt > YT_ICON + 900)) { clearInterval(iv); cut.classList.remove('hold'); edCutAt = performance.now(); }   // le clip revient sur un temps
   }, 20);
 }
 function edJump() {   // autre moment du clip : le saut se fait derrière une coupe noire
@@ -3504,15 +3663,14 @@ function edJump() {   // autre moment du clip : le saut se fait derrière une co
   } catch { return false; }
 }
 function edHit(k) { for (const el of [$('vid'), $('kinBg')]) try { el.animate([{ scale: String(1 + k) }, { scale: '1' }], { duration: 260, easing: 'cubic-bezier(.12,.8,.2,1)' }); } catch {} }
-function edTrans(kind) {   // la transition : l'image arrive en filé, en zoom ou en bascule
-  const f = { filX: [{ translate: '13vw 0', scale: '1.3' }, { translate: '0 0', scale: '1' }], filY: [{ translate: '0 12vh', scale: '1.3' }, { translate: '0 0', scale: '1' }], zoom: [{ scale: '1.5' }, { scale: '1' }], bascule: [{ rotate: '5deg', scale: '1.28' }, { rotate: '0deg', scale: '1' }], doux: [{ scale: '1.1' }, { scale: '1' }] }[kind];
-  if (f) for (const el of [$('vid'), $('kinBg')]) try { el.animate(f, { duration: kind === 'doux' ? 1100 : 620, easing: 'cubic-bezier(.08,.82,.17,1)' }); } catch {}
+function edTrans(kind) {   // le lancement de l'edit : un élan d'image
+  const f = { zoom: [{ scale: '1.12' }, { scale: '1' }] }[kind];
+  if (f) for (const el of [$('vid'), $('kinBg')]) try { el.animate(f, { duration: 900, easing: 'cubic-bezier(.12,.8,.2,1)' }); } catch {}
 }
 function edSection(PL) {   // nouvelle section : coupe, autre moment du clip, transition, vitesse
   const calm = /melancolie|romance/.test(songMood().name);
-  const cut = PL.chorus && edJump();   // refrain : carton de couleur, puis un autre moment du clip
-  if (!cut) retrig($('kinCut'), 'go');
-  edTrans(calm ? 'doux' : PL.chorus ? 'zoom' : ['filX', 'bascule', 'filY'][PL.sec % 3]);
+  const cut = PL.chorus && ART_BD.test(PL.bd || '') && edJump();   // refrain : une image de la chanson, et derrière le clip change de moment
+  if (cut) edHoldBd = PL.bd;
   edRate(calm ? 0.75 : 1); edCutAt = performance.now();
 }
 function edBeatCut(chorus) {   // coupe sur le temps : le cadre change, jamais plus d'une fois toutes les 4 s
