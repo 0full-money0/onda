@@ -1,8 +1,8 @@
 {
-  "name": "onda",
+  "name": "volta",
   "private": true,
-  "version": "1.0.36",
-  "description": "La musique en grand",
+  "version": "2.0.0",
+  "description": "Tes chansons en grand",
   "scripts": {
     "tauri": "tauri"
   },

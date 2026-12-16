@@ -1,21 +1,21 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Onda",
-  "mainBinaryName": "Onda",
-  "version": "1.0.40",
+  "productName": "volta",
+  "mainBinaryName": "volta",
+  "version": "2.0.0",
   "identifier": "app.lueur.desktop",
   "build": {
-    "frontendDist": "../ui"
+    "frontendDist": "../app"
   },
   "app": {
     "withGlobalTauri": true,
     "windows": [
       {
-        "label": "scene",
+        "label": "volta",
         "create": false,
-        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HardwareMediaKeyHandling --ignore-gpu-blocklist --enable-gpu-rasterization --autoplay-policy=no-user-gesture-required",
-        "url": "scene.html",
-        "title": "Onda",
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HardwareMediaKeyHandling,IntensiveWakeUpThrottling,CalculateNativeWinOcclusion --ignore-gpu-blocklist --enable-gpu-rasterization --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows",
+        "url": "index.html",
+        "title": "volta",
         "fullscreen": true,
         "decorations": false,
         "visible": false
@@ -23,7 +23,10 @@
     ],
     "security": {
       "csp": null,
-      "assetProtocol": { "enable": true, "scope": [] }
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
     }
   },
   "bundle": {
@@ -35,11 +38,11 @@
       "deb",
       "appimage"
     ],
-    "publisher": "Onda",
-    "copyright": "© 2026 Les auteurs d'Onda",
+    "publisher": "volta",
+    "copyright": "© 2026 Les auteurs de volta",
     "category": "Music",
-    "shortDescription": "La musique en grand",
-    "longDescription": "Onda transforme ton écran en scène : le clip du titre en plein écran, les paroles synchronisées, ta bibliothèque et une lumière qui bat au rythme de la musique.",
+    "shortDescription": "Tes chansons en grand",
+    "longDescription": "volta met tes chansons en grand : le clip en fond, les paroles au mot près, et un montage animé quand tu ne touches plus à rien.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

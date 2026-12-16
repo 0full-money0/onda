@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>volta</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="edit.css">
+</head>
+<body class="ouverture">
+
+<!-- le fond : la pochette teintée, puis le clip muet par-dessus -->
+<div id="fond" aria-hidden="true">
+  <canvas id="fondImage" width="320" height="200"></canvas>
+  <div id="clip"><div id="clipLecteur"></div></div>
+  <div id="fondVoile"></div>
+</div>
+
+<!-- l'ouverture : le mot se compose -->
+<div id="intro" aria-hidden="true">
+  <div class="marque grande"><span>v</span><span>o</span><span>l</span><span>t</span><span>a</span><sup>A</sup></div>
+</div>
+
+<header id="haut">
+  <div class="marque" title="volta"><span>volta</span><sup id="marqueLettre">A</sup></div>
+  <nav class="actions">
+    <button id="bChercher" class="icone" title="Chercher (Ctrl+F)" aria-label="Chercher"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+    <button id="bBiblio" class="icone" title="Ta musique (B)" aria-label="Ta musique"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
+    <button id="bEdit" class="icone" title="Lancer l'edit (E)" aria-label="Lancer l'edit"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg></button>
+    <button id="bReglages" class="icone" title="Réglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
+    <span class="sep"></span>
+    <button id="bReduire" class="icone" title="Réduire" aria-label="Réduire"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+    <button id="bPlein" class="icone" title="Plein écran (F)" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="bQuitter" class="icone" title="Quitter" aria-label="Quitter"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </nav>
+</header>
+
+<main id="ecoute">
+  <section id="paroles" aria-live="off" aria-label="Paroles"></section>
+  <figure id="pochette"><img id="pochetteImg" alt=""><figcaption id="source"></figcaption></figure>
+  <div id="titreBloc">
+    <h1 id="titre"></h1>
+    <p id="artiste"></p>
+  </div>
+  <div id="commandes">
+    <button id="bPrec" class="icone" aria-label="Précédent"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+    <button id="bLecture" class="icone grosse" aria-label="Lecture"><svg viewBox="0 0 24 24" class="play"><path d="M7 4.5v15l12.5-7.5z"/></svg><svg viewBox="0 0 24 24" class="pause"><path d="M7 4.5v15M17 4.5v15"/></svg></button>
+    <button id="bSuiv" class="icone" aria-label="Suivant"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+    <span id="tempsA" class="temps">0:00</span>
+    <div id="barre" role="slider" aria-label="Position dans le titre" tabindex="0"><div id="barreFond"></div><div id="barrePlein"></div></div>
+    <span id="tempsB" class="temps">0:00</span>
+  </div>
+  <div id="vide">
+    <p class="grand">Rien ne joue.</p>
+    <p>Cherche un titre, ouvre ta musique, ou lance une chanson dans une autre app : volta la suivra.</p>
+    <div class="boutons"><button id="vChercher" class="plein">Chercher un titre</button><button id="vConnecter">Connecter ma plateforme</button></div>
+  </div>
+</main>
+
+<!-- le panneau de droite : ta musique, la recherche, la file, les réglages -->
+<aside id="panneau" aria-hidden="true">
+  <div class="onglets" role="tablist">
+    <button role="tab" data-o="chercher">Chercher</button>
+    <button role="tab" data-o="biblio">Ta musique</button>
+    <button role="tab" data-o="file">À suivre</button>
+    <button role="tab" data-o="reglages">Réglages</button>
+    <button id="bFermer" class="icone" aria-label="Fermer le panneau"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="page" data-o="chercher">
+    <input id="recherche" type="search" placeholder="Titre, artiste…" autocomplete="off" spellcheck="false">
+    <p id="rechercheInfo" class="info"></p>
+    <ol id="rechercheListe" class="liste"></ol>
+  </div>
+  <div class="page" data-o="biblio">
+    <div class="filtres" id="biblioFiltres">
+      <button data-f="titres">Titres</button><button data-f="playlists">Playlists</button><button data-f="recents">Récents</button><button data-f="fichiers">Mes fichiers</button>
+    </div>
+    <p id="biblioInfo" class="info"></p>
+    <ol id="biblioListe" class="liste"></ol>
+  </div>
+  <div class="page" data-o="file">
+    <p id="fileInfo" class="info"></p>
+    <ol id="fileListe" class="liste"></ol>
+  </div>
+  <div class="page" data-o="reglages" id="reglages"></div>
+</aside>
+
+<div id="edit" aria-hidden="true"></div>
+<div id="connexionBande"><span id="connexionTexte">Connecte-toi dans la fenêtre ouverte, puis reviens ici.</span><button id="bConnecte" class="plein">C'est fait</button></div>
+<div id="toast" role="status"></div>
+<audio id="lecteurFichier" preload="auto"></audio>
+
+<script src="js/outils.js"></script>
+<script src="js/paroles.js"></script>
+<script src="js/lecture.js"></script>
+<script src="js/fond.js"></script>
+<script src="js/ecoute.js"></script>
+<script src="js/panneau.js"></script>
+<script src="js/edit.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

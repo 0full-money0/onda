@@ -1,6 +1,6 @@
-# Fabrique Onda pour Windows, Mac et Linux, et publie les installateurs dans une release GitHub.
+# Fabrique volta pour Windows, Mac et Linux, et publie les installateurs dans une release GitHub.
 # Se déclenche quand on pousse une étiquette de version, par exemple : git tag v1.0.0 && git push --tags
-name: Publier Onda
+name: Publier volta
 
 on:
   push:
@@ -53,15 +53,15 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 'Onda ${{ github.ref_name }}'
+          releaseName: 'volta ${{ github.ref_name }}'
           releaseBody: |
             Télécharge le fichier de ton système juste en dessous :
-            - **Windows** : `Onda_…_x64-setup.exe`
-            - **Mac** : `Onda_…_universal.dmg`
-            - **Linux** : `Onda_…_amd64.AppImage` (ou `.deb` pour Debian / Ubuntu)
+            - **Windows** : `volta_…_x64-setup.exe`
+            - **Mac** : `volta_…_universal.dmg`
+            - **Linux** : `volta_…_amd64.AppImage` (ou `.deb` pour Debian / Ubuntu)
 
             Le mode d'emploi complet est sur la page du projet.
-            Si Onda te plaît, laisse une ⭐ au projet : ça aide énormément !
+            Si volta te plaît, laisse une ⭐ au projet : ça aide énormément !
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

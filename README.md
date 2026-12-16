@@ -1,136 +1,140 @@
 <div align="center">
 
-<img src="docs/logo.png" width="128" alt="Logo d'Onda">
+<img src="docs/volta-icone.png" width="128" alt="Logo de volta">
 
-# Onda
+# volta
 
-### La musique en grand.
+### Tes chansons en grand.
 
-Le clip en plein écran, les paroles qui s'allument mot par mot,<br>
-ta bibliothèque, et une lumière qui bat au rythme du son.
+Les paroles au mot près, le clip en fond,<br>
+et un montage animé quand tu ne touches plus à rien.
 
-[![Dernière version](https://img.shields.io/github/v/release/0full-money0/onda?label=version&color=ff6a6a)](../../releases/latest)
-[![Téléchargements](https://img.shields.io/github/downloads/0full-money0/onda/total?label=t%C3%A9l%C3%A9chargements&color=ff9a4d)](../../releases)
-![Windows · Mac · Linux](https://img.shields.io/badge/Windows%20%C2%B7%20Mac%20%C2%B7%20Linux-222?logo=tauri)
-[![Étoiles](https://img.shields.io/github/stars/0full-money0/onda?style=social)](../../stargazers)
+[![Dernière version](https://img.shields.io/github/v/release/0full-money0/onda?label=version&color=e9b949)](../../releases/latest)
+[![Téléchargements](https://img.shields.io/github/downloads/0full-money0/onda/total?label=t%C3%A9l%C3%A9chargements&color=7fb8d8)](../../releases)
+![Windows](https://img.shields.io/badge/Windows-1c1226?logo=tauri)
 
-### [⬇ Télécharger Onda](../../releases/latest)
+### [⬇ Télécharger volta](../../releases/latest)
 
-⭐ **Onda te plaît ? Laisse une étoile (bouton « Star » en haut à droite).**<br>
-C'est gratuit, ça prend une seconde, et c'est ce qui fait connaître le projet.
+⭐ **volta te plaît ? Laisse une étoile (bouton « Star » en haut à droite).**
 
 </div>
 
-![Onda en lecture](docs/onda-ambiance.png)
+![volta en lecture](docs/volta-ecoute.jpg)
+
+> **volta, c'est Onda refait de zéro.** Nouveau nom, nouveau code, nouvel edit. Tes connexions, ta bibliothèque et tes réglages sont repris automatiquement.
 
 ---
 
 ## Sommaire
 
-- [Ce que fait Onda](#ce-que-fait-onda)
+- [Ce que fait volta](#ce-que-fait-volta)
+- [L'edit](#ledit)
 - [D'où vient le son](#doù-vient-le-son)
-- [Installer Onda](#installer-onda)
+- [Installer volta](#installer-volta)
 - [Premiers pas](#premiers-pas)
 - [Raccourcis clavier](#raccourcis-clavier)
 - [Questions fréquentes](#questions-fréquentes)
 - [Vie privée](#vie-privée)
-- [Compiler Onda soi-même](#compiler-onda-soi-même)
+- [Compiler volta soi-même](#compiler-volta-soi-même)
 - [Licence](#licence)
 
 ---
 
-## Ce que fait Onda
+## Ce que fait volta
 
-**🎬 Le clip en fond d'écran**<br>
-Quand un titre joue, son clip officiel (Onda choisit en priorité le plus vu, sur la chaîne de l'artiste) remplit tout l'écran, dans une définition adaptée à ton écran et à ta connexion. Pas de logo YouTube, pas de suggestions en fin de clip : le grand logo Onda prend le relais entre deux titres.
+**🎤 Les paroles au mot près**<br>
+Les paroles défilent en grand, et le mot chanté s'allume au moment où il est chanté. Quand c'est possible, volta récupère l'heure exacte de chaque mot ; sinon, il la calcule à partir de la ligne. Si un titre est décalé, les touches `[` et `]` le recalent, et volta s'en souvient pour ce titre.
 
-**🎤 Les paroles façon karaoké**<br>
-Les paroles synchronisées s'affichent en grand et s'allument mot par mot. Rien ne s'affiche tant que le chant n'a pas commencé. Si une chanson est décalée, les touches `-` et `+` la recalent, et Onda s'en souvient.
+**🔤 Les lettres de rime**<br>
+À côté de chaque ligne, une lettre montre le schéma de rimes du couplet (A, B, A, B…), comme dans un poème. Les lignes qui riment ont la même lettre, et la même couleur dans l'edit.
 
-**📚 Ta bibliothèque**<br>
-Connecte ton compte une fois : Onda affiche tes ajouts récents, tes écoutes, ta musique et tes playlists (Apple Music, Spotify, YouTube Music). La bibliothèque est gardée en mémoire et s'affiche tout de suite au lancement suivant.
+**🎨 Les couleurs de la pochette**<br>
+Chaque titre prend les teintes de sa pochette : le fond, les accents, l'edit.
 
-**▶ Un clic, ça joue**<br>
-Clique sur un titre, il part. Clic droit pour le lire juste après, l'ajouter à la fin de la file ou le mettre en favori. La liste de droite montre ce qui va suivre, et se pilote aussi au clavier.
+**🎬 Le clip en fond**<br>
+Le clip officiel passe derrière les paroles, **muet** : il est seulement à l'image. Tu peux le couper dans les réglages.
 
-**🌙 Deux modes veille**
-- **Clip et heure** : juste le clip et une grande horloge.
-- **Paroles** : un « edit » en temps réel où les paroles s'animent en grand, avec un style différent pour chaque chanson.
+**📚 Ta musique**<br>
+Tes titres, tes playlists et tes écoutes récentes, avec la recherche dans le catalogue de ta plateforme et la file « À suivre ». Tu peux aussi importer tes propres fichiers (MP3, FLAC, M4A, AAC, OGG, Opus, WAV, WMA).
 
-**✨ L'ambiance**
-- Une lumière sur les bords de l'écran qui bat au rythme de la musique, avec des étincelles.
-- Les couleurs de la pochette reprises dans toute l'interface.
-- Un effet de profondeur 3D qui suit ta souris, ou ta tête si tu as une webcam (seulement sur les PC assez puissants).
-- Un mode allégé automatique pour les PC plus modestes.
+**🪟 Ce qui joue ailleurs (Windows)**<br>
+Si une autre application joue de la musique, volta affiche le titre, la pochette et les paroles, et ses boutons pilotent cette application.
 
-**🔄 Les mises à jour automatiques**<br>
-Quand une nouvelle version sort, Onda te la propose : un clic, il s'installe et se relance.
+**🔄 Les mises à jour**<br>
+Dans les réglages, **Chercher une mise à jour** : un clic, volta s'installe et se relance.
 
-![Choix du service](docs/onda-choix.png)
+---
+
+## L'edit
+
+Quand tu ne touches plus à rien (après 20 secondes, réglable), ou dès que tu appuies sur `E`, volta lance un **edit** : un montage animé des paroles, calé sur la chanson. Il ne démarre jamais sur un écran vide. Avant la première ligne, le titre s'affiche avec trois points qui comptent jusqu'au chant.
+
+Il y a cinq styles :
+
+| Style | |
+|---|---|
+| **Karaoké** | La ligne en grand au centre, le mot chanté en couleur. |
+| **Affiche** | Les mots empilés comme sur une affiche, le mot fort dans un bloc de couleur. |
+| **Métro** | Les mots deviennent les stations d'une ligne de métro que la caméra suit. |
+| **Code** | Les paroles deviennent du code qui vole en 3D, mot par mot. |
+| **Mélange** | Chaque ligne est une composition tirée au hasard : mise en page, arrivée des mots, mise en valeur, sortie, police, mouvement. Des milliers de combinaisons. |
+
+En **Auto** (le réglage par défaut), volta change de style au début des strophes, avec une transition chaque fois différente : zoom, coup de fouet, chute, bascule 3D, rideau, flash ou iris.
+
+<table>
+<tr>
+<td><img src="docs/volta-melange.jpg" alt="Style Mélange"></td>
+<td><img src="docs/volta-code.jpg" alt="Style Code"></td>
+</tr>
+<tr>
+<td><img src="docs/volta-affiche.jpg" alt="Style Affiche"></td>
+<td><img src="docs/volta-metro.jpg" alt="Style Métro"></td>
+</tr>
+</table>
 
 ---
 
 ## D'où vient le son
 
-Onda essaie toujours de jouer le son **sur ta plateforme**, dans son lecteur intégré et caché, là où tu es connecté. Aucune autre application ne s'ouvre. Le clip YouTube reste alors à l'image, sans son, et les paroles suivent la position de ta plateforme.
+**Le son vient seulement de ta plateforme, avec ton compte, ou de tes propres fichiers. Jamais d'un clip.** volta ouvre ta plateforme dans un lecteur web caché, là où tu es connecté, et la pilote. Si un titre n'est pas disponible sur ta plateforme, volta ne prend pas le son ailleurs.
 
-| Service | Windows | Mac | Linux |
-|---|:---:|:---:|:---:|
-| Spotify (Premium ou gratuit) | à confirmer | à confirmer | ❌ |
-| Apple Music | ❌ (sauf rares titres) | à confirmer | ❌ |
-| Deezer | ✅ | ✅ | ✅ |
-| SoundCloud | ✅ | ✅ | ✅ |
-| YouTube Music | ✅ | ✅ | ✅ |
-| Amazon Music | ❌ | ❌ | ❌ |
+| Plateforme | Windows |
+|---|---|
+| Apple Music | ✅ testé avec un vrai compte |
+| Spotify | pris en charge, moins testé |
+| YouTube Music | pris en charge, moins testé |
+| Tes fichiers | ✅ |
 
-**Quand la plateforme ne peut pas jouer dans Onda** (Apple Music sous Windows notamment, testé avec un vrai compte), Onda joue la **version officielle de l'album** publiée sur YouTube Music par l'artiste ou sa maison de disques : même durée que l'album, sans l'intro du clip. Le clip reste muet, à l'image seulement, et les paroles tombent pile. Le son du clip ne sert qu'en dernier recours.
+Avec Spotify, la lecture depuis une autre application demande un compte Premium.
 
-**Quand c'est ❌**, la plateforme refuse de jouer dans une autre application (protections anti-copie absentes du moteur web de Linux, ou aucun moyen pour Amazon Music). Le son vient alors du **clip officiel** sur YouTube, Onda te le signale, et des publicités YouTube peuvent apparaître sur certains titres.
-
-> Cette lecture sur ta plateforme est récente et encore peu testée avec de vrais comptes. Si un service ne joue pas, dis-le dans l'onglet [**Issues**](../../issues).
+Si une plateforme ne joue pas chez toi, dis-le dans l'onglet [**Issues**](../../issues).
 
 ---
 
-## Installer Onda
+## Installer volta
 
-Va sur la [page des téléchargements](../../releases/latest) et prends le fichier de ton système.
+Va sur la [page des téléchargements](../../releases/latest).
 
 ### 🪟 Windows
 
-1. Télécharge **`Onda_…_x64-setup.exe`** et ouvre-le.
+1. Télécharge **`volta_…_x64-setup.exe`** et ouvre-le.
 2. Windows peut afficher « Windows a protégé votre ordinateur » : c'est normal pour une application sans certificat payant. Clique sur **Informations complémentaires**, puis **Exécuter quand même**.
-3. L'installation se fait en quelques secondes, sans droits administrateur. Onda apparaît dans le menu Démarrer.
+3. L'installation prend quelques secondes, sans droits administrateur.
 
-### 🍎 Mac
+**Tu avais Onda ?** volta s'installe à côté et reprend tes connexions, ta bibliothèque et tes réglages. Tu peux ensuite désinstaller Onda depuis les paramètres de Windows.
 
-1. Télécharge **`Onda_…_universal.dmg`** (Mac Apple et Intel) et ouvre-le.
-2. Glisse **Onda** dans le dossier **Applications**.
-3. Au premier lancement, macOS peut dire que l'app « provient d'un développeur non identifié » : fais un **clic droit sur Onda → Ouvrir**, puis confirme. Si macOS dit que l'app est « endommagée », ouvre le Terminal et tape :
-   ```
-   xattr -cr /Applications/Onda.app
-   ```
+### 🍎 Mac et 🐧 Linux
 
-### 🐧 Linux
-
-- **Toutes les distributions** : télécharge **`Onda_…_amd64.AppImage`**, rends-le exécutable puis lance-le :
-  ```
-  chmod +x Onda_*.AppImage
-  ./Onda_*.AppImage
-  ```
-- **Debian / Ubuntu** : télécharge le **`.deb`** et installe-le (les codecs vidéo nécessaires sont installés avec) :
-  ```
-  sudo apt install ./Onda_*.deb
-  ```
+Des versions Mac (`.dmg`) et Linux (`.AppImage`, `.deb`) sont fabriquées automatiquement à partir du même code, mais **personne ne les a encore essayées**. Sous Linux, Apple Music et Spotify ne peuvent pas jouer (le moteur web de Linux n'a pas les protections anti-copie qu'ils demandent). Tout retour est bienvenu dans l'onglet [**Issues**](../../issues).
 
 ---
 
 ## Premiers pas
 
-1. Au premier lancement, choisis ton service de musique.
-2. Connecte-toi dans la fenêtre qui s'ouvre, puis clique **Terminé**. La connexion se fait sur la page officielle du service : Onda ne voit jamais ton mot de passe.
-3. Ta bibliothèque arrive. Clique sur un titre : il se lance avec son clip et ses paroles.
-
-Le bouton **⋯** de la barre du bas ouvre les options : répétition, clip, étincelles, lumière, les deux modes veille, l'effet 3D, plein écran ou fenêtre.
+1. Ouvre les **Réglages** (en haut à droite) et choisis ta plateforme.
+2. Connecte-toi sur la page officielle qui s'ouvre, puis clique **C'est fait**. volta ne voit jamais ton mot de passe.
+3. Ouvre **Ta musique** (touche `B`), clique sur un titre : il se lance avec ses paroles.
+4. Lâche la souris : l'edit démarre tout seul.
 
 ---
 
@@ -139,16 +143,15 @@ Le bouton **⋯** de la barre du bas ouvre les options : répétition, clip, ét
 | Touche | Action |
 |---|---|
 | `Espace` | Lecture / pause |
-| `←` `→` | Parcourir les pochettes |
-| `↑` `↓` | Se déplacer dans la liste de droite |
-| `Entrée` | Lancer le titre sélectionné |
-| `M` | Ouvrir le menu du titre (juste après, à la fin, favori) |
-| `-` `+` | Avancer ou retarder les paroles |
-| `F11` ou `F` | Plein écran / fenêtre |
-| `E` | Veille edit (les paroles montées en edit) |
-| `V` | Clip affiché ou masqué |
-| `L` | Paroles affichées ou masquées |
-| `Échap` | Revenir en arrière ou masquer Onda |
+| `←` `→` | Titre précédent / suivant |
+| `Maj` + `←` `→` | Reculer / avancer de 10 secondes |
+| `[` `]` | Paroles plus tôt / plus tard (retenu pour ce titre) |
+| `E` | Lancer l'edit |
+| `B` | Ta musique |
+| `Ctrl` + `F` | Chercher |
+| `F` | Plein écran / fenêtre |
+| `Échap` | Fermer le panneau |
+| N'importe quelle touche ou la souris | Quitter l'edit |
 | Touches multimédia du clavier | Lecture / pause, suivant, précédent |
 
 ---
@@ -156,72 +159,47 @@ Le bouton **⋯** de la barre du bas ouvre les options : répétition, clip, ét
 ## Questions fréquentes
 
 <details>
-<summary><b>Onda reste bloqué sur l'intro, ou ne se met pas à jour</b></summary>
+<summary><b>Pourquoi l'edit ne se lance pas sur certains titres ?</b></summary>
 
-Jusqu'à la version 1.0.18, la mise à jour automatique sous Windows pouvait échouer (sans rien dire, ou avec le message « Impossible de trouver '\\' »). C'est corrigé depuis la 1.0.19, mais une version plus ancienne ne peut pas se réparer seule : **télécharge une fois l'installateur** sur la [page des téléchargements](../../releases/latest) et lance-le. Ta bibliothèque et tes réglages sont conservés.
-</details>
-
-<details>
-<summary><b>Pourquoi j'entends des publicités ?</b></summary>
-
-Seulement quand le son vient du clip YouTube, c'est-à-dire quand ta plateforme ne peut pas jouer dans Onda (voir le tableau plus haut). Quand le son vient de ta plateforme, le clip est muet.
+L'edit a besoin de paroles synchronisées. Elles viennent de [LRCLIB](https://lrclib.net), et l'heure de chaque mot de Kugou quand elle existe. Certains titres n'en ont pas : dans ce cas, pas d'edit.
 </details>
 
 <details>
 <summary><b>Les paroles sont décalées</b></summary>
 
-Appuie sur `-` (paroles plus tôt) ou `+` (paroles plus tard), par pas d'une demi-seconde. Onda retient ce réglage pour chaque chanson. Les paroles viennent de [LRCLIB](https://lrclib.net) : certains titres n'en ont pas.
+Appuie sur `[` (plus tôt) ou `]` (plus tard). volta retient ce réglage pour chaque titre. Tu peux aussi le faire dans les réglages, partie **L'écoute**.
 </details>
 
 <details>
-<summary><b>Ma bibliothèque n'apparaît pas</b></summary>
+<summary><b>J'ai un PC modeste, ça va ramer ?</b></summary>
 
-Apple Music est la plus testée. Spotify et YouTube Music sont prises en charge mais moins testées. Pour Deezer, SoundCloud et Amazon Music, utilise la recherche. Si rien n'arrive, signale-le dans l'onglet [**Issues**](../../issues).
-</details>
-
-<details>
-<summary><b>Onda marche-t-il sur Mac et Linux ?</b></summary>
-
-Les versions Mac et Linux sont fabriquées automatiquement à partir du même code, mais elles n'ont pas encore été essayées par de vrais utilisateurs : Onda est surtout utilisé sous Windows. Tout retour est bienvenu dans l'onglet [**Issues**](../../issues). La version `.deb` ne se met pas à jour toute seule : préfère l'AppImage, ou retélécharge le `.deb`.
+volta est conçu pour rester fluide sur une petite carte graphique : l'edit n'anime que des déplacements et des fondus, sans flou. Sur le PC de test (carte graphique Intel intégrée), les cinq styles tournent à 60 images par seconde.
 </details>
 
 ---
 
 ## Vie privée
 
-- **Aucun mot de passe** ne passe par Onda : tu te connectes sur la page officielle de ton service.
-- **Tout reste sur ton ordinateur** : ta bibliothèque, tes favoris et tes réglages ne sont envoyés nulle part. Onda n'a ni compte, ni statistiques, ni pistage.
-- **La webcam** (effet 3D, désactivé par défaut) sert seulement à repérer la position de ton visage, image par image, sur ton ordinateur. Rien n'est enregistré ni envoyé.
+- **Aucun mot de passe** ne passe par volta : tu te connectes sur la page officielle de ta plateforme.
+- **Tout reste sur ton ordinateur** : ta bibliothèque, tes réglages et ton historique ne sont envoyés nulle part. volta n'a ni compte, ni statistiques, ni pistage.
+- Pour fonctionner, volta interroge seulement : ta plateforme, LRCLIB et Kugou (les paroles), Deezer (la photo de l'artiste) et YouTube (le clip muet).
 
 ---
 
-## Compiler Onda soi-même
+## Compiler volta soi-même
 
 Il faut [Rust](https://rustup.rs) et [Node.js](https://nodejs.org), plus les [prérequis Tauri](https://tauri.app/start/prerequisites/) de ton système.
 
 ```
 npm install
-npm run tauri build
+npx tauri dev     # pour essayer
+npx tauri build   # pour fabriquer l'installateur
 ```
 
-Les installateurs sont créés dans `src-tauri/target/release/bundle/`.
-
-Onda est faite avec [Tauri](https://tauri.app) (Rust) : l'application est légère et démarre vite, sans embarquer de navigateur complet.
+L'interface est dans `app/` (HTML, CSS et JavaScript, sans framework), le reste dans `src-tauri/src/` (Rust).
 
 ---
 
 ## Licence
 
-Onda est **gratuite et son code est visible**, mais ce n'est pas un logiciel libre : tu peux l'utiliser et lire son code, mais pas la revendre, la redistribuer modifiée ni réutiliser son code ailleurs sans accord. Tout est expliqué dans [LICENSE](LICENSE).
-
-Onda n'est ni affiliée ni approuvée par Apple, Spotify, YouTube, Deezer, SoundCloud ou Amazon. Leurs noms et logos appartiennent à leurs propriétaires.
-
----
-
-<div align="center">
-
-<img src="docs/logo.png" width="56" alt="">
-
-**Tu aimes Onda ?** ⭐ [Une étoile sur GitHub](../../stargazers), c'est le meilleur moyen de soutenir le projet.
-
-</div>
+volta est gratuit et son code est visible, mais ce n'est pas un logiciel libre : voir [LICENSE](LICENSE). volta n'est ni affilié ni approuvé par Apple, Spotify, YouTube / Google, Deezer, LRCLIB ou Kugou.

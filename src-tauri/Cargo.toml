@@ -1,7 +1,7 @@
 [package]
-name = "lueur"
-version = "1.0.40"
-description = "La lumière qui danse avec ta musique."
+name = "volta"
+version = "2.0.0"
+description = "Tes chansons en grand, avec leurs paroles."
 edition = "2021"
 
 [build-dependencies]
@@ -20,13 +20,24 @@ base64 = "0.22"
 cpal = "0.15"
 ureq = "2"
 open = "5"
-sha2 = "0.10"
-getrandom = "0.2"
+symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "flac", "vorbis", "ogg", "wav", "pcm", "alac"] }
 
 
 [profile.release]
 opt-level = 3
 strip = true
+lto = "fat"
+codegen-units = 1
+
+[profile.release.package."*"]
+opt-level = 3
+
+# Pour les essais : même vitesse d'exécution ou presque, mais compilé en quelques minutes.
+[profile.essai]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
 
 [target.'cfg(not(windows))'.dependencies]
 tauri-plugin-localhost = "2"

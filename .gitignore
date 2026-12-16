@@ -2,3 +2,8 @@ src-tauri/target/
 node_modules/
 *.exe
 icon-src.png
+
+# ancienne interface d’Onda, gardée seulement en local
+ui/
+CLAUDE.md
+.claude/

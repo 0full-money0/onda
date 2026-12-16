@@ -1,9 +1,8 @@
 {
   "identifier": "default",
-  "description": "Écran principal d'Onda (les pages des services de musique n'ont aucun accès à l'app)",
+  "description": "Fenêtre principale de volta (la page de ta plateforme n'a aucun accès à l'app)",
   "windows": [
-    "scene",
-    "ext-*"
+    "volta"
   ],
   "permissions": [
     "core:default",
