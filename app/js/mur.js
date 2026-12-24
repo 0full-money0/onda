@@ -43,7 +43,6 @@
     x.fillStyle = 'rgb(255 255 255 / .10)'; for (let k = 0; k < T; k += 4) x.fillRect(k, 0, 1, T);
     for (let i = 0; i < p.bandes.length; i++) {
       const f = p.etat[i * 4] / 255; if (!f) continue; const Y = i * lh, w = T * f; x.drawImage(P, 0, Y, w, lh, 0, Y, w, lh + 0.5);
-      if (p.etat[i * 4 + 1] > 1) { x.fillStyle = 'rgb(245 189 72 / .7)'; x.fillRect(0, Y, w, 1); }
     }
     x.fillStyle = 'rgb(0 0 0 / .13)'; for (let k = 0; k < T; k += 4) { x.fillRect(k, 0, 1, T); x.fillRect(0, k, T, 1); }
   }

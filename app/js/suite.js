@@ -8,7 +8,7 @@
   N.ouvrir = () => { if (!possible()) return; b.add('suite'); P.inert = false; bouton.setAttribute('aria-expanded', 'true'); dessiner(); liste.scrollTop = 0; };
   N.fermer = () => { if (!N.ouverte()) return; if (P.contains(document.activeElement)) document.activeElement.blur(); b.remove('suite'); P.inert = true; bouton.setAttribute('aria-expanded', 'false'); };
   N.basculer = () => (N.ouverte() ? N.fermer() : N.ouvrir());
-  bouton.onclick = N.basculer; $('#suiteFermer').onclick = N.fermer;
+  $('#suiteStation').onclick = () => L.creerStation(); bouton.onclick = N.basculer; $('#suiteFermer').onclick = N.fermer;
 
   const place = (t) => L.file.indexOf(t, L.index + 1);
   function ligne(t) {
@@ -22,6 +22,7 @@
   }
   function dessiner() {
     bouton.hidden = !possible(); if (!possible()) { N.fermer(); return; } if (!N.ouverte()) return;
+    const st = $('#suiteStation'); st.hidden = !L.stationPossible(); st.textContent = L.station ? 'Arrêter la station' : 'Créer une station avec cette chanson';
     const l = L.file.slice(L.index + 1), h = liste.scrollTop, n = l.length;
     $('#suiteInfo').textContent = L.station ? `${L.station.nom}, sans fin` : n ? `${n} titre${n > 1 ? 's' : ''}` : '';
     liste.replaceChildren(...l.slice(0, MAX).map(ligne));

@@ -70,6 +70,19 @@
     var a = x.attributes || {}, pp = a.playParams || {};
     return { id: pp.catalogId || (x.type === 'songs' ? x.id : '') || '', lib: x.id || '', nom: a.name || '', artiste: a.artistName || '', album: a.albumName || '', ms: a.durationInMillis || 0, pochette: pochetteApple(a) };
   };
+  // leçon : au bout du titre, Apple enchaîne tout seul sur ses suggestions, et le compteur de son <audio> additionne alors
+  // les chansons (51 min affichées). La file, c'est volta qui la tient : on coupe cet enchaînement, on lit le temps du titre
+  // en cours, et on signale si un autre titre que le nôtre s'est mis à jouer.
+  var notre = null, temps = { id: '', base: 0 };
+  var seul = function (m) { try { if (m.autoplayEnabled) m.autoplayEnabled = false; } catch (e) {} };
+  var positionApple = function (m) {
+    var e = document.getElementById('apple-music-player'), fin = e ? e.currentTime || 0 : 0, gros = m.currentPlaybackTime || 0, id = (m.nowPlayingItem || {}).id || '', d = fin - gros;
+    if (!fin) return gros;
+    if (Math.abs(d) < 2.5) { temps = { id: id, base: 0 }; return fin; }
+    // « gros » est arrondi à la seconde : le plus petit écart vu sur ce titre donne le vrai début
+    if (temps.id !== id || !temps.base || Math.abs(d - temps.base) > 2.5) temps = { id: id, base: d }; else temps.base = Math.min(temps.base, d);
+    return Math.max(0, fin - temps.base);
+  };
   var apple = {
     compte: async function () { var m = await attendre(mk, 15000); return { pret: !!m, connecte: !!(m && m.isAuthorized) }; },
     biblio: async function () {
@@ -126,22 +139,24 @@
         id = s.id;
       }
       // leçon (Windows) : ces deux promesses peuvent ne jamais répondre alors que le titre est prêt
-      await Promise.race([m.setQueue({ song: id }), dort(2500)]);
+      notre = null; seul(m);
+      await Promise.race([m.setQueue({ song: id }), dort(2500)]); seul(m);
       m.volume = a.volume == null ? 1 : a.volume; m.play().catch(function () {});
       // leçon : un « play » donné pendant le chargement se perd -> on relance tant que le son n'avance pas
       var au = function () { var e = document.getElementById('apple-music-player'); return e ? e.currentTime : 0; };
       var t0 = au(), bouge = false;
       for (var i = 0; i < 24 && !bouge; i++) {
         await dort(500);
-        var t = au(); bouge = m.isPlaying && t > t0 + 0.2; t0 = Math.max(t0, t);
+        var t = au(); bouge = m.isPlaying && t > t0 + 0.2; t0 = t;   // le compteur peut repartir de zéro : on compare à la mesure d'avant
         if (!bouge && i % 3 === 2) m.play().catch(function () {});
       }
+      var np = m.nowPlayingItem; if (np) notre = { id: np.id, titre: np.title || '' };
       return { id: id, enCours: !bouge };
     },
     etat: async function () {
       var m = mk(); if (!m) throw 'pas-pret';
-      var e = document.getElementById('apple-music-player'), np = m.nowPlayingItem;
-      return { joue: !!m.isPlaying, pos: Math.round(((e && e.currentTime) || m.currentPlaybackTime || 0) * 1000), a: Date.now(), duree: np ? np.playbackDuration || 0 : 0, titre: np ? np.title || '' : '' };
+      var np = m.nowPlayingItem, autre = !!(np && notre && np.id !== notre.id && np.title !== notre.titre); seul(m);
+      return { joue: !!m.isPlaying, autre: autre, pos: Math.round(positionApple(m) * 1000), a: Date.now(), duree: np ? np.playbackDuration || 0 : 0, titre: np ? np.title || '' : '' };
     },
     pause: async function () { var m = mk(); if (m) m.pause(); },
     reprendre: async function () { silence = false; var m = mk(); if (m) m.play().catch(function () {}); },

@@ -177,7 +177,9 @@
         // Fin du titre. La plateforme s'arrête au bout, ou remet son compteur à zéro (Apple Music) : dans ce cas, c'est
         // notre horloge, qui avançait encore, qui dit qu'on était arrivé à la fin.
         const bout = p.ms > 0 && ref.joue && brute() > p.ms - 4000;
-        if ((!r.joue && p.ms && r.pos > p.ms - 2500 && Date.now() - finVue > 5000) || (bout && r.pos < 4000)) { finVue = Date.now(); if (r.joue && !L.file[L.index + 1]) plat('silence').catch(() => {}); L.suivant(1, true); return; }
+        // Et si la plateforme a enchaîné d'elle-même (un autre titre, ou un temps qui dépasse la durée), on reprend la main.
+        const parti = r.autre || (r.joue && p.ms > 0 && r.pos > Math.max(p.ms, r.duree || 0) + 3000);
+        if (parti || (!r.joue && p.ms && r.pos > p.ms - 2500 && Date.now() - finVue > 5000) || (bout && r.pos < 4000)) { finVue = Date.now(); if (r.joue && (parti || !L.file[L.index + 1])) plat('silence').catch(() => {}); L.suivant(1, true); return; }
         caler(r.pos, r.joue, r.a);
       }
     } catch {}

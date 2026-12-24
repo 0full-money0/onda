@@ -68,17 +68,17 @@ Si une autre application joue de la musique, volta affiche le titre, la pochette
 
 ## L'edit
 
-Quand tu ne touches plus à rien (après 20 secondes, réglable), ou dès que tu appuies sur `E`, volta crée un **clip avec les paroles**. Les mots sont de vraies lettres en 3D, et une seule caméra vole d'une phrase à la suivante, sans coupure, en suivant la chanson.
+Quand tu ne touches plus à rien (après 20 secondes, réglable), ou dès que tu appuies sur `E`, volta crée un **clip avec les paroles**. Une seule caméra glisse doucement d'un groupe de phrases au suivant, et chaque lettre s'éclaire quand elle est chantée.
 
-- **Neuf décors** : miroir, cadres de lumière, galerie, barres, éclipse, écho, anneaux, pluie et vagues.
-- **Dix façons d'arriver** pour les lettres : elles s'assemblent, tombent, pivotent, arrivent en spirale…
-- **De vrais passages** : pour changer de partie, la caméra traverse une image de l'album.
-- **Jamais deux fois le même** : le montage est retiré au hasard à chaque écoute.
+- **Un paysage dessiné par le son** : ce que tu entends soulève des crêtes, une mer, une aurore, des fils de lumière ou une ville, puis s'éloigne vers l'horizon.
+- **En lien avec les paroles** : les mots de la chanson choisissent le décor, les couleurs et les petits objets (étoiles, flocons, bateaux…).
+- **D'une chanson à l'autre** : quand une chanson en suit une autre, l'edit reste affiché.
+- **Un montage retiré au hasard** à chaque écoute.
 
 <table>
 <tr>
-<td><img src="docs/volta-edit-1.jpg" alt="L'edit, décor pluie de lumière"></td>
-<td><img src="docs/volta-edit-2.jpg" alt="L'edit, décor anneaux et vagues"></td>
+<td><img src="docs/volta-edit-1.jpg" alt="L'edit : des crêtes de lumière soulevées par le son"></td>
+<td><img src="docs/volta-edit-2.jpg" alt="L'edit : une aurore derrière les paroles"></td>
 </tr>
 </table>
 
@@ -86,9 +86,9 @@ Quand tu ne touches plus à rien (après 20 secondes, réglable), ou dès que tu
 
 ## L'Étoffe
 
-Pendant que tu écoutes, volta **tisse la pochette**, une bande par phrase chantée. Une chanson écoutée en entier donne une étoffe entière ; un passage sauté laisse un trou. Tes étoffes sont gardées sur le mur, et un clic sur une bande te ramène à cette phrase. Touche `T`.
+Pendant que tu écoutes, volta **coud la pochette en 3D, avec le fil des paroles**. Le fil sort du mot chanté, passe dans l'aiguille et se coud, rang après rang. Quand personne ne chante, l'aiguille attend. Un passage sauté laisse un trou, et un clic sur le tissu te ramène à cette phrase. Tes étoffes sont gardées sur le mur. Touche `T`.
 
-![Une étoffe en cours de tissage](docs/volta-etoffe.jpg)
+![Une étoffe en train de se coudre : le fil sort du mot chanté](docs/volta-etoffe.jpg)
 
 ---
 

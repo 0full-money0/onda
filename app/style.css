@@ -181,3 +181,5 @@ body.suite #suite { opacity: 1; visibility: visible; transform: none; transition
 .suiteJouer span { min-width: 0; } .suiteJouer b, .suiteJouer small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .suiteJouer b { font-size: 16px; font-weight: 600; } .suiteJouer small { font-size: 14px; color: var(--pale); margin-top: 2px; }
 .suiteOter { flex: none; width: 40px; height: 40px; font-size: 22px; color: var(--pale); opacity: 0; } .suiteLigne:hover .suiteOter, .suiteOter:focus-visible { opacity: 1; } .suiteOter:hover { color: var(--encre); }
 body.suite #ensuite { visibility: hidden; }
+
+#suiteStation { flex: none; margin: 0 22px 12px; } #suiteStation[hidden] { display: none; }

@@ -1,15 +1,12 @@
-# L'edit « le vol » (2026-12-24)
+# L'edit (refait de zéro le 2026-12-24, 2.1.3)
 
-Choix de l'utilisateur : un vol en 3D, « vraiment un clip, propre, bien fait ». Remplace les cinq styles (Karaoké, Affiche, Métro, Code, Mélange).
+Avis de l'utilisateur sur le « vol » d'avant : bien, mais trop fort, trop rapide, toujours pareil. Il le veut propre, avec des passages fluides et des effets qui suivent la musique.
 
-- **Une seule caméra**, sans coupure : chaque phrase a sa place dans un monde en 3D, la caméra vole de l'une à l'autre (droit, arche, plongée, vrille, large) et arrive quand la voix reprend.
-- **Tout dépend de l'heure de la chanson** : pause, retour et saut tombent juste. Le film est tiré au sort à chaque lecture.
-- **Les décors parlent de la chanson** (demande du 2026-12-24) : `js/themes.js` reconnaît une trentaine de thèmes dans les paroles et le titre (français, anglais, espagnol) : neige, nuit, mer, feu, ville, cœur, danse, temps… Chaque partie prend le décor de ses mots ; le refrain garde le même toute la chanson. Le mot chanté fait se dessiner son objet en néon derrière la phrase et prend sa couleur. Sans mot reconnu : le mot fort en écho, les images de l'album, ou un décor neutre choisi d'après l'énergie. Jamais de pluie ni de mer si on ne les chante pas.
-- **Une phrase** : une forme (bloc, relief, escalier, géant, couloir, travelling), un plan de caméra, une arrivée des lettres. Les mots à venir sont en trait fin, le mot chanté prend la couleur. Les petits mots sont en italique.
-- **Sans voix** : la pochette, le titre, et trois points qui comptent les 3 dernières secondes. Jamais d'écran vide.
-- **Passages** : pour entrer dans une nouvelle partie, la caméra traverse une image de l'album ; les lettres de la phrase quittée se dispersent. La fin annonce la chanson suivante.
-- **Coût** : jamais de grande plaque presque vide. Cadres et anneaux sont faits de traits fins (mesuré : 42 contre 52 images/s).
-- **Règles** : fond presque noir, pas de texte vertical, la phrase entière tient toujours dans le cadre, pas de paroles synchronisées = l'edit ne se lance pas ; mais s'il est déjà lancé, il reste sur la chanson suivante, avec sa pochette, son titre et ses décors.
-- **Rendu** : `js/lettres.js` fabrique les lettres (champ de distance), `js/edit.js` dessine tout en un seul appel WebGL. Si la carte graphique peine, l'image est calculée un peu moins fin.
-
-L'Étoffe, même jour : plus de texte tissé, le tissu entier sur fond nu, une bande par phrase de haut en bas, et une seule phrase dessous (celle qu'on chante, ou celle que montre la souris).
+- **Des tableaux** : 1 à 4 phrases chantées à la suite sont posées ensemble. La caméra change de place toutes les 5 à 8 secondes, plus à chaque phrase.
+- **Une caméra sans à-coup** : sa trajectoire est le mélange des places de chaque tableau, pesé sur 3 secondes autour de l'instant (moins si les phrases se bousculent). Elle glisse de côté et ne traverse jamais une phrase. Phrases collées : elle va dans le sens de la lecture.
+- **Le paysage est dessiné par le son** : les 8 dernières secondes (niveau, basses, aigus, voix) sont gardées ; ce qu'on entend naît près de la caméra et file vers l'horizon. Cinq mondes : crêtes, mer, aurore, courant de fils, ville. Fondu de 5 secondes, jamais deux fois de suite le même.
+- **Un lien avec les paroles** (`js/themes.js`) : le thème choisit le monde et la couleur ; de petites formes dérivent (flocons, étoiles…) ; le mot fort dessine lentement son objet en trait fin.
+- **Le texte** : une ligne se pose à peine visible, puis chaque lettre s'éclaire quand elle est chantée. Rien ne vole. Un refrain court s'écrit en grand.
+- **Sans voix** : la pochette, le titre et les trois points. Sans paroles : la même chose dans des mondes qui changent.
+- **Règles gardées** : pas de texte vertical, pas de fond de couleur vive, pas d'écran vide, pas de paroles synchronisées = l'edit ne se lance pas (mais il reste ouvert s'il l'est déjà).
+- **Essais** : `V.edit.essai` donne la caméra à une heure précise ; on mesure vitesse, à-coups et mots hors cadre. `V.edit.mondeFixe` force un monde.
