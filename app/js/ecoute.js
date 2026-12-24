@@ -98,7 +98,7 @@
   function image(now) {
     requestAnimationFrame(image); const b = document.body.classList; if (!L.piste || b.contains('veille') || b.contains('etoffe')) return;
     const t = L.position(), d = L.duree(); if (V.vue === 'chanson') chanter(t);
-    if (now - der > 110) { der = now; dessinerOnde(t, d); annoncer(t, d); $('#tempsA').textContent = V.duree(t); if (survol == null) $('#tempsB').textContent = V.duree(d); barre.setAttribute('aria-valuenow', String(Math.round(d ? t / d * 100 : 0))); barre.setAttribute('aria-valuetext', `${V.duree(t)} sur ${V.duree(d)}`); }
+    if (now - der > 110) { der = now; dessinerOnde(t, d); annoncer(t, d); $('#tempsA').textContent = L.piste && L.piste.perdu ? '–:––' : V.duree(t); if (survol == null) $('#tempsB').textContent = V.duree(d); barre.setAttribute('aria-valuenow', String(Math.round(d ? t / d * 100 : 0))); barre.setAttribute('aria-valuetext', `${V.duree(t)} sur ${V.duree(d)}`); }
   }
   requestAnimationFrame(image);
   addEventListener('resize', () => { E.cadrer(); mesurer(); });
@@ -110,7 +110,10 @@
     const k = ++n, sens = L.index < indexAvant ? -1 : 1; indexAvant = L.index; document.body.classList.toggle('rien', !p); poserTitre(p); poserParoles(null); document.body.classList.remove('sansParoles'); E.cadrer(); poserPochette(p && p.pochette, sens);
     V.fond.clip(p, !!p && V.reglages.clip !== false); if (!p) { V.aller('mur'); return; }
     let par = null; try { par = await V.paroles.charger({ titre: p.nom, artiste: p.artiste, album: p.album, ms: p.ms }); } catch {}
-    if (k !== n) return; poserParoles(par); V.emettre('paroles', par);
+    if (k !== n) return;
+    // volta a rejoint l'autre app en pleine file : elle ne sait pas où en est la chanson, donc elle n'invente pas
+    if (p.perdu && par && par.synchro) { par = { synchro: false, lignes: par.lignes.filter((l) => l.texte).map((l) => ({ texte: l.texte })), source: par.source }; V.dire('Les paroles se caleront à la prochaine chanson.', 5000); }
+    poserParoles(par); V.emettre('paroles', par);
   });
   V.sur('pochette', (u) => poserPochette(u, 1)); V.sur('couleurs', (c) => M.couleurs(c)); V.sur('joue', (j) => { document.body.classList.toggle('joue', j); $('#bLecture').setAttribute('aria-label', j ? 'Pause' : 'Lecture'); });
   V.sur('regle', (r) => { if ('clip' in r) V.fond.clip(L.piste, r.clip); });

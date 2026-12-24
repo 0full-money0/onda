@@ -192,14 +192,17 @@
     systeme = s;
     const nous = L.piste && L.piste.source !== 'systeme';
     if (nous && (L.joue || Date.now() - (L.pauseDepuis || 0) < 60000)) return;   // c'est volta qui joue : on ne se laisse pas distraire
-    if (!s || !s.titre) { if (L.piste && L.piste.source === 'systeme') { L.piste = null; caler(0, false); V.emettre('piste', null); } return; }
+    if (!s || !s.titre) { V.suivi.oublier(); if (L.piste && L.piste.source === 'systeme') { L.piste = null; caler(0, false); V.emettre('piste', null); } return; }
+    const vu = V.suivi.lire(s, () => { if (systeme && systeme.titre === s.titre) suivreSysteme(systeme); });
+    if (!vu) return;   // la vraie durée arrive : on garde l'écran d'avant un court instant
     if (!L.piste || L.piste.source !== 'systeme' || L.piste.nom !== s.titre || L.piste.artiste !== s.artiste) {
-      L.piste = { source: 'systeme', nom: s.titre, artiste: s.artiste, album: s.album, ms: s.duree, pochette: L.pochetteSysteme || '', app: s.app };
+      L.piste = { source: 'systeme', nom: s.titre, artiste: s.artiste, album: s.album, ms: vu.ms, perdu: vu.perdu, pochette: L.pochetteSysteme || '', app: s.app };
       L.reglageFin = +(localStorage.getItem('fin:' + L.cle()) || 0);
       V.emettre('piste', L.piste);
     }
-    if (s.duree) L.piste.ms = s.duree;
-    caler(s.pos, s.joue, s.a);
+    if (vu.ms) L.piste.ms = vu.ms;
+    if (L.piste.perdu && !vu.perdu) { L.piste.perdu = false; V.emettre('piste', L.piste); }
+    caler(vu.pos, s.joue, vu.a);
   };
   V.sur('joue', (j) => { if (!j) L.pauseDepuis = Date.now(); });
   V.ecouter('systeme', suivreSysteme);
