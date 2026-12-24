@@ -87,14 +87,33 @@
     },
     liste: async function (a) {
       var m = mk(); if (!m || !m.isAuthorized) throw 'connexion';
+      // du catalogue : les titres phares d'un artiste, un album, une playlist
+      var cat = { artists: '/view/top-songs', albums: '/tracks', playlists: '/tracks' }[a.catalogue];
+      if (cat) { var c = await m.api.music('/v1/catalog/' + (m.storefrontId || 'fr') + '/' + a.catalogue + '/' + a.id + cat, { limit: a.catalogue === 'artists' ? 50 : 100 }); return { titres: ((c && c.data && c.data.data) || []).filter(function (t) { return t.type === 'songs'; }).map(titreApple).filter(function (t) { return t.nom; }) }; }
       var genre = a.type === 'library-albums' ? 'albums' : 'playlists';
       var r = await m.api.music('/v1/me/library/' + genre + '/' + a.id + '/tracks', { limit: 100 });
       return { titres: ((r && r.data && r.data.data) || []).map(titreApple).filter(function (t) { return t.nom; }) };
     },
     chercher: async function (a) {
       var m = await attendre(mk, 15000); if (!m) throw 'pas-pret';
-      var r = await m.api.music('/v1/catalog/' + (m.storefrontId || 'fr') + '/search', { term: a.q, types: 'songs', limit: 20 });
-      return { titres: ((((r && r.data && r.data.results) || {}).songs || {}).data || []).map(titreApple) };
+      var u = '/v1/catalog/' + (m.storefrontId || 'fr') + '/search', page = function (o) { return m.api.music(u, { term: a.q, types: 'songs', limit: 25, offset: o }).catch(function () { return null; }); };
+      var r = await Promise.all([m.api.music(u, { term: a.q, types: 'songs,artists,albums,playlists', limit: 25 }), page(25), page(50)]);
+      var lire = function (x, k) { return ((((x && x.data && x.data.results) || {})[k] || {}).data || []); };
+      var liste = function (k) { return lire(r[0], k).map(function (x) { var t = x.attributes || {}; return { id: x.id, catalogue: k, nom: t.name || '', artiste: t.artistName || t.curatorName || '', pochette: pochetteApple(t) }; }).filter(function (x) { return x.nom; }); };
+      return { titres: lire(r[0], 'songs').concat(lire(r[1], 'songs'), lire(r[2], 'songs')).map(titreApple), artistes: liste('artists').slice(0, 6), albums: liste('albums'), playlists: liste('playlists').slice(0, 12) };
+    },
+    // la station d'une chanson : la même que « Créer une station » dans Apple Music, dix titres à la fois
+    station: async function (a) {
+      var m = await attendre(mk, 15000); if (!m) throw 'pas-pret'; if (!m.isAuthorized) throw 'connexion';
+      var st = a.station || '', nom = a.nom || '', pays = m.storefrontId || 'fr';
+      if (!st) {
+        var id = a.id;
+        if (!id) { var r = await m.api.music('/v1/catalog/' + pays + '/search', { term: a.q, types: 'songs', limit: 1 }); var s = ((((r && r.data && r.data.results) || {}).songs || {}).data || [])[0]; if (!s) throw 'introuvable'; id = s.id; }
+        var x = await m.api.music('/v1/catalog/' + pays + '/songs/' + id + '/station'), d = ((x && x.data && x.data.data) || [])[0]; if (!d) throw 'introuvable';
+        st = d.id; nom = (d.attributes || {}).name || '';
+      }
+      var n = await m.api.music('/v1/me/stations/next-tracks/' + st, { limit: 10 }, { method: 'POST' });
+      return { station: st, nom: nom, titres: ((n && n.data && n.data.data) || []).filter(function (t) { return t.type === 'songs'; }).map(titreApple).filter(function (t) { return t.nom && t.id; }) };
     },
     jouer: async function (a) {
       silence = false;
@@ -108,7 +127,7 @@
       }
       // leçon (Windows) : ces deux promesses peuvent ne jamais répondre alors que le titre est prêt
       await Promise.race([m.setQueue({ song: id }), dort(2500)]);
-      m.volume = 1; m.play().catch(function () {});
+      m.volume = a.volume == null ? 1 : a.volume; m.play().catch(function () {});
       // leçon : un « play » donné pendant le chargement se perd -> on relance tant que le son n'avance pas
       var au = function () { var e = document.getElementById('apple-music-player'); return e ? e.currentTime : 0; };
       var t0 = au(), bouge = false;
@@ -176,7 +195,7 @@
       };
     },
     liste: async function (a) { var r = await sp('/v1/playlists/' + a.id + '/tracks?limit=100'); return { titres: (r.items || []).map(function (i) { return titreSp(i.track); }).filter(Boolean) }; },
-    chercher: async function (a) { var r = await sp('/v1/search?type=track&limit=20&q=' + encodeURIComponent(a.q)); return { titres: ((r.tracks || {}).items || []).map(titreSp).filter(Boolean) }; },
+    chercher: async function (a) { var r = await sp('/v1/search?type=track&limit=50&q=' + encodeURIComponent(a.q)); return { titres: ((r.tracks || {}).items || []).map(titreSp).filter(Boolean) }; },
     jouer: async function (a) {
       silence = false;
       var uri = a.id;

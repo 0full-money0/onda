@@ -18,6 +18,7 @@
   <button id="marque" aria-label="volta, retour à ta musique">volta</button>
   <button id="bMur" class="bouton">‹ Ta musique</button>
   <nav class="droite">
+    <button id="bStation" class="bouton" title="Des titres qui ressemblent à cette chanson (touche S)" aria-pressed="false" hidden>Créer une station</button>
     <button id="bEtoffe" class="bouton" title="Touche T">Étoffe</button>
     <button id="bEdit" class="bouton" title="Touche E">Edit</button>
     <button id="bReglages" class="icone" title="Réglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
@@ -33,7 +34,7 @@
     <div id="sections">
       <button data-s="titres">Titres</button><button data-s="artistes">Artistes</button><button data-s="playlists">Playlists</button><button data-s="recents">Récents</button><button data-s="etoffes">Étoffes</button><button data-s="fichiers">Fichiers</button><button data-s="suivre" hidden>À suivre</button>
     </div>
-    <div id="chercher"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input id="recherche" type="text" placeholder="Chercher un titre, un artiste" aria-label="Chercher un titre, un artiste" autocomplete="off" spellcheck="false"><button id="effacer" hidden aria-label="Effacer la recherche"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+    <div id="chercher"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input id="recherche" type="text" placeholder="Chercher toute la musique" aria-label="Chercher un titre, un artiste, un album" autocomplete="off" spellcheck="false"><button id="effacer" hidden aria-label="Effacer la recherche"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
   </div>
   <div id="murLigne"><p id="murInfo" role="status"></p><div id="idees"></div><div id="murActions"></div></div>
   <div id="vide" hidden><h1 id="videTitre"></h1><p id="videTexte"></p><div id="videBoutons"></div></div>
@@ -57,6 +58,7 @@
   <span id="tempsA" class="temps">0:00</span>
   <div id="barre" role="slider" aria-label="Position dans le titre" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><canvas id="onde"></canvas></div>
   <span id="tempsB" class="temps">0:00</span>
+  <button id="bSuite" class="bouton" title="Les titres qui viennent (touche A)" aria-expanded="false" aria-controls="suite" hidden>À suivre</button>
 </footer>
 
 <!-- l'Étoffe : la chanson tissée pendant l'écoute -->
@@ -70,6 +72,12 @@
 </section>
 
 <div id="edit" aria-hidden="true"></div>
+
+<!-- les titres qui viennent, à côté de la chanson -->
+<aside id="suite" aria-label="À suivre" inert>
+  <div id="suiteHaut"><h2>À suivre</h2><span id="suiteInfo"></span><button id="suiteFermer" class="icone" aria-label="Fermer la liste"><svg viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg></button></div>
+  <div id="suiteListe"></div>
+</aside>
 
 <div id="feuilleVoile"></div>
 <aside id="feuille" aria-label="Réglages" inert>
@@ -90,7 +98,9 @@
 <script src="js/etoffe.js"></script>
 <script src="js/ecoute.js"></script>
 <script src="js/mur.js"></script>
+<script src="js/suite.js"></script>
 <script src="js/feuille.js"></script>
+<script src="js/themes.js"></script>
 <script src="js/lettres.js"></script>
 <script src="js/edit.js"></script>
 <script src="js/main.js"></script>

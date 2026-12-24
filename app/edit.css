@@ -1,7 +1,8 @@
 /* volta — l'edit : une seule toile, dessinée par la carte graphique (js/edit.js) */
-#edit { position: fixed; inset: 0; z-index: 15; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .6s; background: #08070b; contain: strict; }
+#edit { position: fixed; inset: 0; z-index: 15; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .9s ease-in-out; background: #08070b; contain: strict; }
 body.veille #edit { opacity: 1; }
-#edToile { position: absolute; inset: 0; width: 100%; height: 100%; }
+#edToile { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .9s ease-in-out; }
+#edit.noir #edToile { opacity: 0; transition-duration: .6s; }   /* d'une chanson à l'autre */
 /* les bandes noires du cinéma, qui se ferment quand le film commence */
 #edBord::before, #edBord::after { content: ''; position: absolute; left: 0; right: 0; height: 6.5vh; background: #000; transition: transform .9s cubic-bezier(.2,.8,.2,1) .25s; }
 #edBord::before { top: 0; transform: translateY(-100%); } #edBord::after { bottom: 0; transform: translateY(100%); }

@@ -42,7 +42,7 @@ et un clip de lettres qui se crée tout seul quand tu ne touches plus à rien.
 ## Ce que fait volta
 
 **🧱 Ta musique sur un mur**<br>
-Tes titres sont accrochés à un grand mur en 3D : pousse-le à la souris, à la molette ou aux flèches. Il se range par titres, artistes, playlists, écoutes récentes ou fichiers, et un alphabet t'amène directement à une lettre. Écris n'importe où pour chercher.
+Tes titres sont accrochés à un grand mur en 3D : pousse-le à la souris, à la molette ou aux flèches. Il se range par titres, artistes, playlists, écoutes récentes ou fichiers, et un alphabet t'amène directement à une lettre. Écris n'importe où pour chercher, chez toi et dans tout le catalogue de ta plateforme.
 
 ![Le mur de volta](docs/volta-mur.jpg)
 
@@ -54,6 +54,9 @@ Le clip de l'artiste passe derrière les paroles, **muet** : il est seulement à
 
 **🎨 Les couleurs de la pochette**<br>
 Chaque titre prend les teintes de sa pochette : le fond, les accents, l'edit.
+
+**📻 Créer une station (Apple Music)**<br>
+Une chanson te plaît ? Appuie sur **Créer une station** (touche `S`) : Apple Music choisit la suite, et elle ne s'arrête plus.
 
 **📂 Tes propres fichiers**<br>
 volta lit aussi tes MP3, FLAC, M4A, AAC, OGG, Opus, WAV et WMA.
@@ -143,11 +146,14 @@ Des versions Mac (`.dmg`) et Linux (`.AppImage`, `.deb`) sont fabriquées automa
 | `[` `]` | Paroles plus tard / plus tôt (retenu pour ce titre) |
 | `E` | Lancer l'edit |
 | `T` | L'Étoffe |
+| `S` | Créer une station (Apple Music) |
+| `A` | À suivre : voir, lancer ou retirer les titres qui viennent |
 | `M` | Ta musique |
 | `Ctrl` + `F` | Chercher |
 | `F` | Plein écran / fenêtre |
 | `Échap` | Fermer, ou revenir en arrière |
 | N'importe quelle touche ou la souris | Quitter l'edit |
+| `Verr. Maj` allumé | L'edit reste affiché : la molette ou `↑` `↓` règlent le son, `Échap` pour sortir |
 | Touches multimédia du clavier | Lecture / pause, suivant, précédent |
 
 ---

@@ -129,7 +129,7 @@ pub fn plateforme_fermer(app: AppHandle) {
 /// Une demande à la page de la plateforme ; la réponse arrive dans l'adresse (#volta=numéro.json).
 #[tauri::command]
 pub async fn plateforme(app: AppHandle, op: String, args: Option<Value>) -> Result<Value, String> {
-    const OPS: [&str; 11] = ["compte", "biblio", "liste", "chercher", "jouer", "etat", "pause", "reprendre", "aller", "volume", "silence"];
+    const OPS: [&str; 12] = ["compte", "biblio", "liste", "chercher", "station", "jouer", "etat", "pause", "reprendre", "aller", "volume", "silence"];
     if !OPS.contains(&op.as_str()) {
         return Err("demande inconnue".into());
     }

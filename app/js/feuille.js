@@ -28,7 +28,7 @@
     const maj = V.el('button', 'bouton', 'Chercher une mise à jour');
     maj.onclick = async () => { maj.textContent = 'Recherche…'; try { const u = await V.appel('maj_chercher'); if (u) { maj.textContent = `Installer la ${u.version}`; maj.onclick = () => V.appel('maj_installer').catch((e) => V.dire(String(e))); } else maj.textContent = 'Tu as la dernière version'; } catch { maj.textContent = 'Pas de réponse, réessaie plus tard'; } };
     z.append(ligne(`volta ${V.version || ''}`, '', maj));
-    const d = V.el('dl', 'touches'); for (const [k, t] of [['Espace', 'lecture, pause'], ['← →', 'titre précédent, suivant'], ['Maj + ← →', 'reculer, avancer de 10 s'], ['M', 'le mur'], ['T', 'l\'Étoffe'], ['E', 'l\'edit'], ['F', 'plein écran'], ['Ctrl + F', 'chercher'], ['[ ]', 'caler les paroles']]) d.append(V.el('dt', '', k), V.el('dd', '', t));
+    const d = V.el('dl', 'touches'); for (const [k, t] of [['Espace', 'lecture, pause'], ['← →', 'titre précédent, suivant'], ['Maj + ← →', 'reculer, avancer de 10 s'], ['M', 'le mur'], ['T', 'l\'Étoffe'], ['S', 'créer une station (Apple Music)'], ['A', 'les titres à suivre'], ['E', 'l\'edit'], ['Verr. Maj', 'garder l\'edit : la souris et le son ne le quittent plus'], ['F', 'plein écran'], ['Ctrl + F', 'chercher'], ['[ ]', 'caler les paroles']]) d.append(V.el('dt', '', k), V.el('dd', '', t));
     z.append(ligne('Au clavier', 'Sur le mur, écris directement : la recherche s\'ouvre.', d)); feuille.scrollTop = h;
   }
   async function connecter(s) {

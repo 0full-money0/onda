@@ -41,7 +41,7 @@ body.chanson #clip.visible { opacity: 1; transition: opacity 1.4s; }
 #haut .droite .bouton { margin-right: 4px; }
 #bReglages { margin-right: 14px; }
 #marque { font-weight: 700; font-stretch: 75%; font-size: 33px; line-height: 1; letter-spacing: -.01em; }
-body.mur #bMur, body.mur #bEtoffe, body.mur #bEdit { display: none; }
+body.mur #bMur, body.mur #bStation, body.mur #bEtoffe, body.mur #bEdit { display: none; }
 body.chanson #marque { display: none; }
 
 /* ---------- le mur ---------- */
@@ -163,3 +163,21 @@ body.rien #alphabet { bottom: 30px; } #alphabet[hidden] { display: none; }
 #alphabet button:hover { color: var(--encre); } #alphabet button[aria-current=true] { color: var(--accent); transform: translateY(-3px) scale(1.35); }
 #ensuite { position: fixed; z-index: 6; left: 76.8vw; bottom: 17vh; max-width: 30vw; padding: 9px 18px; border-radius: 22px; background: rgb(255 255 255 / .1); font-size: 16px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; translate: -50% 0; opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity .45s, transform .45s var(--courbe); }
 #ensuite b { color: var(--encre); font-weight: 600; margin-left: 6px; } body.chanson:not(.veille):not(.etoffe) #ensuite.la { opacity: 1; transform: none; pointer-events: auto; }
+
+#bStation[hidden] { display: none; } #bStation[aria-pressed=true] { background: var(--accent); color: #14101a; }
+
+#murActions .bouton[aria-pressed=true] { background: var(--encre); color: #14101a; }
+#murActions .bouton { background: #3b3345; } #murActions .bouton:hover { background: #4a4156; } #murActions .bouton[aria-pressed=true]:hover { background: var(--encre); }
+
+/* ---------- à suivre, à côté de la chanson ---------- */
+#bSuite[hidden] { display: none; } #bSuite[aria-expanded=true] { background: var(--encre); color: #14101a; }
+#suite { position: fixed; z-index: 7; right: 26px; top: 92px; bottom: 140px; width: min(400px, 90vw); display: flex; flex-direction: column; border-radius: 20px; background: #17131d; overflow: hidden; opacity: 0; visibility: hidden; transform: translateX(28px); transition: opacity .25s, transform .35s var(--courbe), visibility 0s .35s; }
+body.suite #suite { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .4s var(--courbe); }
+#suiteHaut { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 12px 10px 22px; }
+#suiteHaut h2 { flex: none; font-weight: 700; font-stretch: 75%; font-size: 27px; } #suiteInfo { flex: 1; min-width: 0; color: var(--pale); font-size: 15px; padding-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#suiteListe { flex: 1; overflow: hidden auto; padding: 0 10px 14px; scrollbar-width: thin; scrollbar-color: var(--trait) transparent; } #suiteListe > p { padding: 10px 12px; color: var(--pale); line-height: 1.45; }
+.suiteLigne { display: flex; align-items: center; border-radius: 12px; } .suiteLigne:hover { background: rgb(255 255 255 / .08); }
+.suiteJouer { flex: 1; min-width: 0; display: flex; align-items: center; gap: 13px; padding: 7px 4px 7px 12px; text-align: left; } .suiteJouer img { flex: none; width: 48px; height: 48px; border-radius: 6px; object-fit: cover; }
+.suiteJouer span { min-width: 0; } .suiteJouer b, .suiteJouer small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .suiteJouer b { font-size: 16px; font-weight: 600; } .suiteJouer small { font-size: 14px; color: var(--pale); margin-top: 2px; }
+.suiteOter { flex: none; width: 40px; height: 40px; font-size: 22px; color: var(--pale); opacity: 0; } .suiteLigne:hover .suiteOter, .suiteOter:focus-visible { opacity: 1; } .suiteOter:hover { color: var(--encre); }
+body.suite #ensuite { visibility: hidden; }

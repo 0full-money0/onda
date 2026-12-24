@@ -65,10 +65,10 @@
     const n = ++tour, s = L.service(), S = R.section;
     V.$$('#sections button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === S)));
     actions.textContent = ''; idees.textContent = ''; $('#vide').hidden = true; arreterSuite();
-    if (champ.value.trim()) return chercher();
+    if (champ.value.trim() && !playlist) return chercher();
     if (playlist) {
-      actions.append(bouton(playlist.artiste1 ? '‹ Artistes' : '‹ Playlists', () => { const id = playlist.tuile; playlist = null; montrer().then(() => { if (id) M.montrer(id); }); })); if (playlist.titres && playlist.titres.length > 1) actions.append(bouton('Au hasard', () => { const f = playlist.titres.slice(); for (let a = f.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); [f[a], f[b]] = [f[b], f[a]]; } L.jouer(f[0], f, 0); V.aller('chanson'); })); dire(`${playlist.nom}…`);
-      try { const p = playlist; if (!p.titres) p.titres = (await L.plateforme('liste', { id: p.id, type: p.id.startsWith('l.') ? 'library-albums' : 'playlists' })).titres.map((x) => avecSource(x, p.source)); if (n !== tour) return; dire(`${p.nom}, ${pluriel(p.titres.length, 'titre')}`); poser(p.titres); } catch { if (n === tour) dire('Cette playlist ne s\'ouvre pas pour l\'instant. Réessaie dans un moment.'); }
+      actions.append(bouton(playlist.trouve ? '‹ Résultats' : playlist.artiste1 ? '‹ Artistes' : '‹ Playlists', () => { const id = playlist.tuile; playlist = null; montrer().then(() => { if (id) M.montrer(id); }); })); if (playlist.titres && playlist.titres.length > 1) actions.append(bouton('Au hasard', () => { const f = playlist.titres.slice(); for (let a = f.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); [f[a], f[b]] = [f[b], f[a]]; } L.jouer(f[0], f, 0); V.aller('chanson'); })); dire(`${playlist.nom}…`);
+      try { const p = playlist; if (!p.titres) p.titres = (await L.plateforme('liste', { id: p.id, catalogue: p.catalogue || '', type: p.id.startsWith('l.') ? 'library-albums' : 'playlists' })).titres.map((x) => avecSource(x, p.source)); if (n !== tour) return; dire(`${p.nom}, ${pluriel(p.titres.length, 'titre')}`); poser(p.titres); if (!p.titres.length) vide('Rien à écouter ici', `${L.nomService(s)} ne donne pas de titre pour « ${p.nom} ».`); } catch { if (n === tour) dire('Cette playlist ne s\'ouvre pas pour l\'instant. Réessaie dans un moment.'); }
       return;
     }
     if (S === 'fichiers') {
@@ -132,21 +132,35 @@
 
   // ---------- chercher : chez toi tout de suite, puis dans tout le catalogue ----------
   let attente = 0;
-  champ.addEventListener('input', () => { $('#effacer').hidden = !champ.value; clearTimeout(attente); attente = setTimeout(montrer, 160); });
-  $('#effacer').onclick = () => { champ.value = ''; $('#effacer').hidden = true; montrer(); champ.focus(); };
-  R.chercher = (q) => { V.aller('mur'); if (q != null) { champ.value = q; $('#effacer').hidden = !q; montrer(); } champ.focus(); };
+  champ.addEventListener('input', () => { playlist = null; $('#effacer').hidden = !champ.value; clearTimeout(attente); attente = setTimeout(montrer, 160); });
+  $('#effacer').onclick = () => { playlist = null; champ.value = ''; $('#effacer').hidden = true; montrer(); champ.focus(); };
+  R.chercher = (q) => { V.aller('mur'); if (q != null) { playlist = null; champ.value = q; $('#effacer').hidden = !q; montrer(); } champ.focus(); };
+  // Les résultats : l'artiste, quelques titres à toi, puis tout le catalogue. Des boutons isolent chaque sorte.
+  let filtre = 'tout', cherche = null;
   async function chercher() {
-    const n = tour, q = champ.value.trim(), pq = V.plier(q), s = L.service(), va = (t) => V.plier(`${t.nom} ${t.artiste} ${t.album || ''}`).includes(pq), vus = new Set();
+    const n = tour, q = champ.value.trim(), s = L.service(), mots = V.plier(q).split(' ').filter(Boolean), vus = new Set();
+    const va = (t) => { const x = V.plier(`${t.nom} ${t.artiste} ${t.album || ''}`); return mots.every((m) => x.includes(m)); };
     const uniques = (l) => l.filter((t) => { const c = L.cle(t); if (vus.has(c)) return false; vus.add(c); return true; });
-    const ici = uniques([...(biblio ? biblio.titres : []), ...fichiers, ...L.historique()].filter(va)).slice(0, 60);
-    poser(ici); dire(s ? 'Recherche dans tout le catalogue…' : pluriel(ici.length, 'titre'));
+    if (!cherche || cherche.q !== q || cherche.s !== s) { filtre = 'tout'; cherche = { q, s, ici: uniques([...(biblio ? biblio.titres : []), ...fichiers, ...L.historique()].filter(va)).slice(0, 200), loin: null }; }
+    const c = cherche; resultats(c);
     // le même mot, dans les paroles de tes chansons
     etoffes().then((p) => { if (n !== tour) return; const h = p.filter((x) => trouver(x, q)).length; if (h) idees.append(bouton(`« ${q} » est chanté dans ${pluriel(h, 'chanson')}`, () => R.fil(q), 'idee')); });
-    if (!s) { if (!ici.length) vide('Aucun titre trouvé', 'Choisis ta plateforme pour chercher dans tout son catalogue.', true); return; }
-    await V.attendre(260); if (n !== tour) return;
-    let loin = []; try { loin = (await L.plateforme('chercher', { q })).titres.map((t) => avecSource(t, s)); } catch (e) { if (n === tour) dire(String(e) === 'connexion' ? `Connecte-toi à ${L.nomService(s)} pour chercher dans tout son catalogue.` : `${L.nomService(s)} ne répond pas pour l'instant.`); return; }
-    if (n !== tour) return;
-    const tout = ici.concat(uniques(loin)); poser(tout, { garder: ici.length > 0 }); dire(tout.length ? pluriel(tout.length, 'titre') : ''); if (!tout.length) vide('Aucun titre trouvé', `Rien pour « ${q} ». Essaie avec moins de mots.`);
+    if (!s) { dire(pluriel(c.ici.length, 'titre')); if (!c.ici.length) vide('Aucun titre trouvé', 'Choisis ta plateforme pour chercher dans tout son catalogue.', true); return; }
+    if (c.loin) return;
+    dire(`Recherche dans tout ${L.nomService(s)}…`); await V.attendre(260); if (n !== tour) return;
+    let r; try { r = await L.plateforme('chercher', { q }); } catch (e) { if (n === tour) dire(String(e) === 'connexion' ? `Connecte-toi à ${L.nomService(s)} pour chercher dans tout son catalogue.` : `${L.nomService(s)} ne répond pas pour l'instant.`); return; }
+    const liste = (l, sorte) => (l || []).map((x) => ({ ...x, type: 'liste', source: s, trouve: true, titre: x.artiste, artiste: x.artiste ? `${sorte}, ${x.artiste}` : sorte }));
+    vus.clear(); c.ici.forEach((t) => vus.add(L.cle(t)));
+    c.loin = { titres: uniques(r.titres.map((t) => avecSource(t, s))), artistes: liste(r.artistes, 'Artiste'), albums: liste(r.albums, 'Album'), playlists: liste(r.playlists, 'Playlist') };
+    if (n === tour && cherche === c) resultats(c);
+  }
+  function resultats(c) {
+    const l = c.loin || { titres: [], artistes: [], albums: [], playlists: [] }, nom = L.nomService(c.s), pres = c.ici.slice(0, 6);
+    const sortes = { tout: ['Tout', [...l.artistes.slice(0, 1), ...(c.loin ? pres : c.ici), ...l.titres, ...(c.loin ? c.ici.slice(6) : []), ...l.albums, ...l.playlists, ...l.artistes.slice(1)]], ici: ['Ta musique', c.ici], loin: [nom, l.titres], artistes: ['Artistes', l.artistes], albums: ['Albums', l.albums], playlists: ['Playlists', l.playlists] };
+    if (!sortes[filtre][1].length) filtre = 'tout'; const tout = sortes[filtre][1];
+    actions.textContent = ''; if (c.loin) for (const k in sortes) if (k === 'tout' || sortes[k][1].length) { const b = bouton(sortes[k][0], () => { filtre = k; resultats(c); }); b.setAttribute('aria-pressed', String(k === filtre)); actions.append(b); }
+    poser(tout); dire(c.loin && tout.length ? pluriel(tout.length, 'résultat') : ''); $('#vide').hidden = true;
+    if (c.loin && !tout.length) vide('Aucun titre trouvé', `Rien pour « ${c.q} ». Essaie avec moins de mots.`);
   }
 
   // ---------- les étoffes, et celles qui restent à tisser (titres écoutés dont les paroles sont en mémoire) ----------
@@ -247,6 +261,6 @@
   // « À suivre » n'apparaît que quand des titres attendent
   const attend = () => { $('#sections [data-s=suivre]').hidden = !(L.file.length > L.index + 1) && R.section !== 'suivre'; if (R.section === 'suivre' && !champ.value) montrer({ garder: true }); };
   V.sur('file', attend); V.sur('piste', attend);
-  R.montrer = montrer; R.playlist = () => playlist; R.retour = () => { if (champ.value) { champ.value = ''; $('#effacer').hidden = true; montrer(); return true; } if (playlist) { playlist = null; montrer(); return true; } if (trouves.length && R.section === 'etoffes') { trouves = []; R.aller('etoffes'); return true; } return false; };
+  R.montrer = montrer; R.playlist = () => playlist; R.retour = () => { if (playlist && playlist.trouve) { playlist = null; montrer(); return true; } if (champ.value) { champ.value = ''; $('#effacer').hidden = true; montrer(); return true; } if (playlist) { playlist = null; montrer(); return true; } if (trouves.length && R.section === 'etoffes') { trouves = []; R.aller('etoffes'); return true; } return false; };
   R.demarrer = async () => { await lireFichiers(); if (!L.service() && fichiers.length) R.section = 'fichiers'; if (L.service()) { try { const c = JSON.parse(localStorage.getItem('biblio:' + L.service()) || 'null'); if (c) biblio = c; } catch {} } montrer(); };
 })();
