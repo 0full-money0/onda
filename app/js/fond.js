@@ -1,4 +1,4 @@
-// volta — le fond et les couleurs : tout vient de la pochette. Le clip, quand il existe, passe muet par-dessus.
+// volta — les couleurs, tirées de la pochette, et le clip muet qui passe derrière les paroles.
 'use strict';
 (() => {
   const F = V.fond = { couleurs: null };
@@ -43,33 +43,13 @@
     return { fond: rvb(fond), accent: rvb(accent), accent2: rvb(accent2), encre: rvb(encre) };
   }
 
-  // La pochette en deux tons, très sombre, cuite une fois dans un canvas (rien à recalculer pendant l'animation)
-  const toile = V.$('#fondImage');
-  function cuire(img, p) {
-    const x = toile.getContext('2d', { willReadFrequently: true }), W = toile.width, H = toile.height;
-    const k = Math.max(W / img.width, H / img.height), w = img.width * k, h = img.height * k;
-    x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
-    const d = x.getImageData(0, 0, W, H), a = d.data;
-    const bas = p.fond.map((v) => v * 0.55), haut = p.accent2.map((v, i) => v * 0.45 + p.fond[i] * 0.4);
-    for (let i = 0; i < a.length; i += 4) {
-      const l = Math.pow((a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255, 1.3);
-      a[i] = bas[0] + (haut[0] - bas[0]) * l; a[i + 1] = bas[1] + (haut[1] - bas[1]) * l; a[i + 2] = bas[2] + (haut[2] - bas[2]) * l;
-    }
-    x.putImageData(d, 0, 0);
-  }
-
-  F.appliquer = async (src) => {
-    const f = V.$('#fond');
-    if (!src) { f.classList.remove('pret'); return; }
+  F.appliquer = (img) => {
     try {
-      const img = await V.image(src);
-      const p = palette(img);
-      F.couleurs = p; F.image = img;
+      const p = palette(img); F.couleurs = p; F.image = img;
       racine.setProperty('--fond', hex(p.fond)); racine.setProperty('--encre', hex(p.encre));
       racine.setProperty('--accent', hex(p.accent)); racine.setProperty('--accent2', hex(p.accent2));
-      cuire(img, p); f.classList.add('pret');
       V.emettre('couleurs', p);
-    } catch { f.classList.remove('pret'); }
+    } catch {}
   };
   F.hex = hex;
 
@@ -88,18 +68,22 @@
       const ti = V.plier(v.titre), ch = V.plier(v.chaine).replace(/ /g, '');
       if (!ti.includes(t) && !t.split(' ').every((w) => ti.includes(w))) return null;
       if (/lyric|paroles|letra|audio|karaoke|cover|live|reaction|remix|sped|slowed|8d|visualizer/.test(ti)) return null;
-      let n = 0;
-      if (a && (ch.includes(a) || a.includes(ch.replace(/vevo$/, '')))) n += 4;
-      if (/vevo$/.test(ch)) n += 2;
+      // seulement la chaîne de l'artiste ou VEVO : ailleurs, « clip officiel » est souvent une image fixe mise en ligne par un fan
+      const base = ch.replace(/vevo$/, ''), sien = !!a && (ch.includes(a) || (base.length > 2 && a.includes(base))), vevo = /vevo$/.test(ch); if (!sien && !vevo) return null;
+      let n = (sien ? 4 : 0) + (vevo ? 2 : 0);
       if (/official (music )?video|clip officiel|official mv/.test(ti)) n += 3;
       if (p.ms && v.secs) { const d = v.secs * 1000 - p.ms; if (d < -15000 || d > 120000) return null; n += Math.abs(d) < 30000 ? 2 : 0; }
       return n >= 4 ? { v, n } : null;
     }).filter(Boolean).sort((x, y) => y.n - x.n);
     return notes[0] ? notes[0].v : null;
   }
+  // en pause, le lecteur remontre son titre et ses boutons : on cache le clip avant, et on ne le rend qu'une fois net
+  let rideau = 0;
+  const cacher = () => { clearTimeout(rideau); rideau = 0; V.$('#clip').classList.remove('visible'); V.monde.clip = false; };
+  const montrerBientot = () => { if (rideau || V.monde.clip) return; const pour = clipPiste; rideau = setTimeout(() => { rideau = 0; if (clipPiste !== pour || !V.lecture.joue || F.pause) return; V.$('#clip').classList.add('visible'); V.monde.clip = true; }, 3800); };
+  V.sur('joue', (j) => { if (!j) cacher(); });
   F.clip = async (p, permis) => {
-    clipPiste = p;
-    V.$('#clip').classList.remove('visible');
+    clipPiste = p; cacher();
     if (yt && ytPret) try { yt.stopVideo(); } catch {}
     if (!p || !permis || !V.tauri) return;
     const c = await choisirClip(p);
@@ -113,7 +97,13 @@
         videoId: c.id, playerVars: { autoplay: 1, mute: 1, controls: 0, disablekb: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0, start: Math.floor(depart), origin: location.origin },
         events: {
           onReady: (e) => { ytPret = true; e.target.mute(); e.target.playVideo(); },
-          onStateChange: (e) => { if (e.data === 1) V.$('#clip').classList.add('visible'); if (e.data === 0) e.target.seekTo(0); },
+          onStateChange: (e) => {
+            if (e.data === 1) {
+              try { e.target.unloadModule('captions'); } catch {}   // nos paroles suffisent
+              montrerBientot();
+            }
+            if (e.data === 0) e.target.seekTo(0);
+          },
         },
       });
     } else { yt.mute(); yt.loadVideoById({ videoId: c.id, startSeconds: depart }); }
@@ -124,8 +114,10 @@
     try {
       yt.mute();
       const L = V.lecture, cible = (L.position() + intro) / 1000, d = yt.getDuration();
-      if (L.joue && yt.getPlayerState() === 2) yt.playVideo();
-      if (!L.joue && yt.getPlayerState() === 1) yt.pauseVideo();
+      const tourne = L.joue && !F.pause;   // F.pause : un écran plein (l'Étoffe) cache le clip, inutile de le décoder
+      if (tourne && yt.getPlayerState() === 2) yt.playVideo(); else if (tourne && yt.getPlayerState() === 1) montrerBientot();
+      if (!tourne && yt.getPlayerState() === 1) { const vu = V.monde.clip; cacher(); setTimeout(() => { if (!V.lecture.joue || F.pause) try { yt.pauseVideo(); } catch {} }, vu ? 450 : 0); }
+      if (F.pause) return;
       if (!(d > 0) || cible > d - 3 || yt.getPlayerState() === 3 || performance.now() - calage < 8000) return;
       if (Math.abs(yt.getCurrentTime() - cible) > 2.5) { calage = performance.now(); yt.seekTo(cible, true); }
     } catch {}

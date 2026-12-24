@@ -6,8 +6,8 @@
 
 ### Tes chansons en grand.
 
-Les paroles au mot près, le clip en fond,<br>
-et un montage animé quand tu ne touches plus à rien.
+Ta musique sur un mur en 3D, les paroles au mot,<br>
+et un clip de lettres qui se crée tout seul quand tu ne touches plus à rien.
 
 [![Dernière version](https://img.shields.io/github/v/release/0full-money0/onda?label=version&color=e9b949)](../../releases/latest)
 [![Téléchargements](https://img.shields.io/github/downloads/0full-money0/onda/total?label=t%C3%A9l%C3%A9chargements&color=7fb8d8)](../../releases)
@@ -21,14 +21,13 @@ et un montage animé quand tu ne touches plus à rien.
 
 ![volta en lecture](docs/volta-ecoute.jpg)
 
-> **volta, c'est Onda refait de zéro.** Nouveau nom, nouveau code, nouvel edit. Tes connexions, ta bibliothèque et tes réglages sont repris automatiquement.
-
 ---
 
 ## Sommaire
 
 - [Ce que fait volta](#ce-que-fait-volta)
 - [L'edit](#ledit)
+- [L'Étoffe](#létoffe)
 - [D'où vient le son](#doù-vient-le-son)
 - [Installer volta](#installer-volta)
 - [Premiers pas](#premiers-pas)
@@ -42,55 +41,51 @@ et un montage animé quand tu ne touches plus à rien.
 
 ## Ce que fait volta
 
-**🎤 Les paroles au mot près**<br>
-Les paroles défilent en grand, et le mot chanté s'allume au moment où il est chanté. Quand c'est possible, volta récupère l'heure exacte de chaque mot ; sinon, il la calcule à partir de la ligne. Si un titre est décalé, les touches `[` et `]` le recalent, et volta s'en souvient pour ce titre.
+**🧱 Ta musique sur un mur**<br>
+Tes titres sont accrochés à un grand mur en 3D : pousse-le à la souris, à la molette ou aux flèches. Il se range par titres, artistes, playlists, écoutes récentes ou fichiers, et un alphabet t'amène directement à une lettre. Écris n'importe où pour chercher.
 
-**🔤 Les lettres de rime**<br>
-À côté de chaque ligne, une lettre montre le schéma de rimes du couplet (A, B, A, B…), comme dans un poème. Les lignes qui riment ont la même lettre, et la même couleur dans l'edit.
+![Le mur de volta](docs/volta-mur.jpg)
+
+**🎤 Les paroles, mot par mot**<br>
+Le mot chanté s'allume au moment où il est chanté. Pour chaque chanson, volta compare plusieurs versions des paroles et garde celle qui s'accorde le mieux avec les autres, puis cherche l'heure réelle de chaque mot. Quand cette heure n'existe pas, il la calcule à partir de la ligne et du débit de la chanson.
+
+**🎬 Le clip en fond**<br>
+Le clip de l'artiste passe derrière les paroles, **muet** : il est seulement à l'image. Tu peux le couper dans les réglages.
 
 **🎨 Les couleurs de la pochette**<br>
 Chaque titre prend les teintes de sa pochette : le fond, les accents, l'edit.
 
-**🎬 Le clip en fond**<br>
-Le clip officiel passe derrière les paroles, **muet** : il est seulement à l'image. Tu peux le couper dans les réglages.
-
-**📚 Ta musique**<br>
-Tes titres, tes playlists et tes écoutes récentes, avec la recherche dans le catalogue de ta plateforme et la file « À suivre ». Tu peux aussi importer tes propres fichiers (MP3, FLAC, M4A, AAC, OGG, Opus, WAV, WMA).
+**📂 Tes propres fichiers**<br>
+volta lit aussi tes MP3, FLAC, M4A, AAC, OGG, Opus, WAV et WMA.
 
 **🪟 Ce qui joue ailleurs (Windows)**<br>
 Si une autre application joue de la musique, volta affiche le titre, la pochette et les paroles, et ses boutons pilotent cette application.
-
-**🔄 Les mises à jour**<br>
-Dans les réglages, **Chercher une mise à jour** : un clic, volta s'installe et se relance.
 
 ---
 
 ## L'edit
 
-Quand tu ne touches plus à rien (après 20 secondes, réglable), ou dès que tu appuies sur `E`, volta lance un **edit** : un montage animé des paroles, calé sur la chanson. Il ne démarre jamais sur un écran vide. Avant la première ligne, le titre s'affiche avec trois points qui comptent jusqu'au chant.
+Quand tu ne touches plus à rien (après 20 secondes, réglable), ou dès que tu appuies sur `E`, volta crée un **clip avec les paroles**. Les mots sont de vraies lettres en 3D, et une seule caméra vole d'une phrase à la suivante, sans coupure, en suivant la chanson.
 
-Il y a cinq styles :
-
-| Style | |
-|---|---|
-| **Karaoké** | La ligne en grand au centre, le mot chanté en couleur. |
-| **Affiche** | Les mots empilés comme sur une affiche, le mot fort dans un bloc de couleur. |
-| **Métro** | Les mots deviennent les stations d'une ligne de métro que la caméra suit. |
-| **Code** | Les paroles deviennent du code qui vole en 3D, mot par mot. |
-| **Mélange** | Chaque ligne est une composition tirée au hasard : mise en page, arrivée des mots, mise en valeur, sortie, police, mouvement. Des milliers de combinaisons. |
-
-En **Auto** (le réglage par défaut), volta change de style au début des strophes, avec une transition chaque fois différente : zoom, coup de fouet, chute, bascule 3D, rideau, flash ou iris.
+- **Neuf décors** : miroir, cadres de lumière, galerie, barres, éclipse, écho, anneaux, pluie et vagues.
+- **Dix façons d'arriver** pour les lettres : elles s'assemblent, tombent, pivotent, arrivent en spirale…
+- **De vrais passages** : pour changer de partie, la caméra traverse une image de l'album.
+- **Jamais deux fois le même** : le montage est retiré au hasard à chaque écoute.
 
 <table>
 <tr>
-<td><img src="docs/volta-melange.jpg" alt="Style Mélange"></td>
-<td><img src="docs/volta-code.jpg" alt="Style Code"></td>
-</tr>
-<tr>
-<td><img src="docs/volta-affiche.jpg" alt="Style Affiche"></td>
-<td><img src="docs/volta-metro.jpg" alt="Style Métro"></td>
+<td><img src="docs/volta-edit-1.jpg" alt="L'edit, décor pluie de lumière"></td>
+<td><img src="docs/volta-edit-2.jpg" alt="L'edit, décor anneaux et vagues"></td>
 </tr>
 </table>
+
+---
+
+## L'Étoffe
+
+Pendant que tu écoutes, volta **tisse la pochette**, une bande par phrase chantée. Une chanson écoutée en entier donne une étoffe entière ; un passage sauté laisse un trou. Tes étoffes sont gardées sur le mur, et un clic sur une bande te ramène à cette phrase. Touche `T`.
+
+![Une étoffe en cours de tissage](docs/volta-etoffe.jpg)
 
 ---
 
@@ -133,7 +128,7 @@ Des versions Mac (`.dmg`) et Linux (`.AppImage`, `.deb`) sont fabriquées automa
 
 1. Ouvre les **Réglages** (en haut à droite) et choisis ta plateforme.
 2. Connecte-toi sur la page officielle qui s'ouvre, puis clique **C'est fait**. volta ne voit jamais ton mot de passe.
-3. Ouvre **Ta musique** (touche `B`), clique sur un titre : il se lance avec ses paroles.
+3. Clique sur une pochette du mur : le titre se lance avec ses paroles.
 4. Lâche la souris : l'edit démarre tout seul.
 
 ---
@@ -145,12 +140,13 @@ Des versions Mac (`.dmg`) et Linux (`.AppImage`, `.deb`) sont fabriquées automa
 | `Espace` | Lecture / pause |
 | `←` `→` | Titre précédent / suivant |
 | `Maj` + `←` `→` | Reculer / avancer de 10 secondes |
-| `[` `]` | Paroles plus tôt / plus tard (retenu pour ce titre) |
+| `[` `]` | Paroles plus tard / plus tôt (retenu pour ce titre) |
 | `E` | Lancer l'edit |
-| `B` | Ta musique |
+| `T` | L'Étoffe |
+| `M` | Ta musique |
 | `Ctrl` + `F` | Chercher |
 | `F` | Plein écran / fenêtre |
-| `Échap` | Fermer le panneau |
+| `Échap` | Fermer, ou revenir en arrière |
 | N'importe quelle touche ou la souris | Quitter l'edit |
 | Touches multimédia du clavier | Lecture / pause, suivant, précédent |
 
@@ -167,13 +163,15 @@ L'edit a besoin de paroles synchronisées. Elles viennent de [LRCLIB](https://lr
 <details>
 <summary><b>Les paroles sont décalées</b></summary>
 
-Appuie sur `[` (plus tôt) ou `]` (plus tard). volta retient ce réglage pour chaque titre. Tu peux aussi le faire dans les réglages, partie **L'écoute**.
+Sur un seul titre : appuie sur `[` (plus tard) ou `]` (plus tôt), ou va dans les réglages, partie **Paroles de ce titre**. volta s'en souvient.
+
+Sur tous les titres : si tu écoutes avec un casque sans fil, règle **Casque Bluetooth** dans les réglages, car le son y arrive plus tard.
 </details>
 
 <details>
 <summary><b>J'ai un PC modeste, ça va ramer ?</b></summary>
 
-volta est conçu pour rester fluide sur une petite carte graphique : l'edit n'anime que des déplacements et des fondus, sans flou. Sur le PC de test (carte graphique Intel intégrée), les cinq styles tournent à 60 images par seconde.
+volta est conçu pour rester fluide sur une petite carte graphique : sur le PC de test (carte graphique Intel intégrée), le mur, les paroles et l'edit tournent autour de 60 images par seconde. Si la carte graphique peine, l'edit baisse sa finesse tout seul.
 </details>
 
 ---

@@ -16,7 +16,7 @@
   const brute = () => (ref.joue ? ref.pos + (performance.now() - ref.a) : ref.pos);
   L.cle = (p = L.piste) => (p ? `${V.plier(V.artistePrincipal(p.artiste))}|${V.plier(V.titrePropre(p.nom))}` : '');
   L.reglageFin = 0;   // ton propre réglage pour ce titre (touches [ et ])
-  L.position = () => brute() - (LATENCE[L.piste ? L.piste.source : 'systeme'] || 0) + L.reglageFin;
+  L.position = () => brute() - (LATENCE[L.piste ? L.piste.source : 'systeme'] || 0) - (+V.reglages.retardSon || 0) + L.reglageFin;
   L.duree = () => (L.piste && L.piste.ms) || 0;
   // une nouvelle mesure de position : petits écarts lissés (les paroles ne tremblent pas), gros écarts appliqués d'un coup
   function caler(pos, joue, quand = Date.now()) {
@@ -61,7 +61,17 @@
       } else {
         // un titre venu d'une autre plateforme (l'historique, par exemple) est cherché par son nom sur la tienne
         if (piste.source !== service) L.piste.source = service || piste.source;
-        const r = await L.plateforme('jouer', { id: piste.source === service ? piste.id || '' : '', q: `${piste.nom} ${V.artistePrincipal(piste.artiste)}` });
+        const ordre = { id: piste.source === service ? piste.id || '' : '', q: `${piste.nom} ${V.artistePrincipal(piste.artiste)}` };
+        let r;
+        try { r = await L.plateforme('jouer', ordre); } catch (e) {
+          // juste après l'ouverture, la page de la plateforme peut ne pas être prête : on réessaie une fois
+          if (n !== jeton) return;
+          if (/^(connexion|introuvable|premium|aucune)$/.test(String(e))) throw e;
+          V.dire(`${L.nomService(piste.source)} se réveille…`, 2500);
+          await V.attendre(3000);
+          if (n !== jeton) return;
+          r = await L.plateforme('jouer', ordre);
+        }
         if (n !== jeton) return;
         if (r.enCours) V.dire(`${L.nomService(piste.source)} prépare le titre…`, 2500);
         sonde(true);
@@ -106,7 +116,7 @@
   L.ajouterFile = (piste) => { L.file.splice(L.index + 1, 0, piste); V.emettre('file', L.file); };
   L.reglerFin = (d) => {
     L.reglageFin = V.borne(L.reglageFin + d, -2000, 2000);
-    localStorage.setItem('fin:' + L.cle(), String(L.reglageFin));
+    V.garder('fin:' + L.cle(), String(L.reglageFin));
     V.dire(`Paroles ${L.reglageFin >= 0 ? 'en avance' : 'en retard'} de ${Math.abs(L.reglageFin / 1000).toFixed(2)} s pour ce titre`, 1600);
   };
 
@@ -164,7 +174,7 @@
     try {
       const h = JSON.parse(localStorage.getItem('historique') || '[]').filter((x) => !(x.nom === p.nom && x.artiste === p.artiste));
       h.unshift({ ...p, quand: Date.now() });
-      localStorage.setItem('historique', JSON.stringify(h.slice(0, 60)));
+      V.garder('historique', JSON.stringify(h.slice(0, 60)));
     } catch {}
   }
   L.historique = () => { try { return JSON.parse(localStorage.getItem('historique') || '[]'); } catch { return []; } };

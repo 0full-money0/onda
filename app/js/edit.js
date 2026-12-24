@@ -1,560 +1,453 @@
-// volta — l'edit : quand tu ne touches plus à rien, les paroles deviennent un montage animé, au mot près.
-// Quatre styles (Karaoké, Affiche, Métro, Code) ; « Auto » choisit selon la chanson, au hasard parmi ceux qui lui vont.
-// Règles : jamais d'écran vide (l'accueil montre le titre et compte jusqu'à la 1re ligne) ; une ligne reste
-// jusqu'à ce que la suivante arrive (pas de trou entre deux phrases) ; seulement transform et opacity en mouvement.
+// volta — l'edit : un clip fait avec les paroles. Une seule caméra vole de phrase en phrase dans un monde en 3D.
+// Le plan est dans docs/VOL.md. Tout est calculé à partir de l'heure de la chanson : pause, retour et saut tombent toujours juste.
 'use strict';
 (() => {
   const ED = V.edit = { actif: false };
-  const L = V.lecture, $ = V.$;
-  const AVANCE = 90;   // la ligne entre 90 ms avant d'être chantée : son entrée est finie quand la voix arrive
+  const L = V.lecture, $ = V.$, LT = V.lettres, racine = $('#edit');
+  racine.innerHTML = '<canvas id="edToile"></canvas><div id="edBord"></div>';
+  let toile = $('#edToile');
+  const { sin, cos, min, max, abs, floor, PI, exp, hypot } = Math;
+  const borne = V.borne, mel = (a, b, k) => a + (b - a) * k, doux = (k) => (k = borne(k, 0, 1), k * k * (3 - 2 * k)), tresDoux = (k) => (k = borne(k, 0, 1), k * k * k * (k * (k * 6 - 15) + 10));
+  const sortie = (k) => 1 - (1 - borne(k, 0, 1)) ** 3, rebond = (k) => { k = borne(k, 0, 1); const c = 1.6; return 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2; };
+  const de = (g) => () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const prendre = (r, l, sauf) => { const x = l.filter((v) => !sauf || !sauf.includes(v)); return (x.length ? x : l)[floor(r() * (x.length || l.length))]; };
 
-  // ---------- la scène ----------
-  const racine = $('#edit');
-  racine.innerHTML = '<canvas id="edFond" width="480" height="300"></canvas><div id="edVoile"></div><div id="edScene"></div>' +
-    '<div id="edAccueil"><div class="t"></div><div class="a"></div><div class="points"><i></i><i></i><i></i></div></div>' +
-    '<div id="edMarque" class="marque"><span>volta</span><sup>A</sup></div><div id="edInfo"></div>';
-  let scene = $('#edScene'); scene.classList.add('ed-scene');
-  const accueil = $('#edAccueil'), points = V.$$('#edAccueil .points i');
+  // ---------- rotations : quaternions [x,y,z,w], et matrices en colonnes ----------
+  const qMul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+  const qAxe = (x, y, z, a) => { const s = sin(a / 2); return [x * s, y * s, z * s, cos(a / 2)]; };
+  const qEuler = (rx, ry, rz) => qMul(qMul(qAxe(0, 1, 0, ry), qAxe(1, 0, 0, rx)), qAxe(0, 0, 1, rz));
+  const qMel = (a, b, k) => { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3], s = 1; if (d < 0) { d = -d; s = -1; } let p = 1 - k, q = k; if (d < 0.9995) { const w = Math.acos(d), n = sin(w); p = sin((1 - k) * w) / n; q = sin(k * w) / n; } return [0, 1, 2, 3].map((i) => a[i] * p + b[i] * q * s); };
+  const qMat = ([x, y, z, w]) => [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)];
+  const mul = (m, x, y, z) => [m[0] * x + m[3] * y + m[6] * z, m[1] * x + m[4] * y + m[7] * z, m[2] * x + m[5] * y + m[8] * z];
+  const FOC = 1.75; let asp = 1.6;
 
-  // ---------- le fond : photo de l'artiste (sinon la pochette) en deux tons ----------
+  // =============================== LE PLAN DU FILM ===============================
+  // Une « scène » par phrase chantée, plus une par passage sans voix (le titre et les images de l'album y passent).
+  const PETITS = new Set("a an the of to in on at by for and or but with my your our me you i i'm it it's is be as so de du des la le les un une et ou en au aux y ce se sa son ses ma mon mes ta ton tes que qui ne pas je tu il on nous vous ils elle j'ai c'est el los las".split(' '));
+  const petit = (w) => PETITS.has(V.plier(w)) || V.plier(w).length <= 1;
+  const DECORS = ['miroir', 'cadres', 'galerie', 'barres', 'eclipse', 'echo', 'anneaux', 'pluie', 'vagues'];
+  const PLANS = ['avance', 'orbite', 'grue', 'contre', 'lateral', 'bascule'];
+  const ENTREES = ['assemble', 'leve', 'fonce', 'pivote', 'tombe', 'allume', 'ouvre', 'spirale', 'loupe', 'vague'];
+  const VOLS = ['droit', 'arche', 'plongee', 'vrille', 'large'];
+
+  function decouper(par, p, graine) {
+    const S = [], Ls = par.lignes, r = de(graine), ms = p.ms || 0;
+    const pause = (t, fin, role) => S.push({ t, fin, pause: role, mots: null });
+    if (Ls[0].t > 900) pause(0, Ls[0].t, 'debut');
+    Ls.forEach((l) => {
+      if (l.texte && l.mots && l.mots.length) S.push({ t: l.t, fin: l.fin, voix: l.chante || l.fin, mots: l.mots, texte: l.texte });
+      else if (l.fin - l.t > 3200) pause(l.t, l.fin, 'milieu'); else if (S.length) S[S.length - 1].fin = l.fin;
+    });
+    const der = S[S.length - 1]; if (der && !der.pause) { der.fin = max(der.voix + 1600, 0); pause(der.fin, max(ms, der.fin + 8000), 'fin'); }
+    // les refrains : les phrases qui reviennent
+    const cle = (s) => V.plier(s.texte || ''), vus = new Map(); S.forEach((s) => { if (s.mots) vus.set(cle(s), (vus.get(cle(s)) || 0) + 1); });
+    S.forEach((s) => { s.refrain = !!s.mots && vus.get(cle(s)) > 1; });
+    // les parties : elles changent après un blanc, quand on entre dans un refrain ou qu'on en sort, et jamais avant 3 phrases
+    let part = null, n = 0;
+    const decorRefrain = prendre(r, ['cadres', 'barres', 'echo', 'anneaux']); let dPrec = '';
+    S.forEach((s, i) => {
+      const av = S[i - 1], blanc = av && (av.pause || s.t - av.voix > 1600), bascule = av && s.refrain !== av.refrain;
+      if (!part || (n >= 3 && (blanc || bascule)) || n >= 8 || (av && av.pause && s.t - av.t > 6000)) {
+        const refrain = s.refrain, decor = refrain ? decorRefrain : prendre(r, DECORS, [dPrec, decorRefrain]); dPrec = decor;
+        part = { decor, refrain, teinte: floor(r() * 3), entrees: [prendre(r, ENTREES), prendre(r, ENTREES)], n: part ? part.n + 1 : 0 }; n = 0; s.tete = true;
+      }
+      s.part = part; n++;
+    });
+    // le chemin : chaque scène est posée plus loin que la précédente, la route tourne, monte et descend
+    let P = [0, 0, 0], lacet = 0, ePrec = '', cPrec = '', vPrec = '';
+    S.forEach((s, i) => {
+      const saut = s.tete ? 34 : 15 + r() * 7, vire = (r() < 0.5 ? -1 : 1) * (s.tete ? 0.7 + r() * 0.5 : 0.18 + r() * 0.42);
+      const plat = s.part.decor === 'miroir';
+      if (i) { lacet += vire; const d = [-sin(lacet - vire * 0.4), 0, -cos(lacet - vire * 0.4)], c = (r() < 0.5 ? -1 : 1) * (5 + r() * 4); P = [P[0] + d[0] * saut + d[2] * c, plat && !s.tete ? P[1] : P[1] + (r() - 0.5) * 12, P[2] + d[2] * saut - d[0] * c]; }
+      s.i = i; s.P = P; s.graine = floor(r() * 1e9);
+      s.Q = qEuler(plat ? 0 : (r() - 0.5) * 0.3, lacet, plat ? 0 : (r() - 0.5) * 0.22);
+      s.M = qMat(s.Q);
+      const court = s.mots && s.mots.length <= 5, long = s.mots && s.mots.length >= 5 && s.mots.length <= 11, dur = s.fin - s.t;
+      let f = 'bloc'; if (s.mots) f = prendre(r, ['bloc', 'bloc', court ? 'couloir' : 'bloc', long && !plat ? 'travelling' : 'relief', 'relief', court ? 'geant' : 'escalier'], [cPrec]); cPrec = f;
+      if (dur / max(1, s.mots ? s.mots.length : 1) < 190 && (f === 'couloir' || f === 'travelling')) f = 'bloc'; if (s.tete && s.refrain && s.mots.length <= 7) f = 'geant';   // trop vite pour courir après les mots
+      s.forme = f; s.plan = prendre(r, PLANS, [ePrec]); ePrec = s.plan; s.entree = s.part.entrees[i % 2]; s.vol = prendre(r, VOLS, [vPrec]); vPrec = s.vol; s.sens = r() < 0.5 ? -1 : 1;
+    });
+    return S;
+  }
+
+  // ---------- composer une phrase : ses mots, leur taille et leur place ----------
+  const CORPS_BAS = 0.74;   // la hauteur d'une capitale, pour un corps de 1
+  function composer(s) {
+    if (s.pret && s.tour === LT.tour) return;
+    s.pret = true; s.tour = LT.tour; const r = de(s.graine), ms = [];
+    if (s.pause) {
+      const p = ED.piste, t = LT.mot('titre', V.titrePropre(p.nom).toUpperCase().slice(0, 42)), a = LT.mot('fin', (p.artiste || '').slice(0, 48)), e = min(1.6, 7.4 / max(1, t.l)), b = min(0.55, 6 / max(1, a.l)), G = -1.3;   // comme au dos d'un disque : l'image à gauche, le titre à droite
+      ms.push({ o: t, S: e, X: G + t.l * e / 2, Y: 0.12, Z: 0, p: 'titre', t: s.t + 250, d: 500, c: 'encre' }, { o: a, S: b, X: G + a.l * b / 2, Y: -b * 1.35, Z: 0, p: 'fin', t: s.t + 600, d: 400, c: 'accent' });
+      const sv = s.pause === 'fin' && V.ecoute.suivante(); if (sv) { const o2 = LT.mot('fin', `ensuite, ${V.titrePropre(sv.nom)}`.slice(0, 48)), e2 = min(0.46, 6.5 / max(1, o2.l)); ms.push({ o: o2, S: e2, X: G + o2.l * e2 / 2, Y: -b * 1.35 - 1.25, Z: 0, p: 'fin', t: s.t + 1500, d: 400, c: 'encre' }); }
+      s.ws = ms; s.W = 2 * max(6.9, G + max(t.l * e, a.l * b)); s.H = 5.6; s.cy = 0; lettrer(s); return;
+    }
+    const W = s.mots, forts = W.map((w, k) => ({ k, n: petit(w.m) ? 0 : V.plier(w.m).length || w.m.length })).sort((a, b) => b.n - a.n), cle = forts[0].k;
+    s.cle = W[cle].m;
+    const nus = W.map((w, k) => { const pt = petit(w.m) && W.length > 2; return { w, k, pt, p: pt ? 'fin' : 'titre', o: LT.mot(pt ? 'fin' : 'titre', pt ? w.m.toLowerCase() : w.m.toUpperCase()), t: w.t, d: max(120, w.d), c: k === cle && W.length > 1 ? 'accent' : 'encre', trait: false }; });
+    const ajoute = (n, S, X, Y, Z, ry = 0) => ms.push({ ...n, S, X, Y, Z, ry });
+    let f = s.forme;
+    if (f === 'travelling') {
+      let x = 0; nus.forEach((n) => { const S = n.pt ? 0.8 : 1.5, l = n.o.l * S; ajoute(n, S, x + l / 2, n.pt ? 0.12 : 0, (r() - 0.5) * 0.7); x += l + 0.5; });
+      ms.forEach((m) => (m.X -= x / 2)); s.W = x; s.H = 1.5; s.cy = 0.5;
+    } else if (f === 'couloir') {
+      nus.forEach((n, k) => { const S = min(2.6, 7 / max(1, n.o.l)); ajoute(n, S, (k % 2 ? 1 : -1) * 0.9 * s.sens, -S * CORPS_BAS / 2 + (r() - 0.5) * 0.8, -k * 7, (k % 2 ? -1 : 1) * 0.16 * s.sens); }); s.W = 7; s.H = 3; s.cy = 0;
+    } else {
+      // des rangées : les petits mots restent collés au mot fort qui suit
+      const total = nus.reduce((a, n) => a + n.o.l * (n.pt ? 0.55 : 1), 0), voulu = max(2.6, Math.sqrt(total * (f === 'geant' ? 1.4 : 2.7))), R = []; let c = [], l = 0;
+      nus.forEach((n) => { const q = n.o.l * (n.pt ? 0.55 : 1) + 0.32; if (l && l + q > voulu * 1.18 && c.some((v) => !v.pt)) { R.push(c); c = []; l = 0; } c.push(n); l += q; }); if (c.length) { if (R.length && c.every((v) => v.pt)) R[R.length - 1].push(...c); else R.push(c); }
+      const LARG = 8, rangs = R.map((g) => { const lg = g.reduce((a, n) => a + n.o.l * (n.pt ? 0.55 : 1), 0) + (g.length - 1) * 0.32; return { g, lg, S: min(f === 'geant' ? 4 : 2.7, LARG / lg) }; });
+      if (f === 'escalier') rangs.forEach((q) => (q.S = min(q.S, 1.7)));
+      let y = 0; const tot = rangs.reduce((a, q, j) => a + q.S * CORPS_BAS + 0.34 + (j && /[À-ß]/.test(q.g.map((n) => (n.pt ? '' : n.w.m.toUpperCase())).join('').normalize('NFC')) ? 0.2 * q.S : 0), -0.34);
+      const perche = (q) => (/[À-ß]/.test(q.g.map((n) => (n.pt ? '' : n.w.m.toUpperCase())).join('').normalize('NFC')) ? 0.2 * q.S : 0);   // un accent sur une capitale a besoin de place
+      rangs.forEach((q, j) => {
+        if (j) y -= perche(q);
+        const lw = q.lg * q.S; let x = f === 'escalier' ? -LARG / 2 + j * 1.3 * s.sens + (s.sens < 0 ? LARG - lw : 0) : -lw / 2; y -= q.S * CORPS_BAS;
+        const zr = f === 'relief' ? (r() - 0.5) * 2 : f === 'escalier' ? -j * 1.1 : 0; q.g.forEach((n) => { const S = q.S * (n.pt ? 0.55 : 1), lm = n.o.l * S, z = zr; ajoute(n, S, x + lm / 2, y + tot / 2, z); x += lm + 0.32 * q.S; });
+        y -= 0.34;
+      });
+      s.W = max(...ms.map((m) => abs(m.X) + m.o.l * m.S / 2)) * 2; s.H = tot; s.cy = 0;
+    }
+    if (W.length > 3 && r() < 0.35 && forts[1] && forts[1].n > 3) { const m = ms.find((q) => q.k === forts[1].k); if (m) m.trait = true; }
+    s.ws = ms; lettrer(s);
+  }
+  // les lettres d'une scène à venir sont fabriquées une par image : jamais d'à-coup pendant le film
+  function avancerLettres(s) {
+    const noter = (p, txt) => { for (const c of LT.couper(txt)) if (c.trim() && !LT.connue(p, c)) { LT.lettre(p, c); return false; } return true; };
+    if (!s.mots) return true; for (const w of s.mots) { const pt = petit(w.m) && s.mots.length > 2; if (!noter(pt ? 'fin' : 'titre', pt ? w.m.toLowerCase() : w.m.toUpperCase())) return false; } return true;
+  }
+  // chaque lettre reçoit son point de départ : c'est de là qu'elle vole jusqu'à sa place
+  function lettrer(s) {
+    const r = de(s.graine + 7);
+    s.ws.forEach((m) => { const n = m.o.g.length; m.g = m.o.g.map((g, j) => ({ c: LT.lettre(m.p, g.s), vide: !g.s.trim(), x: (g.x + g.l / 2 - m.o.l / 2) * m.S, l: g.l, j: n > 1 ? j / (n - 1) : 0, a: r() - 0.5, b: r() - 0.5, d: r() - 0.5 })); });
+  }
+
+  // ---------- la caméra d'une scène, dans son repère : place, regard, roulis ----------
+  // le rang du mot chanté, en continu : la caméra glisse d'un mot à l'autre sans à-coup
+  const rangMot = (s, t) => { let x = 0; for (let k = 1; k < s.ws.length; k++) { const w = s.ws[k], e = max(140, min(420, w.t - s.ws[k - 1].t)); x += tresDoux((t - w.t + e * 0.75) / e); } return x; };
+  function poser(s, t, reel) {
+    const k = (t - s.t) / max(1200, min(9000, s.fin - s.t)), u = borne(k, -0.4, 1.6), g = s.sens;
+    const D = max(s.W * FOC / (2 * asp * 0.8), s.H * FOC / (2 * 0.66), 4.6);
+    let x = 0, y = 0, z = D, vx = 0, vy = s.cy || 0, vz = 0, rl = 0;
+    if (s.pause) { const a = g * (0.34 - 0.5 * u); x = sin(a) * 11.5; z = cos(a) * 11.5 - u * 1.5; y = 0.5 - u * 0.7; vy = 0.1; rl = 0.02 * g; }
+    else if (s.forme === 'couloir') { const q = rangMot(s, t), i = floor(q), a = s.ws[i], b = s.ws[min(i + 1, s.ws.length - 1)], f = q - i; vz = -q * 7; z = vz + 6.6 - u * 0.9; x = -mel(a.X, b.X, f) * 0.5; vx = mel(a.X, b.X, f) * 0.8; y = 0.3 * g; vy = 0; rl = (mel(a.X, b.X, f) > 0 ? -1 : 1) * 0.03 * abs(cos(f * PI)); }
+    else if (s.forme === 'travelling') { const q = rangMot(s, t), i = floor(q), a = s.ws[i], b = s.ws[min(i + 1, s.ws.length - 1)]; vx = mel(a.X, b.X, q - i); x = vx - 1.7 * g; z = 6.2 - u * 0.7; y = 0.9; rl = -0.045 * g; }
+    else if (s.plan === 'avance') { z = D * (1.16 - 0.24 * u); x = g * D * 0.1; y = 0.3; }
+    else if (s.plan === 'orbite') { const a = g * (0.52 - 0.72 * u); x = sin(a) * D * 1.05; z = cos(a) * D * 1.05; y = D * 0.08; }
+    else if (s.plan === 'grue') { y = D * (0.42 - 0.44 * u); z = D * 1.04; x = g * D * 0.12; }
+    else if (s.plan === 'contre') { y = -D * (0.36 - 0.1 * u); z = D * (0.98 + 0.05 * u); x = -g * D * 0.16; rl = 0.05 * g; }
+    else if (s.plan === 'lateral') { x = g * D * (0.3 - 0.5 * u); vx = x * 0.42; z = D; y = 0.2; }
+    else { rl = g * (0.17 - 0.24 * u); z = D * (1.12 - 0.12 * u); y = 0.2; }
+    if (s.part.decor === 'miroir') y = max(y, -s.H * 0.5 + 0.55);
+    // la main du cadreur : un souffle, jamais une secousse
+    x += sin(reel * 0.00043) * 0.09; y += cos(reel * 0.00057) * 0.07; rl += sin(reel * 0.00031) * 0.006;
+    const d = [vx - x, vy - y, vz - z], h = hypot(d[0], d[2]);
+    const q = qMul(qMul(qAxe(0, 1, 0, Math.atan2(-d[0], -d[2])), qAxe(1, 0, 0, Math.atan2(d[1], h))), qAxe(0, 0, 1, rl)), suivi = s.forme === 'couloir' || s.forme === 'travelling';
+    if (!suivi || s.pause) {
+      const Mq = qMat(q), X = s.W / 2, Y = s.H / 2; let e = 0;
+      for (let c = 0; c < 4; c++) { const a = (c & 1 ? X : -X) - x, b = (c & 2 ? Y : -Y) + (s.cy || 0) - y, o = 0.5 - z, px = Mq[0] * a + Mq[1] * b + Mq[2] * o, py = Mq[3] * a + Mq[4] * b + Mq[5] * o, pz = -(Mq[6] * a + Mq[7] * b + Mq[8] * o); e = max(e, abs(px) * FOC / (asp * 0.86) - pz, abs(py) * FOC / 0.72 - pz); }
+      x += Mq[6] * e; y += Mq[7] * e; z += Mq[8] * e;
+    }
+    const m = mul(s.M, x, y, z);
+    return { P: [s.P[0] + m[0], s.P[1] + m[1], s.P[2] + m[2]], Q: qMul(s.Q, q), net: hypot(...d) };
+  }
+  // l'heure du départ vers une scène : jamais avant la fin du dernier mot, et arrivé quand la voix reprend
+  function vol(S, i) {
+    const s = S[i], a = S[i - 1]; if (!a) return [s.t - 1, 1];
+    const plein = s.tete || s.pause ? 1050 : 760, der = a.pause ? s.t - plein : max(a.voix - 60, a.t + 750);   // une phrase d'un mot reste le temps d'être vue
+    const t0 = s.pause ? min(a.voix + 500, s.t + 200) : max(s.t - plein * 0.8, min(der, s.t - 260));
+    return [t0, s.pause ? 1500 : max(330, s.t + (s.t - t0) * 0.22 - t0)];
+  }
+  const cam = { P: [0, 0, 0], Q: [0, 0, 0, 1], net: 8, foc: FOC };
+  function filmer(S, i, t, reel) {
+    const s = S[i], B = poser(s, t, reel), [t0, du] = vol(S, i), k = i ? borne((t - t0) / du, 0, 1) : 1;
+    cam.k = k; cam.foc = FOC;
+    cam.A = null; if (k >= 1) { Object.assign(cam, B); return; }
+    const A = poser(S[i - 1], t, reel), e = tresDoux(k), b = sin(PI * e), h = hypot(B.P[0] - A.P[0], B.P[1] - A.P[1], B.P[2] - A.P[2]);
+    const haut = { droit: 0, arche: 0.16, plongee: -0.13, vrille: 0.05, large: 0.06 }[s.vol] * h * b, cote = (s.vol === 'large' ? 0.24 : 0) * h * b * s.sens;
+    const m = mul(S[i - 1].M, 1, 0, 0); cam.A = A; cam.B = B; cam.e0 = m; cam.h = h;
+    cam.P = [0, 1, 2].map((q) => mel(A.P[q], B.P[q], e) + m[q] * cote); cam.P[1] += haut;
+    cam.Q = qMul(qMel(A.Q, B.Q, tresDoux(k * 1.04)), qAxe(0, 0, 1, (s.vol === 'vrille' ? 0.9 : 0.12) * b * s.sens));
+    cam.net = mel(A.net, B.net, e); cam.foc = FOC * (1 - 0.24 * b);   // l'objectif s'ouvre pendant le vol : on sent la vitesse
+  }
+
+  // une nouvelle partie : la caméra traverse une image de l'album pour y entrer
+  function porte(S, i, t) {
+    const k = cam.k; if (k > 0.8 || !cam.A) return; const { A, B, e0, h } = cam, e = 0.56, q = qMel(A.Q, B.Q, e), M = qMat(q), b = sin(PI * e), s = S[i], a = doux(k * 5), g = coul.vif[s.part.teinte], w = 5.2;
+    const c = [0, 1, 2].map((j) => mel(A.P[j], B.P[j], e) + e0[j] * (s.vol === 'large' ? 0.24 : 0) * h * b * s.sens); c[1] += { droit: 0, arche: 0.16, plongee: -0.13, vrille: 0.05, large: 0.06 }[s.vol] * h * b;
+    plaque(c, mul(M, w, 0, 0), mul(M, 0, w, 0), NUL, TOUT, 1, a, 0, 0, coul.encre, i % photo.n); cadre(c, M, w * 1.04, w * 1.04, 0.05, a, 0.7 + coup * 0.5, g);
+  }
+
+  // =============================== CE QU'ON VOIT : une liste de plaques ===============================
+  const PAS = 24, MAXI = 1500, buf = new Float32Array(MAXI * PAS), trie = new Float32Array(MAXI * PAS), prof = new Float32Array(MAXI), ordre = new Float64Array(MAXI); let nb = 0, coul = null, avantCam = [0, 0, -1];
+  // genre : 0 lettre, 1 image, 3 barre de lumière, 4 disque, 5 poussière, 6 trait de lumière
+  function plaque(c, x, y, z, uv, genre, alpha, vif, trait, rgb, e1, e2) {
+    if (nb >= MAXI || alpha < 0.004) return;
+    const d = (c[0] - cam.P[0]) * avantCam[0] + (c[1] - cam.P[1]) * avantCam[1] + (c[2] - cam.P[2]) * avantCam[2]; if (d < -1.5 || d > 75) return;
+    const o = nb * PAS; buf[o] = c[0]; buf[o + 1] = c[1]; buf[o + 2] = c[2]; buf[o + 3] = x[0]; buf[o + 4] = x[1]; buf[o + 5] = x[2]; buf[o + 6] = y[0]; buf[o + 7] = y[1]; buf[o + 8] = y[2]; buf[o + 9] = z[0]; buf[o + 10] = z[1]; buf[o + 11] = z[2];
+    buf[o + 12] = uv[0]; buf[o + 13] = uv[1]; buf[o + 14] = uv[2]; buf[o + 15] = uv[3]; buf[o + 16] = genre; buf[o + 17] = alpha; buf[o + 18] = vif; buf[o + 19] = trait; buf[o + 20] = rgb[0]; buf[o + 21] = rgb[1]; buf[o + 22] = rgb[2]; buf[o + 23] = e1 || 0;
+    prof[nb++] = d;
+  }
+  const NUL = [0, 0, 0], TOUT = [0, 0, 1, 1], place = (s, x, y, z) => { const m = mul(s.M, x, y, z); return [s.P[0] + m[0], s.P[1] + m[1], s.P[2] + m[2]]; };
+  const tourne = (rx, ry, rz) => (rx || ry || rz ? qMat(qEuler(rx, ry, rz)) : null);
+  function rectangle(s, x, y, z, w, h, ry, genre, alpha, vif, rgb, e1, uv) {
+    const c = cos(ry || 0), n = sin(ry || 0); plaque(place(s, x, y, z), mul(s.M, w / 2 * c, 0, -w / 2 * n), mul(s.M, 0, h / 2, 0), NUL, uv || TOUT, genre, alpha, vif || 0, 0, rgb, e1);
+  }
+  const DUREE = { assemble: 520, leve: 420, fonce: 380, pivote: 420, tombe: 460, allume: 1, ouvre: 420, spirale: 560, loupe: 360, vague: 480 };
+  function ecrire(s, t, voile, part = 0) {
+    const C2 = LT.C / LT.CORPS / 2, uv = LT.C / LT.COTE, sol = s.part.decor === 'miroir' && !s.pause ? -s.H / 2 - 0.12 : null;
+    const entree = s.pause ? 'ouvre' : s.entree, du = DUREE[entree];
+    for (const m of s.ws) {
+      const chante = t - m.t, vif = m.p === 'fin' && s.pause ? 0 : chante < -30 ? 0 : chante < m.d ? 1 : max(0, 1 - (chante - m.d) / 420), n = m.g.length;
+      const base = m.c === 'accent' ? coul.vif[s.part.teinte] : coul.encre, rgb = [0, 1, 2].map((q) => mel(base[q], coul.vif[s.part.teinte][q], vif * 0.85));
+      for (const g of m.g) {
+        if (g.vide) continue;
+        if (!s.pause && entree !== 'allume' && chante < 60) trace(s, m, g, voile * 0.3 * doux((t - s.t + 500) / 450) * (1 - doux((chante + 160) / 220)), uv);
+        // la lettre part avant la voix et se pose quand le mot est chanté ; les suivantes la suivent
+        const ret = g.j * min(m.d * 0.55, 240), k = (chante + du * 0.86 - ret) / du;
+        let x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, e = 1, a = 1, al = 1;
+        if (entree === 'allume') al = mel(0.13, 1, doux((chante - ret + 90) / 140));
+        else if (k <= 0) continue;
+        else if (k < 1) {
+          const q = 1 - sortie(k); a = min(1, k * 3.4);
+          if (entree === 'assemble') { x = g.a * 9 * q; y = g.b * 6 * q; z = (3 + g.d * 5) * q; rx = g.a * 4 * q; ry = g.b * 5 * q; rz = g.d * 3 * q; }
+          else if (entree === 'leve') { y = -1.3 * m.S * q; rx = -1.5 * q; }
+          else if (entree === 'fonce') { z = 7 * q; e = 1 + q * 0.5; }
+          else if (entree === 'pivote') ry = -1.75 * q * s.sens;
+          else if (entree === 'tombe') { y = (1 - rebond(k)) * 2.6; rz = g.a * 1.2 * q; }
+          else if (entree === 'spirale') { const w = q * 3.4 * s.sens, l = q * (2.2 + g.j); x = cos(w + g.j * 5) * l; y = sin(w + g.j * 5) * l; z = q * 3; rz = w; }
+          else if (entree === 'loupe') { e = 1 + q * 2.4; z = q * 1.5; }
+          else if (entree === 'vague') { y = sin((1 - q) * PI * 1.5) * -0.9 * q * m.S; ry = q * 1.2; rz = q * 0.5 * s.sens; }
+          else { x = (g.j - 0.5) * 1.6 * m.S * q; e = 1 - q * 0.3; }
+        }
+        if (part) { const q = part * part; x += g.a * 13 * q; y += g.b * 9 * q; z += g.d * 9 * q; rx += g.b * 5 * q; ry += g.a * 6 * q; rz += g.d * 4 * q; }
+        const S = m.S * e * (1 + vif * 0.045), h = C2 * S, cx = LT.C / 2 - LT.MARGE, cy = LT.BASE - LT.C / 2;   // du centre de la case à la ligne de base
+        const dx = (cx / LT.CORPS - g.l / 2 * 1) * S, dy = cy / LT.CORPS * S;
+        let R = tourne(rx, ry + (m.ry || 0), rz); const f = (p, q, w) => (R ? mul(R, p, q, w) : [p, q, w]);
+        // la rotation se fait autour du milieu de la lettre
+        const mi = f(dx, dy - m.S * CORPS_BAS / 2, 0), gx = m.ry ? cos(m.ry) * g.x : g.x, gz = m.ry ? -sin(m.ry) * g.x : 0;
+        const X = m.X + gx + x + mi[0], Y = m.Y + y + mi[1] + m.S * CORPS_BAS / 2, Z = m.Z + gz + z + mi[2] + vif * 0.12 * m.S;
+        const ax = f(h, 0, 0), ay = f(0, h, 0), az = f(0, 0, -(m.p === 'fin' ? 0.03 : 0.13) * S), o = [g.c.u, g.c.v, uv, uv];
+        plaque(place(s, X, Y, Z), mul(s.M, ...ax), mul(s.M, ...ay), mul(s.M, ...az), o, 0, a * al * voile, vif, m.trait ? 1 : 0, rgb);
+        if (sol !== null) plaque(place(s, X, 2 * sol - Y, Z), mul(s.M, ax[0], -ax[1], ax[2]), mul(s.M, ay[0], -ay[1], ay[2]), NUL, o, 0, a * al * voile * 0.26 * borne(1.15 - (Y - sol) / (s.H * 1.1 + 0.6), 0.1, 1), vif * 0.6, m.trait ? 1 : 0, rgb, 1);
+      }
+    }
+  }
+  function trace(s, m, g, alpha, uv) {
+    const C2 = LT.C / LT.CORPS / 2 * m.S, X = m.X + (m.ry ? cos(m.ry) : 1) * g.x + ((LT.C / 2 - LT.MARGE) / LT.CORPS - g.l / 2) * m.S, Y = m.Y + (LT.BASE - LT.C / 2) / LT.CORPS * m.S;
+    plaque(place(s, X, Y, m.Z), mul(s.M, C2, 0, 0), mul(s.M, 0, C2, 0), NUL, [g.c.u, g.c.v, uv, uv], 0, alpha, 0, 1, coul.encre);
+  }
+  // un trait de lumière d'un point à un autre : on ne dessine que le trait, pas tout l'écran (les cadres et les anneaux en sont faits)
+  function lumiere(P, M, x1, y1, x2, y2, z, alpha, vif, rgb) {
+    const dx = (x2 - x1) / 2, dy = (y2 - y1) / 2, l = hypot(dx, dy) || 1, w = 0.42, c = mul(M, (x1 + x2) / 2, (y1 + y2) / 2, z);
+    plaque([P[0] + c[0], P[1] + c[1], P[2] + c[2]], mul(M, dy / l * w, -dx / l * w, 0), mul(M, dx, dy, 0), NUL, TOUT, 6, alpha, vif, 0, rgb);
+  }
+  function cadre(P, M, w, h, z, alpha, vif, rgb) { lumiere(P, M, -w, h, w, h, z, alpha, vif, rgb); lumiere(P, M, w, h, w, -h, z, alpha, vif, rgb); lumiere(P, M, w, -h, -w, -h, z, alpha, vif, rgb); lumiere(P, M, -w, -h, -w, h, z, alpha, vif, rgb); }
+  function decorer(s, t, voile, coup) {
+    const r = de(s.graine + 31), g = coul.vif[s.part.teinte], g2 = coul.vif[(s.part.teinte + 1) % 3], D = s.part.decor, X = s.W / 2, H = s.H, fort = s.part.refrain ? 1 : 0.7;
+    if (s.pause) {
+      // un passage sans voix : les images de l'album flottent autour du titre
+rectangle(s, -4.4, 0.1, -0.3, 5, 5, 0.22, 1, voile, 0, coul.encre, 0); if (photo.n > 1) rectangle(s, 6.4, 2.6, -9, 7, 7, -0.4, 1, 0.6 * voile, 0, coul.encre, 1);
+      for (let k = 0; k < 8; k++) rectangle(s, (k % 2 ? 1 : -1) * (17 + (k >> 1) * 2.6), 1.5, -9 - r() * 5, 0.9, 15, 0, 3, voile, 0.3 + coup * 0.4 + 0.15 * sin(t / 800 + k), k % 3 ? g : g2);
+      const av = s.fin - t; if (s.pause !== 'fin') for (let k = 0; k < 3; k++) rectangle(s, -1.05 + k * 0.42, -1.75, 0, 0.5, 0.5, 0, 4, voile * (av < 4200 ? 0.9 : 0), av < (3 - k) * 1000 ? 1 : 0.08, g);
+      return;
+    }
+    if (D === 'cadres') for (let k = 0; k < 8; k++) { const q = k - 2, w = max(X * 2 + 3.4, 11); cadre(s.P, s.M, w / 2, w * 0.3, -q * 4.6, voile * 0.85, 0.35 + coup * 0.9 * fort * (k % 2 ? 0.6 : 1), k % 2 ? g : g2); }
+    else if (D === 'barres') for (let k = 0; k < 22; k++) { const c = k % 2 ? 1 : -1, z = -((k >> 1) - 2) * 2.6, on = 0.5 + 0.5 * sin(t / 420 - (k >> 1) * 0.9); rectangle(s, c * (X * (1 + max(0, -z) * 0.11) + 2.4 + (k % 4) * 0.5 + max(0, -z) * 0.16), 0, z, 0.9, 9 + (k % 3) * 2.5, c * -0.5, 3, voile, 0.22 + 0.5 * on * fort + coup * 0.7, k % 6 < 3 ? g : g2); }
+    else if (D === 'galerie') { const n = photo.n; for (let k = 0; k < 8; k++) { const c = k % 2 ? 1 : -1, w = 3.6 + r() * 1.8; rectangle(s, c * (X + 3.4 + (k >> 1) * 0.9 + r() * 1.4), (r() - 0.5) * 3, 3 - (k >> 1) * 4.6, w, w, -c * 0.95, 1, voile * 0.92, 0, coul.encre, k % n); } }
+    else if (D === 'eclipse') { const w = max(H * 2.1, 9); rectangle(s, X * 0.25 * s.sens, H * 0.12, -7, w * 2, w * 2, 0, 4, voile, 0.5 + coup * 0.3, g, 1); }
+    else if (D === 'echo') {
+      // le mot fort, répété en contours derrière la phrase, une rangée sur deux dans l'autre sens
+      s.echo = s.echo || LT.mot('titre', s.cle.toUpperCase()); const S = 2.3, w = s.echo.l * S + 1, C2 = LT.C / LT.CORPS / 2 * S, uv = LT.C / LT.COTE, n = min(9, Math.ceil(26 / w));
+      for (let j = -2; j <= 2; j++) for (let q = 0; q < n; q++) { const def = ((t / 1000 * 0.9 * (j % 2 ? 1 : -1)) % w + w) % w, x0 = (q - n / 2) * w + def; for (const l of s.echo.g) { const c = LT.lettre('titre', l.s), x = x0 + l.x * S + (LT.C / 2 - LT.MARGE) / LT.CORPS * S; plaque(place(s, x, j * 2.15 - 0.6, -6.5), mul(s.M, C2, 0, 0), mul(s.M, 0, C2, 0), NUL, [c.u, c.v, uv, uv], 0, voile * (0.13 + coup * 0.2) * borne(1.25 - abs(x) / 13, 0, 1), 0, 1, g, 1); } }
+    } else if (D === 'anneaux') { const w = max(X * 1.5 + 2, H * 1.4, 7.5); for (let k = 0; k < 6; k++) { const cx = sin(t / 1900 + k * 0.5) * 0.5, cy = cos(t / 2300 + k * 0.5) * 0.4, R = w * 0.86, N = voile < 0.4 ? 24 : 52; for (let q = 0; q < N; q++) { const a = q / N * 2 * PI, b = (q + 1) / N * 2 * PI; lumiere(s.P, s.M, cx + cos(a) * R, cy + sin(a) * R, cx + cos(b) * R, cy + sin(b) * R, (1.5 - k) * 5, voile * 0.9, 0.3 + coup * 0.9 * fort * (k % 2 ? 0.6 : 1), k % 2 ? g : g2); } } }
+    else if (D === 'pluie') for (let k = 0; k < 54; k++) { const v = 5 + r() * 7, x = (r() - 0.5) * 34, z = r() * -15 + (abs(x) > X + 2 ? 5 : -5), y = 9 - ((t / 1000 * v + r() * 18) % 18), l = 1 + r() * 1.6; rectangle(s, x, y, z, 0.24, l, 0, 3, voile * 0.8, (z < -5 && abs(x) < X ? 0.25 : 0.6) + coup * 0.5, k % 4 ? g : g2); }
+    else if (D === 'vagues') { const y0 = -H / 2 - 1.5, xs = mul(s.M, 1, 0, 0), ys = mul(s.M, 0, 1, 0); for (let a = 0; a < 23; a++) for (let b = 0; b < 13; b++) { const x = (a - 11) * 1.35, z = 5 - b * 1.7, y = y0 + (sin(x * 0.45 + t / 900) + cos(z * 0.5 - t / 1150)) * 0.42 * (1 + coup * 0.7), w = 0.11 + coup * 0.05; plaque(place(s, x, y, z), [xs[0] * w, xs[1] * w, xs[2] * w], [ys[0] * w, ys[1] * w, ys[2] * w], NUL, TOUT, 5, voile * (1.1 - b * 0.05), 0, 0, (a + b) % 5 ? g : g2); } }
+    else { for (let k = 0; k < 9; k++) rectangle(s, (k % 2 ? 1 : -1) * (X * 2.3 + 5 + (k >> 1) * 3 + r()), H * 0.6 + 1, -13 - r() * 5, 0.7, 11 + r() * 6, 0, 3, voile, 0.25 + coup * 0.5 + 0.15 * sin(t / 700 + k), k % 3 ? g : g2); }
+    // une image de l'album au loin, une phrase sur trois : on garde le lien avec le disque
+    if (D !== 'galerie' && D !== 'echo' && s.i % 3 === 1) rectangle(s, -s.sens * (X * 1.9 + 7), 1.2, -8, 6.5, 6.5, s.sens * 0.6, 1, voile * 0.7, 0, coul.encre, s.i % photo.n);
+  }
+  // la poussière dans la lumière : elle entoure toujours la caméra
+  const grains = Array.from({ length: 110 }, (_, k) => { const r = de(k + 5); return [r() * 30, r() * 18, r() * 30, 0.03 + r() * r() * 0.12, r()]; });
+  function poussiere(reel, R) {
+    const mod = (a, n) => ((a % n) + n) % n;
+    for (const q of grains) { const c = [cam.P[0] + mod(q[0] - cam.P[0] + reel * 0.0002, 30) - 15, cam.P[1] + mod(q[1] - cam.P[1] + reel * 0.00012, 18) - 9, cam.P[2] + mod(q[2] - cam.P[2], 30) - 15], w = q[3]; plaque(c, [R[0] * w, R[1] * w, R[2] * w], [R[3] * w, R[4] * w, R[5] * w], NUL, TOUT, 5, 0.5 * (0.4 + q[4] * 0.6), 0, 0, q[4] > 0.6 ? coul.vif[0] : coul.encre); }
+  }
+
+  // =============================== LA CARTE GRAPHIQUE ===============================
+  const COUCHES = 8;
+  const VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 c; layout(location=1) in vec3 ax; layout(location=2) in vec3 ay; layout(location=3) in vec3 az; layout(location=4) in vec4 uv; layout(location=5) in vec4 p; layout(location=6) in vec4 rgb;
+  uniform mat3 uR; uniform vec3 uP; uniform vec2 uF; uniform float uNet;
+  out vec2 vUv, vQ; flat out vec4 vP; flat out vec4 vC; flat out vec3 vN; flat out float vCouche; out float vFlou, vLoin; out vec3 vV;
+  void main() {
+    int id = gl_VertexID % 6, co = gl_VertexID / 6; vec2 q = vec2(id == 1 || id == 2 || id == 4 ? 1. : -1., id == 2 || id == 4 || id == 5 ? 1. : -1.);
+    bool plat = dot(az, az) < 1e-8; float k = float(co) / float(${COUCHES - 1});
+    if (plat && co < ${COUCHES - 1}) { gl_Position = vec4(2., 2., 2., 1.); return; }
+    vec3 m = c + ax * q.x + ay * q.y + az * (1. - k), v = (m - uP) * uR;
+    float d = -v.z; gl_Position = vec4(v.xy * uF, 0., d);
+    vQ = q; vUv = uv.xy + uv.zw * vec2(q.x * .5 + .5, .5 - q.y * .5); vP = p; vC = rgb; vCouche = plat ? 1. : k; vV = v;
+    vN = normalize(cross(ax, ay)) * uR;
+    vFlou = abs(1. / max(d, .3) - 1. / uNet) * smoothstep(.12, .5, abs(d - uNet) / uNet);   // la mise au point : net sur la phrase, flou devant et derrière
+    vLoin = smoothstep(.35, 1.9, d) * (1. - smoothstep(26., 62., d));
+  }`;
+  const FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv, vQ; flat in vec4 vP; flat in vec4 vC; flat in vec3 vN; flat in float vCouche; in float vFlou, vLoin; in vec3 vV; out vec4 s;
+  uniform sampler2D uLettres; uniform mediump sampler2DArray uPhotos; uniform vec3 uFond; uniform float uGlisse;
+  void main() {
+    float al = vP.y * vLoin; if (al < .004) discard;
+    if (vP.x < .5) {
+      float d = texture(uLettres, vUv).r, f = max(fwidth(d) * .75, .004) + vFlou * .55;
+      if (vP.w > .5) {                                                     // en contour
+        if (vCouche < .99) discard;
+        float e = abs(d - .52), a = 1. - smoothstep(.028, .028 + f * 1.2, e); a *= al; if (a < .004) discard; s = vec4(vC.rgb * a * (1. + vP.z), a); return;
+      }
+      float a = smoothstep(.5 - f, .5 + f, d);
+      if (vCouche < .99) { a *= al; if (a < .01) discard; vec3 c = mix(uFond * .5, vC.rgb * .34, vCouche * .8 + .1) * (1. + vP.z * .8); s = vec4(c * a, a); return; }
+      vec2 px = vec2(1.6 / ${LT.COTE}.); vec2 g = vec2(texture(uLettres, vUv + vec2(px.x, 0.)).r - texture(uLettres, vUv - vec2(px.x, 0.)).r, texture(uLettres, vUv - vec2(0., px.y)).r - texture(uLettres, vUv + vec2(0., px.y)).r);
+      float bi = 1. - smoothstep(.535, .56, d); vec3 n = normalize(vN + vec3(-g * 5. * bi, 0.)), o = normalize(-vV);     // le biseau attrape la lumière
+      vec3 l = normalize(vec3(-.45, .8, .75)), h = normalize(l + o); float di = max(dot(n, l), 0.), sp = pow(max(dot(n, h), 0.), 42.);
+      float ba = exp(-pow((vV.x * .34 + vV.y * .2 + vV.z * .05 - uGlisse) * 1.3, 2.));                                  // un reflet qui traverse la phrase
+      vec3 c = vC.rgb * (.5 + .5 * di + ba * .1) + sp * .3 * bi + vC.rgb * vP.z * .16;
+      float lu = smoothstep(.02, .5, d) * (1. - a) * vP.z * .42;                                                         // la lueur du mot chanté
+      s = vec4((c * a + vC.rgb * lu * lu * 1.1) * al, a * al); return;
+    }
+    if (vP.x < 1.5) {
+      vec2 q = abs(vQ), w = fwidth(vQ) + vFlou * .25; float a = (1. - smoothstep(1. - w.x, 1., q.x)) * (1. - smoothstep(1. - w.y, 1., q.y)) * al;
+      vec3 c = textureLod(uPhotos, vec3(vUv, vC.a), max(0., log2(max(fwidth(vUv.x) * 512., 1.)) + vFlou * 9.)).rgb; float g = dot(c, vec3(.3, .59, .11));
+      c = mix(vec3(g), c, .82) * (.34 + .5 * abs(vN.z)) + smoothstep(.985, 1., max(q.x, q.y)) * .12; s = vec4(c * a, a); return;
+    }
+    if (vP.x > 5.5) { float x = abs(vQ.x), f = fwidth(vQ.x) + vFlou * .8, t = 1. - smoothstep(.055, .08 + f, x), l = exp(-x * 4.) * (1. - x) * .34; s = vec4(vC.rgb * (t * 1.1 + l) * (.35 + vP.z) * al, t * al * .5); return; }
+    if (vP.x < 3.5) {
+      float x = abs(vQ.x), f = fwidth(vQ.x) + vFlou * .8, b = smoothstep(1., .82, abs(vQ.y)), t = 1. - smoothstep(.07, .1 + f, x), l = pow(1. - x, 3.) * .3;
+      s = vec4(mix(vC.rgb, vec3(1.), t * .35 * vP.z) * (t + l) * b * vP.z * al, t * b * al * .4); return;
+    }
+    float r = length(vQ);
+    if (vP.x < 4.5) {
+      if (vC.a > .5) { float f = fwidth(r) + vFlou * .2, di = 1. - smoothstep(.5 - f, .5, r), co = exp(-max(r - .5, 0.) * 7.) * (1. - di) * smoothstep(1., .7, r); s = vec4((uFond * .16 * di + vC.rgb * co * (.45 + vP.z)) * al, di * al); return; }
+      float a = 1. - smoothstep(.24, .3, r), l = pow(max(0., 1. - r), 2.) * .5 * vP.z; s = vec4(vC.rgb * (a * (.25 + vP.z) + l) * al, a * al); return;
+    }
+    float a = pow(max(0., 1. - r), 1.4) * al * .55; s = vec4(vC.rgb * a, 0.);
+  }`;
+  const VF = `#version 300 es
+  out vec2 q; void main() { q = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(q, 0., 1.); }`;
+  const FF = `#version 300 es
+  precision highp float; in vec2 q; out vec4 s; uniform mat3 uR; uniform vec2 uF; uniform vec3 uFond, uA, uB, uLa, uLb; uniform float uSol, uCoup, uT;
+  void main() {
+    vec3 d = normalize(uR * vec3(q / uF, -1.));
+    vec3 c = mix(vec3(dot(uFond, vec3(.33))), uFond, .7) * (.2 + .16 * smoothstep(-.5, .7, d.y));
+    c += uA * pow(max(dot(d, uLa), 0.), 9.) * (.26 + uCoup * .08) + uB * pow(max(dot(d, uLb), 0.), 12.) * .2;
+    float ho = exp(-abs(d.y + .03) * 9.); c += uA * ho * uSol * .34; c *= mix(1., .55 + .45 * smoothstep(-.04, .02, d.y), uSol);
+    c *= 1. - .42 * dot(q, q) * .5;
+    c += (fract(sin(dot(gl_FragCoord.xy + uT, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .022;                      // le grain du film
+    s = vec4(max(c, 0.), 1.);
+  }`;
+  let gl = null, PG, PF, tampon, tL, tP, faits = 0, tourGL = 0; const photo = { n: 1 };
+  function programme(v, f) {
+    const p = gl.createProgram(); for (const [y, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(y); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('edit : ' + gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('edit : ' + gl.getProgramInfoLog(p));
+    return { p, u: new Proxy({}, { get: (o, k) => (k in o ? o[k] : (o[k] = gl.getUniformLocation(p, k))) }) };
+  }
+  function allumerGL() {
+    if (gl) return true;
+    gl = toile.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return false;
+    try { PG = programme(VS, FS); PF = programme(VF, FF); } catch (e) { V.erreurs.push(e.message); gl = null; return false; }
+    toile.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; ED.arreter(true); const n = toile.cloneNode(); toile.replaceWith(n); toile = n; }, { once: true });
+    ED.vao = gl.createVertexArray(); ED.rien = gl.createVertexArray(); gl.bindVertexArray(ED.vao); tampon = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tampon); gl.bufferData(gl.ARRAY_BUFFER, trie.byteLength, gl.DYNAMIC_DRAW);
+    [[3, 0], [3, 3], [3, 6], [3, 9], [4, 12], [4, 16], [4, 20]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, PAS * 4, o * 4); gl.vertexAttribDivisor(i, 1); });
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    tL = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tL); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, LT.COTE, LT.COTE); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LT.COTE, LT.COTE, gl.RED, gl.UNSIGNED_BYTE, LT.data); LT.sales.length = 0;
+    tP = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tP); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, 512, 512, 2); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.enable(gl.BLEND); return true;
+  }
+  function monterLettres() {
+    if (!LT.sales.length) return; gl.activeTexture(gl.TEXTURE0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, LT.COTE);
+    for (const o of LT.sales.splice(0)) { gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, o.X); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, o.Y); gl.texSubImage2D(gl.TEXTURE_2D, 0, o.X, o.Y, LT.C, LT.C, gl.RED, gl.UNSIGNED_BYTE, LT.data); }
+    for (const k of [gl.UNPACK_ROW_LENGTH, gl.UNPACK_SKIP_PIXELS, gl.UNPACK_SKIP_ROWS]) gl.pixelStorei(k, 0);
+  }
+  // ---------- les images : la pochette, et la photo de l'artiste quand elle existe ----------
   const photos = new Map();
   async function photoArtiste(nom) {
-    const a = V.artistePrincipal(nom);
-    if (!a) return null;
-    if (photos.has(a)) return photos.get(a);
-    let url = null;
-    try {
-      const r = await V.web(`https://api.deezer.com/search/artist?q=${encodeURIComponent(a)}&limit=3`);
-      const x = (r.data || []).find((d) => V.plier(d.name) === V.plier(a));
-      if (x && x.picture_xl && !/\/artist\/\/|images\/artist\/\//.test(x.picture_xl)) url = x.picture_xl;
-    } catch {}
-    photos.set(a, url);
-    return url;
+    const a = V.artistePrincipal(nom); if (!a) return null; if (photos.has(a)) return photos.get(a); let url = null;
+    try { const r = await V.web(`https://api.deezer.com/search/artist?q=${encodeURIComponent(a)}&limit=3`), x = (r.data || []).find((d) => V.plier(d.name) === V.plier(a)); if (x && x.picture_xl && !/\/artist\/\/|images\/artist\/\//.test(x.picture_xl)) url = x.picture_xl; } catch {}
+    photos.set(a, url); return url;
   }
-  function cuireFond(img) {
-    const c = $('#edFond'), x = c.getContext('2d', { willReadFrequently: true }), W = c.width, H = c.height;
-    const k = Math.max(W / img.width, H / img.height), w = img.width * k, h = img.height * k;
-    x.drawImage(img, (W - w) / 2, (H - h) / 2.6, w, h);
-    const p = V.fond.couleurs || { fond: [28, 18, 38], accent: [233, 185, 73], accent2: [127, 184, 216] };
-    const d = x.getImageData(0, 0, W, H), a = d.data;
-    const bas = p.fond.map((v) => v * 0.5), haut = p.accent.map((v, i) => v * 0.32 + p.fond[i] * 0.45);
-    for (let i = 0; i < a.length; i += 4) {
-      const l = Math.pow((a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255, 1.15);
-      a[i] = bas[0] + (haut[0] - bas[0]) * l; a[i + 1] = bas[1] + (haut[1] - bas[1]) * l; a[i + 2] = bas[2] + (haut[2] - bas[2]) * l;
-    }
-    x.putImageData(d, 0, 0);
+  function mettrePhoto(n, img) {
+    if (!gl) return; const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+    if (img) { const k = max(512 / img.width, 512 / img.height); x.drawImage(img, (512 - img.width * k) / 2, (512 - img.height * k) / 2.6, img.width * k, img.height * k); }
+    else { const g = x.createLinearGradient(0, 0, 512, 512); g.addColorStop(0, V.fond.hex(teintes().accent)); g.addColorStop(1, V.fond.hex(teintes().fond)); x.fillStyle = g; x.fillRect(0, 0, 512, 512); }
+    gl.activeTexture(gl.TEXTURE1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, n, 512, 512, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   }
-  async function poserFond(p) {
-    const c = $('#edFond'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
-    let src = await photoArtiste(p.artiste);
-    if (!src) src = V.$('#pochetteImg').src || '';
-    if (!src) return;
-    try { const img = await V.image(src); if (ED.piste === p) cuireFond(img); } catch {}
+  async function images(p) {
+    photo.n = 1; mettrePhoto(0, V.fond.image || null);
+    try { const u = await photoArtiste(p.artiste); if (!u) return; const i = await V.image(u); if (ED.piste === p && gl) { mettrePhoto(1, i); photo.n = 2; } } catch {}
+  }
+  const teintes = () => V.fond.couleurs || { fond: [28, 18, 38], encre: [244, 239, 230], accent: [233, 185, 73], accent2: [127, 184, 216] };
+  function couleurs() {
+    const c = teintes(), n = (v) => v.map((q) => q / 255), clair = (v) => { const m = max(...v, 0.01); return m < 0.72 ? v.map((q) => min(1, q * 0.72 / m)) : v; };   // une couleur trop sombre ne se lirait pas
+    const a = clair(n(c.accent)), b = clair(n(c.accent2)); coul = { fond: n(c.fond), encre: n(c.encre), vif: [a, b, a.map((v, i) => min(1, (v + b[i]) * 0.55))] };
   }
 
-  // ---------- outils de mise en page ----------
-  const PETITS = new Set('a an the of to in on at by for and or but with my your our me you i it is be as so de du des la le les un une et ou en au aux à a y ce se sa son ses ma mon mes ta ton tes que qui ne pas je tu il on nous vous ils elle elles'.split(' '));
-  const petit = (w) => PETITS.has(V.plier(w).replace(/'/g, '')) || V.plier(w).length <= 1;
-  const mesure = document.createElement('canvas').getContext('2d');
-  const largeur = (txt, police) => { mesure.font = police; return mesure.measureText(txt).width; };
-  const hasard = (n) => Math.floor(Math.random() * n);
-  const couleurRime = (lettre) => {
-    const p = V.fond.couleurs; if (!p) return 'var(--accent)';
-    const i = Math.max(0, (lettre || 'A').charCodeAt(0) - 65) % 4;
-    return [V.fond.hex(p.accent), V.fond.hex(p.accent2), V.fond.hex(p.encre), V.fond.hex(p.accent.map((v, k) => (v + p.accent2[k]) / 2))][i];
-  };
-  const sortir = (el, vers, ms = 200) => {
-    if (!el) return;
-    el.animate([{ opacity: 1, transform: getComputedStyle(el).transform === 'none' ? 'none' : getComputedStyle(el).transform }, { opacity: 0, transform: vers }], { duration: ms, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).onfinish = () => el.remove();
-  };
-
-  // =============================== KARAOKÉ NET ===============================
-  const karaoke = {
-    monter() { this.cur = null; this.fant = null; },
-    ligne(i, par) {
-      const l = par.lignes[i];
-      const sorties = ['translateY(-80%)', 'translateY(-50%) scale(1.35)', 'translate(-12vw, -50%)', 'translateY(-50%) rotateX(80deg)'];
-      sortir(this.cur, sorties[hasard(sorties.length)], 200);
-      if (this.fant) { this.fant.remove(); this.fant = null; }
-      if (!l || !l.texte) { this.cur = null; return; }
-      const d = V.el('div', 'kk');
-      l.mots.forEach((w, k) => d.append(V.el('span', 'mot', w.m), k < l.mots.length - 1 ? ' ' : ''));
-      scene.append(d);
-      d.style.transform = 'translateY(-50%)';
-      const entrees = ['translateY(-20%)', 'translateY(-50%) scale(.7)', 'translate(10vw, -50%)', 'translateY(-50%) scale(1.25)', 'translateY(-80%)'];
-      d.animate([{ opacity: 0, transform: entrees[hasard(entrees.length)] }, { opacity: 1, transform: 'translateY(-50%)' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      this.cur = d; this.ms = V.$$('.mot', d); this.n = -1; this.vif = -1;
-      const s = par.lignes.slice(i + 1).find((x) => x.texte);
-      if (s && s.t - l.fin < 2500) {
-        const f = V.el('div', 'kk fantome', s.texte);
-        scene.append(f);
-        f.style.transform = `translateY(${d.offsetHeight / 2 + 30}px)`;
-        f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 120, fill: 'backwards' });
-        this.fant = f;
-      }
-    },
-    mots(i, n, t, l) {
-      if (!this.cur) return;
-      if (n !== this.n) { this.n = n; this.ms.forEach((m, k) => m.classList.toggle('on', k < n)); }
-      const k = n - 1, w = l.mots[k];
-      const vif = w && t < w.t + Math.max(w.d, 180) ? k : -1;
-      if (vif !== this.vif) { if (this.ms[this.vif]) this.ms[this.vif].classList.remove('vif'); if (this.ms[vif]) this.ms[vif].classList.add('vif'); this.vif = vif; }
-    },
-    image() {},
-    demonter() { scene.textContent = ''; },
-  };
-
-  // =============================== AFFICHE ===============================
-  const affiche = {
-    monter() { this.bloc = null; },
-    ligne(i, par) {
-      const l = par.lignes[i];
-      const sorties = ['translate(-8vw, -50%)', 'translateY(-50%) scale(1.25)', 'translate(0, -90%)', 'translate(8vw, -50%) skewX(-12deg)'];
-      sortir(this.bloc, sorties[hasard(sorties.length)], 180);
-      this.bloc = null;
-      if (!l || !l.texte) return;
-      const W = Math.min(innerWidth * 0.64, 1100), Hmax = innerHeight * 0.24;
-      // les rangs : chaque rang porte un ou deux gros mots, les petits mots se glissent devant
-      const rangs = []; let r = { mots: [], lettres: 0 };
-      l.mots.forEach((w, k) => {
-        const p = petit(w.m) && l.mots.length > 2;
-        if (!p && r.mots.some((x) => !x.p) && (r.lettres + w.m.length > 11 || r.mots.filter((x) => !x.p).length >= 2)) { rangs.push(r); r = { mots: [], lettres: 0 }; }
-        r.mots.push({ w, k, p }); if (!p) r.lettres += w.m.length;
-      });
-      if (r.mots.length) rangs.push(r);
-      const gros = l.mots.map((w, k) => ({ k, n: petit(w.m) ? 0 : w.m.length })).sort((a, b) => b.n - a.n);
-      const accent = gros[0] ? gros[0].k : -1, contour = rangs.length >= 3 && gros[1] && Math.random() < 0.6 ? gros[1].k : -1;
-      const d = V.el('div', 'af ' + ['a-bas', 'a-gauche', 'a-zoom', 'a-tourne'][hasard(4)]);
-      const police = (px) => `700 ${px}px Bahnschrift`;
-      let hauteur = 0;
-      for (const rg of rangs) {
-        const div = V.el('div', 'rang');
-        const txtGros = rg.mots.filter((x) => !x.p).map((x) => x.w.m.toUpperCase()).join(' ');
-        const base = largeur(txtGros || 'X', police(100)) * 0.7 + rg.mots.filter((x) => x.p).reduce((s, x) => s + largeur(x.w.m, `italic 32px Sitka Text`) + 12, 0);
-        const taille = Math.min(Hmax, (W / Math.max(1, base)) * 100);
-        div.style.fontSize = taille + 'px';
-        for (const x of rg.mots) {
-          const s = V.el('span', 'w ' + (x.p ? 'petit' : 'gros') + (x.k === accent ? ' bloc' : '') + (x.k === contour ? ' contour' : ''), x.w.m);
-          if (x.p) s.style.fontSize = Math.max(18, taille * 0.3) + 'px';
-          s.dataset.k = x.k; div.append(s);
-        }
-        d.append(div); hauteur += taille * 0.84;
-      }
-      // un pavé de couleur qui complète la composition, et la lettre de rime de la ligne
-      const pave = V.el('div', 'af-pave'), cote = hasard(2);
-      pave.style.cssText = `width:${40 + hasard(80)}px;height:${hauteur * (0.35 + Math.random() * 0.4)}px;${cote ? 'right' : 'left'}:${cote ? -60 - hasard(60) : -40 - hasard(30)}px;top:${hasard(40)}%`;
-      const lettre = V.el('div', 'af-lettre', l.rime || '');
-      lettre.style.cssText = `right:-${Math.min(150, hauteur * 0.3)}px;top:-${hauteur * 0.08}px;font-size:${Math.min(160, hauteur * 0.42)}px;color:${couleurRime(l.rime)}`;
-      d.append(pave, lettre);
-      scene.append(d);
-      // chaque rang est ajusté à la largeur du bloc (une seule mesure par ligne)
-      V.$$('.rang', d).forEach((rg) => { const k = W / Math.max(1, rg.scrollWidth); if (k < 0.98 || k > 1.02) { const f = Math.min(Hmax, parseFloat(rg.style.fontSize) * k); rg.style.fontSize = f + 'px'; V.$$('.petit', rg).forEach((x) => (x.style.fontSize = Math.max(18, f * 0.3) + 'px')); } });
-      // une ligne très longue ne sort jamais de l'écran : le bloc rétrécit pour tenir
-      const Hd = d.offsetHeight, ech = Math.min(1, (innerHeight * 0.76) / Math.max(1, Hd));
-      d.style.transformOrigin = '0 0';
-      d.style.transform = `translateY(${(-Hd * ech / 2).toFixed(1)}px) scale(${ech.toFixed(3)})`;
-      pave.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      this.bloc = d; this.ws = V.$$('.w', d); this.n = -1;
-    },
-    mots(i, n) {
-      if (!this.bloc || n === this.n) return;
-      this.n = n; this.ws.forEach((s) => s.classList.toggle('on', +s.dataset.k < n));
-    },
-    image() {},
-    demonter() { scene.textContent = ''; },
-  };
-
-  // =============================== MÉTRO ===============================
-  const metro = {
-    monter(par) {
-      this.voie = V.el('div', 'mt'); scene.append(this.voie);
-      this.st = []; this.x = innerWidth * 0.5; this.y = 0; this.cam = { x: 0, y: 0, vx: 0, vy: 0 }; this.faites = new Set(); this.par = par;
-      this.cible = { x: 0, y: 0 };
-    },
-    poser(i) {
-      const par = this.par, l = par.lignes[i];
-      if (!l || !l.texte || this.faites.has(i)) return;
-      this.faites.add(i);
-      const coul = couleurRime(l.rime);
-      // la ligne se plie entre deux phrases
-      const dy = this.st.length ? (hasard(2) ? 1 : -1) * (60 + hasard(90)) : 0;
-      const x0 = this.x + (this.st.length ? 120 : 0), y0 = this.y + dy;
-      if (this.st.length) {
-        const c = V.el('div', 'mt-trait'), dx = x0 - this.x, len = Math.hypot(dx, dy);
-        c.style.cssText = `left:${this.x}px;top:${this.y}px;width:${len}px;background:${coul};transform:rotate(${Math.atan2(dy, dx)}rad)`;
-        this.voie.append(c); this.st.push({ i, el: c });
-      }
-      const nom = V.el('div', 'mt-ligne', `ligne ${l.rime || ''}`); nom.style.cssText = `left:${x0}px;top:${y0 + 40}px;color:${coul}`; this.voie.append(nom); this.st.push({ i, el: nom });
-      let x = x0;
-      const pas = l.mots.map((w) => Math.max(110, Math.min(260, w.m.length * 19)));
-      const trait = V.el('div', 'mt-trait'); trait.style.cssText = `left:${x0}px;top:${y0}px;width:${pas.slice(0, -1).reduce((a, b) => a + b, 0)}px;background:${coul}`; this.voie.append(trait); this.st.push({ i, el: trait });
-      l.mots.forEach((w, k) => {
-        const s = V.el('div', 'mt-st'); s.style.left = x + 'px'; s.style.top = y0 + 'px'; s.style.color = coul;
-        s.append(V.el('div', 'p'), V.el('div', 'nom ' + (k % 2 ? 'bas' : 'haut'), w.m));
-        this.voie.append(s); this.st.push({ i, k, el: s, x, y: y0 });
-        if (k < l.mots.length - 1) x += pas[k];
-      });
-      this.x = x; this.y = y0;
-    },
-    ligne(i, par) {
-      this.poser(i); this.poser(i + 1); this.poser(i + 2);
-      // on garde peu d'éléments dans la page
-      this.st = this.st.filter((s) => (s.i < i - 2 ? (s.el.remove(), false) : true));
-      for (const f of this.faites) if (f < i - 2) this.faites.delete(f);
-      this.cur = this.st.filter((s) => s.i === i && s.k != null); this.n = -1;
-      if (this.cur[0]) this.cible = { x: this.cur[0].x, y: this.cur[0].y };
-    },
-    mots(i, n) {
-      if (!this.cur || n === this.n) return;
-      this.n = n; this.cur.forEach((s) => s.el.classList.toggle('on', s.k < n));
-      const s = this.cur[Math.max(0, n - 1)]; if (s) this.cible = { x: s.x, y: s.y };
-    },
-    image(t, dt) {
-      // la caméra suit la station chantée, avec un ressort
-      const c = this.cam, k = 60, amort = 2 * Math.sqrt(k) * 0.95, h = Math.min(0.05, dt / 1000);
-      const tx = innerWidth * 0.4 - this.cible.x, ty = -this.cible.y;
-      c.vx += ((tx - c.x) * k - c.vx * amort) * h; c.vy += ((ty - c.y) * k - c.vy * amort) * h;
-      c.x += c.vx * h; c.y += c.vy * h;
-      this.voie.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px)`;
-    },
-    demonter() { scene.textContent = ''; },
-  };
-
-  // =============================== CODE ===============================
-  const ident = (w) => V.plier(w).replace(/'/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'x';
-  function jetons(l, i) {
-    if (!l.texte) return [{ c: 'cd-co', s: '// ♪ instrumental' }];
-    const m = l.mots, J = [], mot = (k, c, s) => J.push({ c, s, k }), ponct = (s) => J.push({ c: 'cd-po', s });
-    const forme = (l.rime || 'A').charCodeAt(0) % 3;
-    if (m.length < 3) { mot(0, 'cd-fn', ident(m[0].m)); ponct('('); if (m[1]) mot(1, 'cd-ch', `"${m[1].m}"`); ponct(');'); return J; }
-    if (forme === 1) { J.push({ c: 'cd-mc', s: 'const ' }); mot(0, 'cd-id', ident(m[0].m)); ponct(' = '); mot(1, 'cd-fn', ident(m[1].m)); ponct('('); }
-    else if (forme === 2) { J.push({ c: 'cd-mc', s: 'if ' }); ponct('('); mot(0, 'cd-id', ident(m[0].m)); ponct(') '); mot(1, 'cd-fn', ident(m[1].m)); ponct('('); }
-    else { mot(0, 'cd-id', ident(m[0].m)); ponct('.'); mot(1, 'cd-fn', ident(m[1].m)); ponct('('); }
-    for (let k = 2; k < m.length; k++) {
-      if (k === m.length - 1) mot(k, 'cd-ch', `"${m[k].m}"`);
-      else { mot(k, 'cd-id', ident(m[k].m)); ponct(k < m.length - 2 ? '.' : ', '); }
-    }
-    ponct(');');
-    return J;
-  }
-  // Code en 3D : pas de fenêtre. Chaque ligne flotte à sa place dans l'espace, de plus en plus loin ;
-  // la caméra vole de l'une à l'autre, et chaque mot arrive en volant vers sa place quand il est chanté.
-  const PROF = 760;
-  const SYMBOLES = ['{ }', '=>', ';', '()', '[ ]', '//', '&&', '!=', '</>', '++', '::', '0x1f', '?.', '...'];
-  let basse = 0, basseLente = 0, coup = 0;
-  V.ecouter('son', (x) => {
-    basse = x[1]; basseLente += (basse - basseLente) * 0.08;
-    if (basse > basseLente * 1.35 + 0.04 && coup <= 0) coup = 1;   // un kick
-  });
-  const code = {
-    monter(par) {
-      this.monde = V.el('div', 'cd-monde'); scene.append(this.monde);
-      this.lignes = new Map(); this.par = par;
-      this.cam = { x: 0, y: 0, z: 0, ry: 0, rz: 0, vx: 0, vy: 0, vz: 0, vr: 0, vrz: 0 }; this.cible = null;
-      this.curseur = V.el('span', 'cd-curseur'); this.cote = hasard(2) ? 1 : -1;
-    },
-    construire(i) {
-      if (this.lignes.has(i) || i < 0 || i >= this.par.lignes.length) return;
-      const l = this.par.lignes[i], d = V.el('div', 'cd-l');
-      d.append(V.el('span', 'no', String(i + 1)));
-      let av = null;
-      const J = jetons(l, i).map((j) => {
-        const e = V.el('span', 'cd-j ' + j.c, j.s);
-        const r = (a, b) => (a + Math.random() * (b - a)).toFixed(0);
-        e.style.cssText = `--dx:${r(-260, 260)}px;--dy:${r(-160, 160)}px;--dz:${r(300, 700)}px;--rx:${r(-80, 80)}deg;--ry:${r(-60, 60)}deg`;
-        d.append(e); const o = { ...j, el: e, av }; if (j.k != null) av = j.k; return o;
-      });
-      // la place de la ligne : en zigzag, chaque ligne un peu plus loin et tournée
-      // quatre façons de poser la ligne suivante : zigzag, plongée droit devant, chute, vrille
-      this.cote = -this.cote;
-      const mode = hasard(4), z = -i * PROF;
-      let x = this.cote * (innerWidth * (0.06 + Math.random() * 0.12)), y = (Math.random() - 0.5) * innerHeight * 0.34;
-      let ry = -this.cote * (10 + Math.random() * 14), rx = (Math.random() - 0.5) * 10, rz = 0;
-      if (mode === 1) { x = (Math.random() - 0.5) * 80; y = (Math.random() - 0.5) * 60; ry = 0; rx = 0; }
-      else if (mode === 2) { y = (this.yPrec || 0) + innerHeight * (0.35 + Math.random() * 0.2); x *= 0.4; ry *= 0.4; rx = -14; }
-      else if (mode === 3) { rz = (hasard(2) ? 1 : -1) * (9 + Math.random() * 9); ry *= 0.5; }
-      this.yPrec = y;
-      d.style.transform = `translate3d(${x.toFixed(0)}px, ${y.toFixed(0)}px, ${z}px) rotateZ(${rz.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) rotateX(${rx.toFixed(1)}deg)`;
-      this.monde.append(d);
-      const deco = [];
-      for (let n = 0; n < 5; n++) {
-        const g = V.el('span', 'cd-sym', SYMBOLES[hasard(SYMBOLES.length)]);
-        const gx = (Math.random() - 0.5) * innerWidth * 1.5, gy = (Math.random() - 0.5) * innerHeight * 1.1, gz = z - 150 - Math.random() * 500;
-        g.style.transform = `translate3d(${gx.toFixed(0)}px, ${gy.toFixed(0)}px, ${gz.toFixed(0)}px) rotateY(${(Math.random() * 60 - 30).toFixed(0)}deg)`;
-        if (n === 0) g.style.color = couleurRime(l.rime);
-        this.monde.append(g); deco.push(g);
-      }
-      this.lignes.set(i, { d, J, deco, x, y, z, ry, rz, w: d.offsetWidth, h: d.offsetHeight, vus: 0 });
-    },
-    ligne(i, par) {
-      this.construire(i); this.construire(i + 1);
-      for (const [k, o] of this.lignes) {
-        // au-delà d'une ligne en arrière, elle passerait derrière la caméra : on l'enlève
-        if (k < i - 1 || k > i + 1) { o.d.remove(); o.deco.forEach((g) => g.remove()); this.lignes.delete(k); continue; }
-        if (k < i) { o.J.forEach((j) => j.el.classList.add('vu')); o.d.classList.add('passe'); }
-      }
-      if (this.cur) this.cur.d.classList.remove('ici');
-      this.cur = this.lignes.get(i); this.fait = -1;
-      if (this.cur) {
-        const o = this.cur; o.d.classList.add('ici');
-        if (!par.lignes[i].texte) o.J.forEach((j) => j.el.classList.add('vu'));
-        this.cible = { x: o.x + o.w / 2, y: o.y + o.h / 2, z: o.z + 140, ry: o.ry, rz: o.rz };   // la caméra s'arrête un peu devant la ligne
-      }
-    },
-    mots(i, n, t, l) {
-      const o = this.cur; if (!o || !l.texte || n === this.fait) return;
-      this.fait = n;
-      const k = n - 1;
-      let der = null;
-      if (this.vif) this.vif.classList.remove('vif');
-      const v = o.J.find((j) => j.k === k); this.vif = v ? v.el : null;
-      if (this.vif) this.vif.classList.add('vif');
-      for (const j of o.J) {
-        // la ponctuation part avec le mot d'avant ; ce qui ouvre la ligne (const, if…) avec le 1er mot
-        const vu = j.k != null ? j.k <= k : (j.av != null ? j.av <= k : n > 0);
-        if (vu) { j.el.classList.add('vu'); der = j.el; }
-      }
-      if (der && der.nextSibling !== this.curseur) der.after(this.curseur);
-    },
-    image(t, dt) {
-      if (!this.cible) return;
-      const c = this.cam, g = this.cible, k = 26, am = 2 * Math.sqrt(k) * 0.9, h = Math.min(0.05, dt / 1000);
-      // un léger balancement, pour que l'image ne soit jamais figée
-      const bx = Math.sin(t / 2300) * 30, by = Math.cos(t / 3100) * 18;
-      c.vx += ((g.x + bx - c.x) * k - c.vx * am) * h; c.x += c.vx * h;
-      c.vy += ((g.y + by - c.y) * k - c.vy * am) * h; c.y += c.vy * h;
-      if (coup > 0.99) { c.vz -= 260; coup = 0.98; }
-      coup = Math.max(0, coup - h * 4);
-      c.vz += ((g.z - c.z) * k - c.vz * am) * h; c.z += c.vz * h;
-      c.vr += ((g.ry * 0.75 - c.ry) * k - c.vr * am) * h; c.ry += c.vr * h;
-      c.vrz += ((g.rz * 0.85 - c.rz) * k - c.vrz * am) * h; c.rz += c.vrz * h;
-      const roulis = Math.sin(t / 2700) * 2.2 + c.vx * 0.004 - c.rz;
-      this.monde.style.transform = `rotateZ(${roulis.toFixed(2)}deg) rotateY(${(-c.ry).toFixed(2)}deg) translate3d(${(-c.x).toFixed(1)}px, ${(-c.y).toFixed(1)}px, ${(-c.z).toFixed(1)}px)`;
-    },
-    demonter() { scene.textContent = ''; },
-  };
-
-  // =============================== MÉLANGE ===============================
-  // Chaque ligne est une composition tirée au hasard : mise en page × arrivée des mots × mise en valeur × sortie
-  // × police × mouvement × façon de révéler × mot chanté × plaque de couleur — des centaines de milliers de combinaisons.
-  // La police, le mouvement et la façon de révéler tiennent toute une strophe, pour que ça reste lisible et cohérent.
-  const tirer = (liste, sauf) => { const l = liste.filter((x) => x !== sauf); return l[hasard(l.length)]; };
-  const MX = {
-    dispo: ['centre', 'gauche', 'droite', 'diago', 'pile', 'escalier', 'geant', 'eclate', 'bas'],
-    entree: ['bas', 'haut', 'zoom', 'recul', 'bascule', 'gauche', 'droite', 'tourne', 'profond', 'vrille', 'ressort', 'pluie', 'chute'],
-    accent: ['couleur', 'bloc', 'contour', 'grand', 'barre', 'aucun', 'inverse'],
-    sortie: ['translate(-50%, -160%)', 'translate(-50%, -50%) scale(1.7)', 'translate(-50%, -50%) scale(.3)', 'translate(-170%, -50%)', 'translate(70%, -50%) skewX(-20deg)',
-      'translate(-50%, -50%) rotate(-14deg) scale(.7)', 'translate(-50%, -50%) perspective(700px) rotateX(85deg)', 'translate(-50%, 60%)', 'translate(-50%, -50%) perspective(700px) rotateY(-80deg)'],
-    police: ['titre', 'titre-large', 'serif', 'mono'],
-    mouvement: ['zoom', 'derive', 'tourne', 'fixe', 'respire', 'recule'],
-    mode: ['reveler', 'allumer'],
-    vif: ['couleur', 'saut', 'rien', 'souligne'],
-    courbe: ['cubic-bezier(.16,.9,.2,1)', 'cubic-bezier(.3,1.45,.5,1)', 'cubic-bezier(.6,0,.2,1)'],
-  };
-  const mix = {
-    monter() { this.cur = null; this.theme = null; this.dispo = ''; this.entree = ''; this.couche = null; },
-    themer() {
-      this.theme = { police: tirer(MX.police, this.theme && this.theme.police), mouvement: tirer(MX.mouvement), mode: MX.mode[hasard(2)], majuscules: Math.random() < 0.5 };
-    },
-    ligne(i, par) {
-      const l = par.lignes[i];
-      if (this.cur) sortir(this.cur, MX.sortie[hasard(MX.sortie.length)], 220);
-      if (this.couche) { const c = this.couche; c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).onfinish = () => c.remove(); this.couche = null; }
-      this.cur = null;
-      if (!l || !l.texte) return;
-      if (!this.theme || debutStrophe(par.lignes, i)) this.themer();
-      const th = this.theme;
-      const dispo = this.dispo = tirer(MX.dispo, this.dispo), entree = this.entree = tirer(MX.entree, this.entree);
-      const accent = MX.accent[hasard(MX.accent.length)], vif = MX.vif[hasard(MX.vif.length)];
-      const plaque = false;   // les plaques de couleur pleine : retirées, pas belles
-      // une plaque de couleur pleine derrière la ligne : le texte passe dans la couleur du fond
-      if (plaque) {
-        const c = V.el('div', 'mx-plaque'); c.style.background = couleurRime(l.rime); scene.append(c); this.couche = c;
-        c.animate([{ transform: `scale${hasard(2) ? 'X' : 'Y'}(0)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.7,0,.2,1)' });
-      }
-      const d = V.el('div', `mx p-${th.police} d-${dispo} e-${entree} a-${accent} v-${vif} m-${th.mode}${th.majuscules ? ' maj' : ''}${plaque ? ' sur-plaque' : ''}`);
-      d.style.setProperty('--ez', MX.courbe[hasard(MX.courbe.length)]);
-      d.style.setProperty('--rime', couleurRime(l.rime));
-      const dedans = V.el('div', 'mx-in mv-' + th.mouvement);
-      d.append(dedans);
-      const gros = l.mots.map((w, k) => ({ k, n: petit(w.m) ? 0 : w.m.length })).sort((a, b) => b.n - a.n);
-      const acc = gros[0] ? gros[0].k : -1;
-      const ws = l.mots.map((w, k) => {
-        const e = V.el('span', 'mx-w' + (k === acc ? ' acc' : '') + (petit(w.m) ? ' pt' : ''), w.m);
-        e.style.setProperty('--k', k);
-        dedans.append(e);
-        if (dispo !== 'geant' && dispo !== 'eclate' && k < l.mots.length - 1) dedans.append(' ');
-        return e;
-      });
-      // la taille : selon la longueur de la ligne et la mise en page
-      const W = innerWidth, H = innerHeight, n = Math.max(6, l.texte.length);
-      const base = { centre: 2.3, gauche: 2.6, droite: 2.6, diago: 1.6, pile: 1, escalier: 1.6, geant: 1, eclate: 3, bas: 1.4 }[dispo];
-      let fs = (W * 0.8 * base) / (n * 0.52);
-      if (dispo === 'pile') fs = (H * 0.8) / (l.mots.length * 0.95);
-      if (dispo === 'geant') fs = Math.min(H * 0.32, (W * 0.85) / (Math.max(...l.mots.map((w) => w.m.length)) * 0.55));
-      if (dispo === 'eclate') fs = Math.min(H * 0.1, fs);
-      fs = Math.max(26, Math.min(H * (dispo === 'geant' ? 0.32 : 0.2), fs));
-      d.style.fontSize = fs.toFixed(0) + 'px';
-      // les mots posés à la main pour l'éclaté et le diagonal
-      if (dispo === 'eclate') {
-        const cases = []; for (let y = 0; y < 4; y++) for (let x = 0; x < 3; x++) cases.push([x, y]);
-        for (let a = cases.length - 1; a > 0; a--) { const b = hasard(a + 1); [cases[a], cases[b]] = [cases[b], cases[a]]; }
-        ws.forEach((e, k) => { const [x, y] = cases[k % cases.length]; if (x === 2) e.style.right = (6 + Math.random() * 8) + '%'; else e.style.left = (6 + x * 32 + Math.random() * 8) + '%'; e.style.top = (12 + y * 21 + Math.random() * 5) + '%'; e.style.rotate = (Math.random() * 16 - 8).toFixed(1) + 'deg'; });
-      }
-      if (dispo === 'diago' || dispo === 'escalier') ws.forEach((e, k) => { e.style.marginLeft = dispo === 'diago' ? (k * 0.9).toFixed(1) + 'em' : (k % 2 ? 2.2 : 0) + 'em'; });
-      scene.append(d);
-      // tout tient dans l'écran : une seule mesure, puis une mise à l'échelle
-      let ech = 1;
-      if (dispo !== 'eclate') {
-        const w = dedans.offsetWidth, h = dedans.offsetHeight, vert = dispo === 'vertical';
-        ech = Math.min(dispo === 'geant' ? 1 : 1.7, (W * (vert ? 0.8 : 0.86)) / Math.max(1, vert ? h : w), (H * (vert ? 0.86 : 0.78)) / Math.max(1, vert ? w : h));
-      }
-      d.style.transform = `translate(-50%, -50%) scale(${ech.toFixed(3)})`;
-      this.cur = d; this.ws = ws; this.n = -1; this.v = -1; this.dispo = dispo;
-      if (th.mode === 'allumer') d.animate([{ opacity: 0, transform: `translate(-50%, -50%) scale(${(ech * 0.85).toFixed(3)})` }, { opacity: 1, transform: d.style.transform }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    },
-    mots(i, n, t, l) {
-      if (!this.cur) return;
-      if (n !== this.n) { this.n = n; this.ws.forEach((e, k) => e.classList.toggle('on', k < n)); }
-      const k = n - 1, w = l.mots[k];
-      const v = w && t < w.t + Math.max(w.d, 200) ? k : -1;
-      if (v !== this.v) { if (this.ws[this.v]) this.ws[this.v].classList.remove('vif'); if (this.ws[v]) this.ws[v].classList.add('vif'); this.v = v; }
-    },
-    image() {},
-    demonter() { scene.textContent = ''; },
-  };
-
-  const STYLES = { karaoke, affiche, metro, code, mix };
-  ED.styles = Object.keys(STYLES);
-
-  // ---------- Auto : selon le débit des paroles et l'énergie de la chanson, puis au hasard ----------
-  function choisirStyle(par, p) {
-    const voulu = V.reglages.style;
-    if (STYLES[voulu]) return voulu;
-    let syl = 0, sec = 0;
-    for (const l of par.lignes) if (l.mots && l.texte) { syl += l.mots.reduce((s, w) => s + Math.max(1, (V.plier(w.m).match(/[aeiouy]+/g) || []).length), 0); sec += Math.max(0.5, (l.chante - l.t) / 1000); }
-    const debit = sec ? syl / sec : 3;
-    const energie = +(localStorage.getItem('energie:' + L.cle(p)) || 0.5);
-    let choix = ['karaoke', 'affiche', 'metro', 'code', 'mix', 'mix'];
-    if (debit >= 4.6) choix = ['metro', 'code', 'mix'];
-    else if (energie >= 0.56) choix = ['affiche', 'metro', 'mix'];
-    else if (energie <= 0.4) choix = ['karaoke', 'code', 'mix'];
-    return choix[hasard(choix.length)];
-  }
-
-  // ---------- les transitions entre deux styles : seulement transform et opacity ----------
-  const enTrain = new Set();
-  const TRANSITIONS = {
-    zoom(v, n) { v.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' }); n.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, delay: 140, easing: 'cubic-bezier(.15,.9,.25,1)', fill: 'backwards' }); return 640; },
-    fouet(v, n) { const c = hasard(2) ? 1 : -1; v.animate([{ transform: 'none' }, { transform: `translateX(${-110 * c}vw) skewX(${14 * c}deg)` }], { duration: 380, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards' }); n.animate([{ transform: `translateX(${110 * c}vw) skewX(${14 * c}deg)` }, { transform: 'none' }], { duration: 420, delay: 90, easing: 'cubic-bezier(.12,.9,.2,1)', fill: 'backwards' }); return 520; },
-    chute(v, n) { v.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(70vh) rotate(7deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.55,0,.9,.4)', fill: 'forwards' }); n.animate([{ transform: 'translateY(-90vh)' }, { transform: 'none' }], { duration: 520, delay: 120, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'backwards' }); return 660; },
-    bascule(v, n) { const c = hasard(2) ? 1 : -1; v.animate([{ transform: 'perspective(1200px)', opacity: 1 }, { transform: `perspective(1200px) rotateY(${85 * c}deg)`, opacity: 0 }], { duration: 300, easing: 'cubic-bezier(.5,0,1,.6)', fill: 'forwards' }); n.animate([{ transform: `perspective(1200px) rotateY(${-85 * c}deg)`, opacity: 0 }, { transform: 'perspective(1200px)', opacity: 1 }], { duration: 380, delay: 260, easing: 'cubic-bezier(0,.5,.3,1)', fill: 'backwards' }); return 660; },
-    rideau(v, n) {
-      const r = V.el('div', 'ed-rideau'), c = hasard(2) ? 1 : -1; scene.before(r); n.style.opacity = 0;
-      r.animate([{ transform: `translateX(${-101 * c}%)` }, { transform: 'none' }, { transform: 'none' }, { transform: `translateX(${101 * c}%)` }], { duration: 640, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' }).onfinish = () => r.remove();
-      setTimeout(() => { v.style.opacity = 0; n.style.opacity = 1; }, 300);
-      return 640;
-    },
-    flash(v, n) {
-      const f = V.el('div', 'ed-flash'); scene.after(f);
-      f.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.35 }, { opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' }).onfinish = () => f.remove();
-      v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' });
-      n.animate([{ transform: 'scale(1.12)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 140, easing: 'cubic-bezier(.15,.9,.25,1)', fill: 'backwards' });
-      return 560;
-    },
-    iris(v, n) {
-      const r = V.el('div', 'ed-iris'); scene.after(r);
-      r.animate([{ transform: 'translate(-50%, -50%) scale(0)' }, { transform: 'translate(-50%, -50%) scale(1)', offset: 0.5 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.6 }, { transform: 'translate(-50%, -50%) scale(1.05)', opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).onfinish = () => r.remove();
-      n.style.opacity = 0; setTimeout(() => { v.style.opacity = 0; n.style.opacity = 1; }, 380);
-      return 760;
-    },
-  };
-  let derniereTransition = '', dernierChangement = 0, lignesDepuis = 0, stylePrec = '';
-  function changerStyle(par, t) {
-    const autres = ED.styles.filter((x) => x !== ED.style && x !== stylePrec);
-    if (ED.style !== 'mix' && stylePrec !== 'mix') autres.push('mix', 'mix');   // le Mélange revient souvent
-    const nom = autres[hasard(autres.length)];
-    const noms = Object.keys(TRANSITIONS).filter((x) => x !== derniereTransition);
-    const tr = noms[hasard(noms.length)]; derniereTransition = tr;
-    const vieux = scene, neuf = V.el('div', 'ed-scene');
-    vieux.after(neuf); scene = neuf; enTrain.add(vieux);
-    stylePrec = ED.style; style = STYLES[nom]; ED.style = nom;
-    style.monter(par, ED.piste);
-    const ms = TRANSITIONS[tr](vieux, neuf);
-    setTimeout(() => { vieux.remove(); enTrain.delete(vieux); }, ms + 60);
-    dernierChangement = t; lignesDepuis = 0;
-  }
-  // un début de strophe : après un passage sans voix, un vrai blanc, ou quand les lettres de rime repartent à A
-  function debutStrophe(Ls, i) {
-    const l = Ls[i], p = Ls[i - 1];
-    if (!l || !l.texte || !p) return false;
-    if (!p.texte) return true;
-    if (l.t - (p.fin || p.t) > 1400) return true;
-    return l.rime === 'A' && p.rime && p.rime !== 'A';
-  }
-
-  // ---------- la boucle ----------
-  let style = null, cur = -2, derniere = 0, raf = 0, accueilVu = null;
-  function accueillir(p) {
-    $('#edAccueil .t').textContent = V.titrePropre(p.nom);
-    $('#edAccueil .a').textContent = p.artiste || '';
-    $('#edInfo').textContent = `${V.titrePropre(p.nom)} — ${p.artiste}`;
-  }
+  // =============================== LA PROJECTION ===============================
+  let S = [], raf = 0, reel = 0, avant = 0, der = -1, basse = 0, lente = 0, coup = 0, qualite = 1, lourd = 0, sol = 0;
+  V.ecouter('son', (x) => { basse = x[1]; lente += (basse - lente) * 0.08; if (basse > lente * 1.35 + 0.04) coup = 1; });
+  const sceneA = (t) => { let lo = 0, hi = S.length - 1, r = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (vol(S, m)[0] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
   function image(now) {
-    raf = requestAnimationFrame(image);
-    const dt = Math.min(100, now - (derniere || now)); derniere = now;
-    const par = ED.paroles; if (!par) return;
-    const t = L.position(), Ls = par.lignes;
-    const i = V.paroles.ligneA(par, t + AVANCE);
-    if (i !== cur) {
-      // en Auto, l'edit change de style aux débuts de strophe (ou au plus tard après 8 lignes), jamais deux fois de suite trop vite
-      if (ED.auto && cur >= 0 && i > cur) {
-        lignesDepuis++;
-        if (t - dernierChangement > 9000 && lignesDepuis >= 3 && (debutStrophe(Ls, i) || lignesDepuis >= 8)) changerStyle(par, t);
-      }
-      cur = i; style.ligne(i, par);
-    }
-    const l = Ls[i];
-    if (l && l.mots) { let n = 0; while (n < l.mots.length && l.mots[n].t <= t) n++; style.mots(i, n, t, l); }
-    else if (l) style.mots(i, 0, t, l);
-    style.image(t, dt);
-    // l'accueil : avant la 1re ligne et pendant les longs passages sans voix, avec trois points qui comptent les 3 dernières secondes
-    let suivante = i + 1; while (Ls[suivante] && !Ls[suivante].texte) suivante++;
-    const avant = Ls[suivante] ? Ls[suivante].t - t : Infinity;
-    const chante = l && l.texte && t < (l.chante || l.t) + 1800;
-    const montrer = !chante && avant > 1500;
-    if (montrer !== accueilVu) { accueilVu = montrer; accueil.classList.toggle('cache', !montrer); racine.classList.toggle('calme', montrer); }
-    const allumes = avant < 3000 ? 3 - Math.floor(avant / 1000) : 0;
-    points.forEach((p, k) => p.classList.toggle('on', k < allumes));
+    if (!ED.actif) return; raf = requestAnimationFrame(image);
+    const dt = min(100, now - (avant || now)); avant = now; reel += dt; if (!gl || !S.length) return;
+    // une carte graphique qui peine : on dessine un peu moins fin, plutôt que de saccader
+    lourd = dt > 21 ? lourd + 1 : max(0, lourd - 0.5); if (lourd > 40 && qualite > 0.7) { qualite -= 0.15; lourd = 0; }
+    const W = Math.round(innerWidth * qualite), H = Math.round(innerHeight * qualite); if (toile.width !== W || toile.height !== H) { toile.width = W; toile.height = H; } asp = W / H;
+    const t = L.position(), i = sceneA(t), s = S[i]; coup *= exp(-dt / 170);
+    if (i !== der) { der = i; ED.scene = i; for (const q of S) if (abs(q.i - i) > 3) q.pret = false; }
+    composer(s); if (i) composer(S[i - 1]); if (S[i + 1] && !S[i + 1].pret && avancerLettres(S[i + 1]) && cam.k >= 1) composer(S[i + 1]);
+    filmer(S, i, t, reel); if (reel < 1100) cam.foc *= mel(0.62, 1, sortie(reel / 1100)); const R = qMat(cam.Q); avantCam = [-R[6], -R[7], -R[8]]; nb = 0;
+    const e = doux(cam.k);
+    decorer(s, t, i ? doux(cam.k * 1.6) : 1, coup); ecrire(s, t, 1);
+    if (i) { const v = 1 - doux((cam.k - 0.55) / 0.45); if (v > 0) { decorer(S[i - 1], t, v, coup); ecrire(S[i - 1], t, v, s.tete || s.graine % 2 ? doux((cam.k - 0.08) / 0.8) : 0); } if (s.tete && !s.pause) porte(S, i, t); }
+    if (S[i + 1] && cam.k >= 1 && S[i + 1].pret) decorer(S[i + 1], t, 0.35 * doux((t - s.t) / 1200), coup);   // la suite se devine déjà au loin
+    poussiere(reel, R);
+    // du plus loin au plus proche
+    for (let k = 0; k < nb; k++) ordre[k] = Math.round((80 - prof[k]) * 1000) * 2048 + k;   // la distance et le rang dans un seul nombre : un tri natif, sans rien allouer
+    ordre.subarray(0, nb).sort(); for (let j = 0; j < nb; j++) { const o = (ordre[j] % 2048) * PAS, d = j * PAS; for (let q = 0; q < PAS; q++) trie[d + q] = buf[o + q]; }
+    monterLettres(); gl.viewport(0, 0, W, H); const f = [cam.foc / asp, cam.foc], tA = s.part.teinte, tB = i ? S[i - 1].part.teinte : tA, mc = (a, b) => a.map((v, q) => mel(v, b[q], e));
+    sol = mel(i && S[i - 1].part.decor === 'miroir' && !S[i - 1].pause ? 1 : 0, s.part.decor === 'miroir' && !s.pause ? 1 : 0, e);
+    gl.disable(gl.BLEND); gl.useProgram(PF.p); gl.bindVertexArray(ED.rien); gl.uniformMatrix3fv(PF.u.uR, false, R); gl.uniform2f(PF.u.uF, ...f); gl.uniform3fv(PF.u.uFond, coul.fond);
+    gl.uniform3fv(PF.u.uA, mc(coul.vif[tB], coul.vif[tA])); gl.uniform3fv(PF.u.uB, mc(coul.vif[(tB + 1) % 3], coul.vif[(tA + 1) % 3]));
+    const la = [0, 1, 2].map((q) => -s.M[6 + q] * 0.8 + s.M[q] * 0.5 * s.sens + (q === 1 ? 0.3 : 0)), lb = [0, 1, 2].map((q) => -s.M[6 + q] * 0.6 - s.M[q] * 0.7 * s.sens - (q === 1 ? 0.2 : 0)), no = (v) => { const h = hypot(...v); return v.map((q) => q / h); };
+    const av = i ? S[i - 1] : s, lc = (g, a, b, h) => no([0, 1, 2].map((q) => -g.M[6 + q] * a + g.M[q] * b * g.sens + (q === 1 ? h : 0)));
+    gl.uniform3fv(PF.u.uLa, no(mc(lc(av, 0.8, 0.5, 0.3), no(la)))); gl.uniform3fv(PF.u.uLb, no(mc(lc(av, 0.6, -0.7, -0.2), no(lb)))); gl.uniform1f(PF.u.uSol, sol); gl.uniform1f(PF.u.uCoup, coup); gl.uniform1f(PF.u.uT, floor(reel / 42) % 97);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(PG.p); gl.bindVertexArray(ED.vao); gl.bindBuffer(gl.ARRAY_BUFFER, tampon); gl.bufferSubData(gl.ARRAY_BUFFER, 0, trie, 0, nb * PAS);
+    gl.uniformMatrix3fv(PG.u.uR, false, R); gl.uniform3fv(PG.u.uP, cam.P); gl.uniform2f(PG.u.uF, ...f); gl.uniform1f(PG.u.uNet, cam.net); gl.uniform3fv(PG.u.uFond, coul.fond); gl.uniform1i(PG.u.uLettres, 0); gl.uniform1i(PG.u.uPhotos, 1); gl.uniform1f(PG.u.uGlisse, ((t - s.t) / 1000 * 1.5) % 7 - 3);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6 * COUCHES, nb); ED.plaques = nb; ED.qualite = qualite;
+  }
+  ED.dessiner = () => { cancelAnimationFrame(raf); image(performance.now()); };   // pour les essais
+
+  // les lettres d'une chanson sont préparées quand elle arrive, quelques-unes à la fois, sans gêner l'écran
+  let prepare = 0;
+  function preparer(par, p) {
+    const n = ++prepare, faire = [], vus = new Set(), noter = (q, txt) => { for (const c of LT.couper(txt)) if (c.trim() && !vus.has(q + c)) { vus.add(q + c); if (!LT.connue(q, c)) faire.push([q, c]); } };
+    noter('titre', V.titrePropre(p.nom).toUpperCase()); noter('fin', p.artiste || ''); for (const l of par.lignes) for (const w of l.mots || []) { const pt = petit(w.m) && l.mots.length > 2; noter(pt ? 'fin' : 'titre', pt ? w.m.toLowerCase() : w.m.toUpperCase()); }
+    const suite = () => { if (n !== prepare || !faire.length) return; const x = faire.shift(); LT.lettre(...x); setTimeout(suite, 24); }; setTimeout(suite, 1500);
   }
 
   ED.lancer = (pourquoi) => {
     const p = L.piste, par = V.ecoute.paroles;
-    if (!p || !par || !par.synchro) { if (pourquoi === 'touche') V.dire('Pas de paroles synchronisées pour ce titre : pas d\'edit.'); return false; }
+    if (!p || !par || !par.synchro || !par.lignes.length) { if (pourquoi === 'touche') V.dire('Pas de paroles synchronisées pour ce titre : pas d\'edit.'); return false; }
     if (ED.actif && ED.piste === p) return true;
-    ED.arreter(true);
-    ED.actif = true; ED.piste = p; ED.paroles = par;
-    const nom = choisirStyle(par, p);
-    style = STYLES[nom]; ED.style = nom; ED.auto = !STYLES[V.reglages.style];
-    stylePrec = ''; lignesDepuis = 0; dernierChangement = L.position();
-    for (const v of enTrain) v.remove(); enTrain.clear();
-    V.$$('.ed-scene', racine).forEach((x, k) => { if (k) x.remove(); });
-    scene = $('.ed-scene', racine) || scene; scene.getAnimations().forEach((a) => a.cancel()); scene.style.opacity = 1;
-    scene.textContent = ''; scene.style.opacity = 1; racine.classList.remove('calme'); cur = -2; accueilVu = null;
-    style.monter(par, p);
-    accueillir(p); poserFond(p);
-    document.body.classList.add('veille'); racine.setAttribute('aria-hidden', 'false');
-    V.panneau.fermer();
-    derniere = 0; raf = requestAnimationFrame(image);
-    return true;
+    ED.arreter(true); if (!allumerGL()) { if (pourquoi === 'touche') V.dire('L\'edit a besoin de WebGL 2, que cette carte graphique ne propose pas.'); return false; }
+    if (V.etoffe) V.etoffe.fermer(); V.feuille.fermer();
+    ED.actif = true; ED.piste = p; ED.paroles = par; couleurs(); images(p);
+    ED.graine = ED.graineFixe ?? floor(Math.random() * 1e9); S = ED.scenes = decouper(par, p, ED.graine); der = -1; avant = 0; lourd = 0; reel = 0; V.fond.pause = true;
+    document.body.classList.add('veille'); racine.setAttribute('aria-hidden', 'false'); raf = requestAnimationFrame(image); return true;
   };
-  ED.arreter = (silencieux) => {
-    if (!ED.actif) return;
-    ED.actif = false; cancelAnimationFrame(raf);
-    document.body.classList.remove('veille'); racine.setAttribute('aria-hidden', 'true');
-    setTimeout(() => { if (!ED.actif && style) { style.demonter(); style = null; } }, silencieux ? 0 : 500);
+  ED.arreter = () => {
+    if (!ED.actif) return; ED.actif = false; cancelAnimationFrame(raf); V.fond.pause = false; document.body.classList.remove('veille'); racine.setAttribute('aria-hidden', 'true');
   };
-  // un nouveau titre pendant l'edit : on remonte l'edit pour lui (ou on le quitte s'il n'a pas de paroles)
-  V.sur('paroles', (par) => { if (ED.actif) { ED.arreter(true); if (par && par.synchro) ED.lancer('suite'); } });
-  V.sur('couleurs', () => { if (ED.actif && ED.piste) poserFond(ED.piste); });
+  // un nouveau titre pendant l'edit : un nouveau film pour lui (ou on sort s'il n'a pas de paroles)
+  V.sur('paroles', (par) => { if (par && par.synchro && L.piste) preparer(par, L.piste); if (ED.actif) { ED.arreter(true); if (par && par.synchro) ED.lancer('suite'); } });
+  V.sur('couleurs', () => { if (ED.actif && ED.piste) { couleurs(); images(ED.piste); } });
 })();

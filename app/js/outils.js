@@ -32,6 +32,19 @@ V.dire = (texte, ms = 4200) => {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('visible'), ms);
 };
 
+// Garder une valeur. Quand la mémoire est pleine, on libère des paroles en cache (elles se retéléchargent), jamais tes réglages.
+V.garder = (cle, valeur) => {
+  for (let essai = 0; essai < 6; essai++) {
+    try { localStorage.setItem(cle, valeur); return true; } catch {
+      const par = Object.keys(localStorage).filter((k) => /^par\d*:/.test(k) && k !== cle);
+      if (!par.length) return false;
+      par.slice(0, Math.max(20, par.length >> 2)).forEach((k) => localStorage.removeItem(k));
+    }
+  }
+  return false;
+};
+try { Object.keys(localStorage).filter((k) => /^par[23]?:/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch {}
+
 // Un petit bus d'évènements entre les modules.
 const abonnes = {};
 V.sur = (nom, f) => (abonnes[nom] = abonnes[nom] || []).push(f);
