@@ -9,7 +9,7 @@ Choix de l'utilisateur : un vol en 3D, « vraiment un clip, propre, bien fait »
 - **Sans voix** : la pochette, le titre, et trois points qui comptent les 3 dernières secondes. Jamais d'écran vide.
 - **Passages** : pour entrer dans une nouvelle partie, la caméra traverse une image de l'album ; les lettres de la phrase quittée se dispersent. La fin annonce la chanson suivante.
 - **Coût** : jamais de grande plaque presque vide. Cadres et anneaux sont faits de traits fins (mesuré : 42 contre 52 images/s).
-- **Règles** : fond presque noir, pas de texte vertical, la phrase entière tient toujours dans le cadre, pas de paroles synchronisées = pas d'edit.
+- **Règles** : fond presque noir, pas de texte vertical, la phrase entière tient toujours dans le cadre, pas de paroles synchronisées = l'edit ne se lance pas ; mais s'il est déjà lancé, il reste sur la chanson suivante, avec sa pochette, son titre et ses décors.
 - **Rendu** : `js/lettres.js` fabrique les lettres (champ de distance), `js/edit.js` dessine tout en un seul appel WebGL. Si la carte graphique peine, l'image est calculée un peu moins fin.
 
 L'Étoffe, même jour : plus de texte tissé, le tissu entier sur fond nu, une bande par phrase de haut en bas, et une seule phrase dessous (celle qu'on chante, ou celle que montre la souris).

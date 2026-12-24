@@ -48,7 +48,11 @@
   }
 
   function decouper(par, p, graine) {
-    const S = [], Ls = par.lignes, r = de(graine), ms = p.ms || 0;
+    const S = [], Ls = par ? par.lignes : [], r = de(graine), ms = p.ms || L.duree() || 0;
+    if (!par) {   // pas de paroles : la pochette, le titre et les décors de la chanson, un plan toutes les 11 secondes
+      const total = max(ms, 30000), n = max(1, Math.round((total - 9000) / 11000)), d = (total - 9000) / n; for (let k = 0; k <= n; k++) S.push({ t: k * d, fin: k < n ? (k + 1) * d : total, voix: (k < n ? (k + 1) * d : total) - 1200, pause: k < n ? 'sans' : 'fin', mots: null, cle: V.titrePropre(p.nom).split(/\s+/).sort((a, b) => b.length - a.length)[0] || '' });
+      poserFilm(S, r, p); return S;
+    }
     const pause = (t, fin, role) => S.push({ t, fin, pause: role, mots: null });
     if (Ls[0].t > 900) pause(0, Ls[0].t, 'debut');
     Ls.forEach((l) => {
@@ -56,6 +60,9 @@
       else if (l.fin - l.t > 3200) pause(l.t, l.fin, 'milieu'); else if (S.length) S[S.length - 1].fin = l.fin;
     });
     const der = S[S.length - 1]; if (der && !der.pause) { der.fin = max(der.voix + 1600, 0); pause(der.fin, max(ms, der.fin + 8000), 'fin'); }
+    poserFilm(S, r, p); return S;
+  }
+  function poserFilm(S, r, p) {
     // les refrains : les phrases qui reviennent
     const cle = (s) => V.plier(s.texte || ''), vus = new Map(); S.forEach((s) => { if (s.mots) vus.set(cle(s), (vus.get(cle(s)) || 0) + 1); });
     S.forEach((s) => { s.refrain = !!s.mots && vus.get(cle(s)) > 1; });
@@ -83,7 +90,6 @@
       if (dur / max(1, s.mots ? s.mots.length : 1) < 190 && (f === 'couloir' || f === 'travelling')) f = 'bloc'; if (s.tete && s.refrain && s.mots.length <= 7) f = 'geant';   // trop vite pour courir après les mots
       s.forme = f; s.plan = prendre(r, PLANS, [ePrec]); ePrec = s.plan; s.entree = s.part.entrees[i % 2]; s.vol = prendre(r, VOLS, [vPrec]); vPrec = s.vol; s.sens = r() < 0.5 ? -1 : 1;
     });
-    return S;
   }
 
   // ---------- composer une phrase : ses mots, leur taille et leur place ----------
@@ -325,10 +331,10 @@
     if (s.pause) {
       // un passage sans voix : les images de l'album flottent autour du titre
 rectangle(s, -4.4, 0.1, -0.3, 5, 5, 0.22, 1, voile, 0, coul.encre, 0); if (photo.n > 1) rectangle(s, 6.4, 2.6, -9, 7, 7, -0.4, 1, 0.6 * voile, 0, coul.encre, 1);
-      for (let k = 0; k < 8; k++) rectangle(s, (k % 2 ? 1 : -1) * (17 + (k >> 1) * 2.6), 1.5, -9 - r() * 5, 0.9, 15, 0, 3, voile, 0.3 + coup * 0.4 + 0.15 * sin(t / 800 + k), k % 3 ? g : g2);
+      if (s.pause !== 'sans') for (let k = 0; k < 8; k++) rectangle(s, (k % 2 ? 1 : -1) * (17 + (k >> 1) * 2.6), 1.5, -9 - r() * 5, 0.9, 15, 0, 3, voile, 0.3 + coup * 0.4 + 0.15 * sin(t / 800 + k), k % 3 ? g : g2);
       const th = s.part.theme || ED.theme, D2 = th && th.decor; if (th) champ(s, t, voile * 0.6, D2 === 'neige' ? 'flocon' : th.forme, /^(monte|tombe|passe|scintille|ciel)$/.test(D2) ? D2 : D2 === 'neige' || D2 === 'pluie' ? 'tombe' : 'scintille', 18, teinter(g, th), g2, r);
-      const av = s.fin - t; if (s.pause !== 'fin') for (let k = 0; k < 3; k++) rectangle(s, -1.05 + k * 0.42, -1.75, 0, 0.5, 0.5, 0, 4, voile * (av < 4200 ? 0.9 : 0), av < (3 - k) * 1000 ? 1 : 0.08, g);
-      return;
+      const av = s.fin - t; if (s.pause === 'debut' || s.pause === 'milieu') for (let k = 0; k < 3; k++) rectangle(s, -1.05 + k * 0.42, -1.75, 0, 0.5, 0.5, 0, 4, voile * (av < 4200 ? 0.9 : 0), av < (3 - k) * 1000 ? 1 : 0.08, g);
+      if (s.pause !== 'sans') return;
     }
     objet(s, t, voile, g, g2);
     if (D === 'theme') decorTheme(s, t, voile, s.part.theme, g, g2, r);
@@ -343,7 +349,7 @@ rectangle(s, -4.4, 0.1, -0.3, 5, 5, 0.22, 1, voile, 0, coul.encre, 0); if (photo
     } else if (D === 'anneaux') { const w = max(X * 1.5 + 2, H * 1.4, 7.5); for (let k = 0; k < 6; k++) { const cx = sin(t / 1900 + k * 0.5) * 0.5, cy = cos(t / 2300 + k * 0.5) * 0.4, R = w * 0.86, N = voile < 0.4 ? 24 : 52; for (let q = 0; q < N; q++) { const a = q / N * 2 * PI, b = (q + 1) / N * 2 * PI; lumiere(s.P, s.M, cx + cos(a) * R, cy + sin(a) * R, cx + cos(b) * R, cy + sin(b) * R, (1.5 - k) * 5, voile * 0.9, 0.3 + coup * 0.9 * fort * (k % 2 ? 0.6 : 1), k % 2 ? g : g2); } } }
     else { for (let k = 0; k < 9; k++) rectangle(s, (k % 2 ? 1 : -1) * (X * 2.3 + 5 + (k >> 1) * 3 + r()), H * 0.6 + 1, -13 - r() * 5, 0.7, 11 + r() * 6, 0, 3, voile, 0.25 + coup * 0.5 + 0.15 * sin(t / 700 + k), k % 3 ? g : g2); }
     // une image de l'album au loin, une phrase sur trois : on garde le lien avec le disque
-    if (D !== 'galerie' && D !== 'echo' && s.i % 3 === 1) rectangle(s, -s.sens * (X * 1.9 + 7), 1.2, -8, 6.5, 6.5, s.sens * 0.6, 1, voile * 0.7, 0, coul.encre, s.i % photo.n);
+    if (!s.pause && D !== 'galerie' && D !== 'echo' && s.i % 3 === 1) rectangle(s, -s.sens * (X * 1.9 + 7), 1.2, -8, 6.5, 6.5, s.sens * 0.6, 1, voile * 0.7, 0, coul.encre, s.i % photo.n);
   }
   // la poussière dans la lumière : elle entoure toujours la caméra
   const grains = Array.from({ length: 110 }, (_, k) => { const r = de(k + 5); return [r() * 30, r() * 18, r() * 30, 0.03 + r() * r() * 0.12, r()]; });
@@ -517,28 +523,33 @@ rectangle(s, -4.4, 0.1, -0.3, 5, 5, 0.22, 1, voile, 0, coul.encre, 0); if (photo
     const suite = () => { if (n !== prepare || !faire.length) return; const x = faire.shift(); LT.lettre(...x); setTimeout(suite, 24); }; setTimeout(suite, 1500);
   }
 
-  ED.lancer = (pourquoi) => {
-    const p = L.piste, par = V.ecoute.paroles;
-    if (!p || !par || !par.synchro || !par.lignes.length) { if (pourquoi === 'touche') V.dire('Pas de paroles synchronisées pour ce titre : pas d\'edit.'); return false; }
-    if (ED.actif && ED.piste === p) return true;
+  const chantable = (par) => !!(par && par.synchro && par.lignes.length);
+  ED.lancer = (pourquoi, suite) => {
+    const p = L.piste, par = pourquoi === 'suite' ? suite : V.ecoute.paroles, bon = chantable(par);
+    if (!p || (!bon && pourquoi !== 'suite')) { if (pourquoi === 'touche') V.dire('Pas de paroles synchronisées pour ce titre : pas d\'edit.'); return false; }
+    if (ED.actif && ED.piste === p && pourquoi !== 'suite') return true;
     if (pourquoi === 'suite' && ED.actif) cancelAnimationFrame(raf); else ED.arreter(); if (!allumerGL()) { if (pourquoi === 'touche') V.dire('L\'edit a besoin de WebGL 2, que cette carte graphique ne propose pas.'); return false; }
     if (V.etoffe) V.etoffe.fermer(); V.feuille.fermer();
-    ED.actif = true; ED.piste = p; ED.paroles = par; couleurs(); images(p);
+    ED.actif = true; ED.piste = p; ED.paroles = bon ? par : null; couleurs(); images(p);
     ED.graine = ED.graineFixe ?? floor(Math.random() * 1e9); S = ED.scenes = decouper(par, p, ED.graine); der = -1; avant = 0; lourd = 0; reel = 0; ED.fige = null; V.fond.pause = true; racine.classList.remove('noir');
     document.body.classList.add('veille'); racine.setAttribute('aria-hidden', 'false'); raf = requestAnimationFrame(image); return true;
   };
   ED.arreter = () => {
-    ED.suite = false; if (!ED.actif) return; ED.actif = false; ED.fige = null; cancelAnimationFrame(raf); V.fond.pause = false; document.body.classList.remove('veille'); racine.setAttribute('aria-hidden', 'true');
+    if (!ED.actif) return; ED.actif = false; ED.fige = null; cancelAnimationFrame(raf); V.fond.pause = false; document.body.classList.remove('veille'); racine.setAttribute('aria-hidden', 'true');
   };
-  // La chanson suivante pendant l'edit : l'image se fige et fond au noir, puis le film de la nouvelle chanson s'ouvre.
-  // Sans paroles, on revient à l'écran de la chanson, et l'edit reprendra au titre d'après.
+  // La chanson suivante pendant l'edit : on reste dans l'edit. L'image se fige et fond au noir, puis le film de la nouvelle
+  // chanson s'ouvre. Sans paroles synchronisées (ou si elles tardent), c'est le film des images ; dès qu'elles arrivent, un
+  // fondu passe à celui des paroles. Seules la fin de la liste et une chanson qui ne part pas rendent l'écran.
   let noir = 0;
-  V.sur('piste', (p) => { if (!ED.actif) return; if (!p) { ED.arreter(); return; } ED.fige = dernier; noir = performance.now(); racine.classList.add('noir'); });
-  V.sur('fini', () => ED.arreter());
+  V.sur('piste', (p) => {
+    if (!ED.actif) return; if (!p) { ED.arreter(); return; } ED.fige = dernier; noir = performance.now(); racine.classList.add('noir');
+    setTimeout(() => { if (ED.actif && L.piste === p && ED.piste !== p) ED.lancer('suite', null); }, 1100);
+  });
+  V.sur('fini', () => ED.arreter()); V.sur('rate', () => ED.arreter());
   V.sur('paroles', async (par) => {
-    const p = L.piste, bon = par && par.synchro && par.lignes.length; if (bon && p) preparer(par, p);
-    if (ED.actif && ED.piste !== p) { await V.attendre(max(0, 650 - (performance.now() - noir))); if (!ED.actif || L.piste !== p) return; if (bon) { ED.lancer('suite'); return; } ED.arreter(); racine.classList.remove('noir'); ED.suite = true; }
-    else if (!ED.actif && ED.suite && bon) ED.lancer('suite');
+    const p = L.piste, bon = chantable(par); if (bon && p) preparer(par, p); if (!ED.actif || !p || (ED.piste === p && (ED.paroles || !bon))) return;
+    if (ED.piste === p) { noir = performance.now(); racine.classList.add('noir'); }
+    await V.attendre(max(0, 650 - (performance.now() - noir))); if (ED.actif && L.piste === p && !(ED.piste === p && ED.paroles)) ED.lancer('suite', bon ? par : null);
   });
   V.sur('couleurs', () => { if (ED.actif && ED.piste && ED.fige == null) { couleurs(); images(ED.piste); } });
 })();

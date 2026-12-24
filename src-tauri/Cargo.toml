@@ -1,6 +1,6 @@
 [package]
 name = "volta"
-version = "2.1.1"
+version = "2.1.2"
 description = "Tes chansons en grand, avec leurs paroles."
 edition = "2021"
 

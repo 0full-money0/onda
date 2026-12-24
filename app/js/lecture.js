@@ -89,7 +89,7 @@
       else if (p === 'premium') V.dire('Spotify demande un compte Premium pour jouer depuis une autre app.');
       else if (p === 'aucune') { V.dire('Choisis ta plateforme dans les réglages pour écouter.'); V.emettre('ouvrir-panneau', 'reglages'); }
       else V.dire(`Le titre n'a pas pu démarrer (${p}).`);
-      caler(0, false);
+      caler(0, false); V.emettre('rate');
     }
   };
   L.basculer = async () => {
