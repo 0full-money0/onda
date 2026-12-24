@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 /// Le son du PC, en quatre mesures : niveau, basses (< 150 Hz), aigus (pente du signal), bande de la voix (300–3 400 Hz).
+/// En cinquième, les mêmes basses, aigus et voix par tranches de 10 ms : c'est là-dedans que `rythme.js` trouve le tempo.
 pub fn son(app: AppHandle) {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
     let hote = cpal::default_host();
@@ -23,6 +24,10 @@ pub fn son(app: AppHandle) {
     // sommes : niveau, basses, aigus, voix, nombre d'échantillons
     let somme = Arc::new(Mutex::new(([0f32; 4], 0u32, Instant::now())));
     let s2 = somme.clone();
+    let tranches = Arc::new(Mutex::new(Vec::<[f32; 3]>::with_capacity(64)));
+    let t2 = tranches.clone();
+    let par_tranche = (cfg.sample_rate().0 / 100).max(1);
+    let (mut fin, mut nf) = ([0f32; 3], 0u32);
     let (mut bas, mut avant, mut vb, mut vh) = (0f32, 0f32, 0f32, 0f32);
     let flux = dev.build_input_stream(
         &cfg.config(),
@@ -41,6 +46,18 @@ pub fn son(app: AppHandle) {
                 a[2] += d * d;
                 a[3] += vh * vh;
                 n += 1;
+                fin[0] += bas * bas;
+                fin[1] += d * d;
+                fin[2] += vh * vh;
+                nf += 1;
+                if nf >= par_tranche {
+                    let mut t = t2.lock().unwrap();
+                    if t.len() < 64 {
+                        t.push(fin.map(|x| (x / nf as f32).sqrt()));
+                    }
+                    fin = [0.0; 3];
+                    nf = 0;
+                }
             }
             let mut g = s2.lock().unwrap();
             for i in 0..4 {
@@ -79,7 +96,8 @@ pub fn son(app: AppHandle) {
         } else {
             muet = false;
         }
-        let _ = app.emit("son", json!([l, b, h, v]));
+        let t: Vec<[f32; 3]> = std::mem::take(&mut *tranches.lock().unwrap());
+        let _ = app.emit("son", json!([l, b, h, v, t]));
     }
 }
 

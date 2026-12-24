@@ -130,11 +130,12 @@
     for (let i = i0; i <= i1; i++) { const w = (S[i + 1] ? F(S[i + 1]) : 1) - F(S[i]); if (w > 1e-7) R.set(S[i], w); } return R;
   }
   const cam = { P: [0, 0, 0], Q: [0, 0, 0, 1], net: 8, foc: FOC }, sceneA = (t) => { let lo = 0, hi = S.length - 1, r = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (S[m].b <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
-  ED.camera = cam; ED.essai = { filmer: (t) => filmer(t, 0), sceneA, composer, qMat, asp: () => asp, S: () => S };
+  ED.camera = cam; ED.essai = { filmer: (t) => filmer(t, 0), sceneA, composer, qMat, asp: () => asp, S: () => S, forcer: (b, s) => { swing = s ?? 0; bat = b; pouls = 0; }, rythme: () => ({ bat, swing, sur, pouls, fort, elan, cadence }) };
   function filmer(t, reel) {
     const v = [0, 0, 0, 0, 0, 0, 0, 0], pres = presences(t, DEMI); for (const [s, w] of pres) { composer(s); const c = cible(s, t); for (let n = 0; n < 8; n++) v[n] += c[n] * w; }
     v[0] += sin(reel * 0.00031) * 0.08; v[1] += cos(reel * 0.00041) * 0.05;   // un souffle, jamais une secousse
-    const d = [v[3] - v[0], v[4] - v[1], v[5] - v[2]], h = hypot(d[0], d[2]); cam.P = [v[0], v[1], v[2]]; cam.net = v[7]; cam.foc = FOC * (1 + coup * 0.012);
+    const pas = sin(PI / 2 * bat) * swing, k = v[7] / 8; v[0] += pas * 0.2 * k; v[3] += pas * 0.05 * k; v[1] -= (0.5 - 0.5 * cos(2 * PI * bat)) * swing * 0.05 * k; v[6] += pas * 0.009;   // elle se balance : un temps à gauche, un temps à droite
+    const d = [v[3] - v[0], v[4] - v[1], v[5] - v[2]], h = hypot(d[0], d[2]); cam.P = [v[0], v[1], v[2]]; cam.net = v[7]; cam.foc = FOC * (1 + pouls * 0.016 + (coup - pouls) * 0.01 - elan * 0.035);
     cam.Q = qMul(qMul(qAxe(0, 1, 0, Math.atan2(-d[0], -d[2])), qAxe(1, 0, 0, Math.atan2(d[1], h))), qAxe(0, 0, 1, v[6])); return pres;
   }
   // Les mondes, les objets et les couleurs passent encore plus lentement de l'un à l'autre : 5 secondes de fondu.
@@ -167,12 +168,13 @@
       const l = s.lignes && s.lignes[m.j], deb = l ? max(l.t - 1900, s.b - 1000) : m.t - 700, suivante = l && s.lignes[m.j + 1], chante = t - m.t;
       const pose = (t - deb - (m.u || 0) * 260) / 1300; if (pose <= 0) continue; const q = (1 - borne(pose, 0, 1)) ** 3, vu = doux(pose * 1.5);
       const fini = suivante ? doux((t - max(suivante.t, l.chante || 0)) / 1000) : 0, dit = !s.pause && s.touche && s.touche.k === m.k, vif = s.pause ? 0 : doux((chante + 120) / 260) * (1 - doux((chante - m.d) / 1000));
+      const ici = s.pause ? 0.5 : 0.35 + 0.65 * doux((chante + 200) / 400), saut = swing * 0.1 * m.S * ici * sin(PI * min(1, mod(bat - (m.u || 0) * 0.4, 1) / 0.5)) ** 2, gros = 1 + pouls * 0.022 + vif * fort * 0.05;   // à chaque temps une vague traverse la phrase, puis la ligne redevient droite ; le mot chanté est plus grand quand la chanson est forte
       const cle = dit ? teinter(A.a, s.touche.th) : A.a, base = m.c === 'accent' ? A.a : coul.encre, rgb = [0, 1, 2].map((n) => mel(base[n], cle[n], dit ? max(vif, doux(chante / 300) * 0.85) : vif * 0.7));
       for (const e of m.g) {
         if (e.vide) continue; const lu = doux((chante - e.j * min(m.d * 0.7, 700) + 130) / 300), al = s.pause ? vu : vu * mel(mel(0.34, 1, lu), 0.5, fini);
         let x = 0, y = 0, z = 0; if (ent === 'avance') z = -2.6 * q; else if (ent === 'leve') y = -0.75 * q; else if (ent === 'ouvre') x = m.X * 0.24 * q + (e.j - 0.5) * 0.4 * q; else x = 1.3 * g * q;
-        z += (lu * 0.12 + vif * sin(borne((chante + 80) / 700, 0, 1) * PI) * 0.16) * m.S; const S1 = m.S, h = C2 * S1;
-        plaque(place(s, m.X + e.x + x + (cx / LT.CORPS - e.l / 2) * S1, m.Y + y + cy / LT.CORPS * S1, z), mul(s.M, h, 0, 0), mul(s.M, 0, h, 0), mul(s.M, 0, 0, -(m.p === 'fin' ? 0.02 : 0.09) * S1 * lu), [e.c.u, e.c.v, uv, uv], 0, al * voile, vif * 0.7, 0, rgb);
+        z += (lu * 0.12 + vif * sin(borne((chante + 80) / 700, 0, 1) * PI) * 0.16) * m.S; const S1 = m.S * gros, h = C2 * S1; x += e.x * (gros - 1); y += saut;
+        plaque(place(s, m.X + e.x + x + (cx / LT.CORPS - e.l / 2) * S1, m.Y + y + cy / LT.CORPS * S1, z), mul(s.M, h, 0, 0), mul(s.M, 0, h, 0), mul(s.M, 0, 0, -(m.p === 'fin' ? 0.02 : 0.09) * S1 * lu), [e.c.u, e.c.v, uv, uv], 0, al * voile, vif * (0.55 + 0.3 * fort + pouls * 0.5), 0, rgb);
       }
     }
   }
@@ -191,42 +193,56 @@
   function champ(th, poids, A, R) {
     const D = th.decor, nom = D === 'neige' ? 'flocon' : D === 'ciel' ? 'eclat' : D === 'mer' || D === 'pluie' ? 'goutte' : th.forme, r = de(th.forme.length * 97 + 5), g = teinter(A.a, th), v = D === 'neige' || D === 'pluie' || D === 'tombe' ? -1 : D === 'ciel' ? 0 : 1, c0 = LT.lettre('forme', nom), u = LT.C / LT.COTE;
     for (let k = 0; k < 26; k++) {
-      const a = r(), b = r(), c = r(), d = r(), y = mod(b * 16 + flot * v * (0.35 + d * 0.5) - cam.P[1], 16) - 8, x = mod(a * 44 + sin(flot * 0.3 + k) * 0.8 - cam.P[0], 44) - 22, z = mod(c * 34 - cam.P[2], 34) - 34, loin = -z;
-      const al = poids * 0.8 * doux((loin - 9) / 6) * doux((34 - loin) / 8) * doux((8 - abs(y)) / 3) * (0.35 + 0.35 * (0.5 + 0.5 * sin(flot * (0.5 + d) + a * 20))), w = (0.28 + d * 0.5) * LT.C / (LT.C - 2 * LT.MARGE) / 2, o = sin(flot * 0.25 + k) * 0.5, p = cos(o) * w, q = sin(o) * w;
-      plaque([cam.P[0] + x, cam.P[1] + y, cam.P[2] + z], [R[0] * p + R[3] * q, R[1] * p + R[4] * q, R[2] * p + R[5] * q], [R[3] * p - R[0] * q, R[4] * p - R[1] * q, R[5] * p - R[2] * q], NUL, [c0.u, c0.v, u, u], 0, al, coup * 0.2, k % 3 ? 0 : 1, k % 4 ? g : coul.encre);
+      const a = r(), b = r(), c = r(), d = r(), y = mod(b * 16 + flot * v * (0.35 + d * 0.5) - cam.P[1], 16) - 8, x = mod(a * 44 + sin(flot * 0.3 + k) * 0.8 + sin(PI / 2 * bat) * swing * 0.35 - cam.P[0], 44) - 22, z = mod(c * 34 - cam.P[2], 34) - 34, loin = -z;
+      const al = poids * 0.8 * doux((loin - 9) / 6) * doux((34 - loin) / 8) * doux((8 - abs(y)) / 3) * (0.35 + 0.35 * (0.5 + 0.5 * sin(flot * (0.5 + d) + a * 20))), w = (0.28 + d * 0.5) * (1 + (k + floor(bat + 0.12)) % 2 * pouls * 0.35) * LT.C / (LT.C - 2 * LT.MARGE) / 2, o = sin(flot * 0.25 + k) * 0.5, p = cos(o) * w, q = sin(o) * w;
+      plaque([cam.P[0] + x, cam.P[1] + y, cam.P[2] + z], [R[0] * p + R[3] * q, R[1] * p + R[4] * q, R[2] * p + R[5] * q], [R[3] * p - R[0] * q, R[4] * p - R[1] * q, R[5] * p - R[2] * q], NUL, [c0.u, c0.v, u, u], 0, al, coup * 0.35, k % 3 ? 0 : 1, k % 4 ? g : coul.encre);
     }
   }
-  // la ville : des tours en traits fins, dont la hauteur suit le son comme un égaliseur
+  // la ville : une avenue de tours en traits fins, posées sur l'eau de chaque côté de la phrase, dont la hauteur suit le son comme un égaliseur
   function ville(poids, A) {
     const M = [1, 0, 0, 0, 1, 0, 0, 0, 1], z0 = Math.ceil(cam.P[2] / 5);
     for (let n = 1; n < 9; n++) for (const c of [-1, 1]) {
-      const id = (n - z0) * 2 + (c > 0 ? 1 : 0), r = de(id * 7919), z = (z0 - n) * 5, w = 2.4 + r() * 1.8, x = c * (7.5 + r() * 7), h = 3 + r() * 4 + (lisse[floor(r() * 4)] * 5 + vie * 2) * (0.5 + r()), bas = -4.2, P = [x + cam.P[0] * 0.55, 0, z], a = poids * 0.62 * doux((cam.P[2] - z) / 6), g = id % 3 ? A.a : A.b;
+      const id = (n - z0) * 2 + (c > 0 ? 1 : 0), r = de(id * 7919), z = (z0 - n) * 5, w = 2.4 + r() * 1.8, loin = cam.P[2] - z, x = c * (3.5 + r() * 4 + loin * (0.42 + r() * 0.4)), h = 3 + r() * 4 + (lisse[floor(r() * 4)] * 5 + vie * 2) * (0.5 + r()), bas = -3.45, P = [x + cam.P[0], 0, z], a = poids * 0.62 * doux((loin - 3) / 9) * (0.3 + 0.7 * doux((abs(x) / max(4, loin) - 0.45) / 0.25)), g = id % 3 ? A.a : A.b;
       lumiere(P, M, -w / 2, bas, -w / 2, bas + h, 0, a, 0.12, g); lumiere(P, M, -w / 2, bas + h, w / 2, bas + h, 0, a, 0.2 + coup * 0.3, g); lumiere(P, M, w / 2, bas + h, w / 2, bas, 0, a, 0.12, g);
-      const k = LT.lettre('forme', 'carreau'), u = LT.C / LT.COTE; for (let e = 0; e < 7; e++) for (let f = 0; f < 3; f++) { const v = r(); if (v < 0.5 || bas + 0.9 + e * 1.1 > bas + h - 0.4) continue; plaque([P[0] + (f - 1) * w * 0.28, bas + 0.9 + e * 1.1, z], [0.36, 0, 0], [0, 0.36, 0], NUL, [k.u, k.v, u, u], 0, a * (0.3 + 0.5 * v) * (0.8 + 0.2 * sin(flot * 0.4 + v * 40)), 0, 0, v > 0.86 ? coul.encre : g); }
+      const k = LT.lettre('forme', 'carreau'), u = LT.C / LT.COTE; for (let e = 0; e < 7; e++) for (let f = 0; f < 3; f++) { const v = r(); if (v < 0.5 || bas + 0.9 + e * 1.1 > bas + h - 0.4) continue; plaque([P[0] + (f - 1) * w * 0.28, bas + 0.9 + e * 1.1, z], [0.36, 0, 0], [0, 0.36, 0], NUL, [k.u, k.v, u, u], 0, a * (0.3 + 0.5 * v) * (0.8 + 0.2 * sin(flot * 0.4 + v * 40)) * (1 + (mod(floor(v * 97) + floor(bat + 0.12), 4) === 0 ? 1.6 * pouls : -0.25 * swing)), 0, 0, v > 0.86 ? coul.encre : g); }
     }
   }
   // un passage sans voix : la pochette et le titre, posés dans le même paysage
   function disque(s, t, voile, A) {
-    const k = doux((t - s.b + 900) / 1600) * voile; rectangle(s, -4.1, 0.1, -0.3, 4.8, 4.8, 0.2, 1, k, 0, coul.encre, photo.n > 1 && s.i % 2 ? 1 : 0);
+    const k = doux((t - s.b + 900) / 1600) * voile; rectangle(s, -4.1, 0.1, -0.3, 4.8 * (1 + pouls * 0.028), 4.8 * (1 + pouls * 0.028), 0.2 + sin(PI / 2 * bat) * swing * 0.05, 1, k, 0, coul.encre, photo.n > 1 && s.i % 2 ? 1 : 0);
     const av = s.fin - t; if ((s.pause === 'debut' || s.pause === 'milieu') && s.fin - s.t > 3600) for (let n = 0; n < 3; n++) rectangle(s, -0.95 + n * 0.42, -1.75, 0, 0.46, 0.46, 0, 4, voile * doux((4200 - av) / 700), 0.08 + 0.8 * doux(((3 - n) * 1000 - av) / 400 + 0.5), A.a);
   }
   // la poussière dans la lumière : elle entoure toujours la caméra
   const grains = Array.from({ length: 90 }, (_, k) => { const r = de(k + 5); return [r() * 30, r() * 18, r() * 30, 0.03 + r() * r() * 0.1, r()]; });
   function poussiere(R, A) {
-    for (const q of grains) { const c = [cam.P[0] + mod(q[0] - cam.P[0] + flot * 0.12, 30) - 15, cam.P[1] + mod(q[1] - cam.P[1] + flot * 0.08, 18) - 9, cam.P[2] + mod(q[2] - cam.P[2], 30) - 15], w = q[3]; plaque(c, [R[0] * w, R[1] * w, R[2] * w], [R[3] * w, R[4] * w, R[5] * w], NUL, TOUT, 5, 0.45 * (0.4 + q[4] * 0.6), 0, 0, q[4] > 0.6 ? A.a : coul.encre); }
+    for (const q of grains) { const c = [cam.P[0] + mod(q[0] - cam.P[0] + flot * 0.12, 30) - 15, cam.P[1] + mod(q[1] - cam.P[1] + flot * 0.2, 18) - 9, cam.P[2] + mod(q[2] - cam.P[2], 30) - 15], w = q[3] * (1 + pouls * 0.5); plaque(c, [R[0] * w, R[1] * w, R[2] * w], [R[3] * w, R[4] * w, R[5] * w], NUL, TOUT, 5, (0.3 + lisse[2] * 0.3 + pouls * 0.4) * (0.4 + q[4] * 0.6), 0, 0, q[4] > 0.6 ? A.a : coul.encre); }
   }
 
   // =============================== LE SON ===============================
   // Les 8 dernières secondes de son, 30 mesures par seconde : niveau, basses, aigus, voix. Le paysage les lit : ce qu'on
   // entend naît près de la caméra et s'éloigne vers l'horizon.
-  const MEM = 256, memoire = new Uint8Array(MEM * 4), lisse = [0, 0, 0, 0], haut = [0.08, 0.15, 0.08, 0.08], brut = [0, 0, 0, 0]; let caseSon = 0, vie = 0.3, flot = 0, lente = 0, coup = 0, choc = 0;
+  const MEM = 256, memoire = new Uint8Array(MEM * 4), lisse = [0, 0, 0, 0], haut = [0.08, 0.15, 0.08, 0.08], brut = [0, 0, 0, 0]; let caseSon = 0, vie = 0.3, flot = 0, lente = 0, coup = 0, choc = 0, libre = 0;
   V.ecouter('son', (x) => {
     for (let q = 0; q < 4; q++) { haut[q] = max(haut[q] * 0.9995, x[q], 0.02); brut[q] = borne(x[q] / haut[q], 0, 1); }   // chaque mesure est comparée au plus fort entendu : doux ou fort, la chanson remplit le paysage
     if (!ED.actif) return; lente += (brut[1] - lente) * 0.07; if (brut[1] > lente * 1.3 + 0.08) choc = 1;
   });
+  // Le rythme : « bat » compte les temps de la chanson (12,5 = entre le 12e et le 13e), prévus par rythme.js. « swing » dit de combien
+  // tout bouge : il monte avec le volume et retombe à zéro quand le tempo n'est pas net. « pouls » vaut 1 pile sur le temps.
+  let bat = 0, swing = 0, sur = 0, pouls = 0, fort = 0.3, lent = 0.3, elan = 0, cadence = 1, un = 0;
+  function battre(now, dt) {
+    const B = V.rythme; bat = ED.essaiBat ?? B.temps(now); un = B.un; const net = L.joue ? doux((B.sur - 0.22) / 0.3) : 0; sur += ((ED.essaiSur ?? net) - sur) * (1 - exp(-dt / 700));
+    const v = L.joue ? brut[0] : 0; fort += (v - fort) * (1 - exp(-dt / (v > fort ? 260 : 800))); lent += (v - lent) * (1 - exp(-dt / 7000));
+    elan += (borne((fort - lent) * 2.4, 0, 1) - elan) * (1 - exp(-dt / 900));   // la chanson vient de monter : le refrain qui part, la batterie qui entre
+    swing = sur * (0.22 + 0.78 * doux(fort * 1.25)); const f = bat - floor(bat), acc = mod(floor(bat + 0.12), 4) === un ? 1 : 0.68; pouls = swing * acc * max(exp(-f * 4.2) * (1 - doux((f - 0.7) / 0.18)), doux((f - 0.86) / 0.14));
+    cadence += ((sur > 0.3 && B.bpm ? borne(B.bpm / 108, 0.62, 1.5) : 1) - cadence) * (1 - exp(-dt / 2500));
+  }
+  const faisceaux = new Float32Array(5);
   function ecouterSon(now, dt) {
+    battre(now, dt);
+    for (let i = 0; i < 5; i++) { const but = (0.12 + lisse[[1, 3, 0, 3, 2][i]] * 0.55) * (0.35 + 0.65 * fort) * (1 - swing * 0.35) + (mod(i * 2 + floor(bat + 0.12), 5) < 2 ? pouls * 0.85 : 0) + elan * 0.25; faisceaux[i] += (but - faisceaux[i]) * (1 - exp(-dt / (but > faisceaux[i] ? 70 : 380))); }
     const k = 1 - exp(-dt / 110); for (let q = 0; q < 4; q++) { lisse[q] += ((L.joue ? brut[q] : 0) - lisse[q]) * k; } vie += ((L.joue ? brut[0] : 0.1) - vie) * (1 - exp(-dt / 2600));
-    choc *= exp(-dt / 320); coup += (choc - coup) * (1 - exp(-dt / 95)); flot += dt / 1000 * (0.55 + vie * 0.9);   // le monde bouge plus vite quand la chanson monte
+    choc *= exp(-dt / 320); libre += (choc - libre) * (1 - exp(-dt / 95)); coup = max(libre * (1 - sur * 0.75), pouls);   // le temps prévu d'abord ; sans tempo net, les basses en direct
+    flot += dt / 1000 * (0.4 + vie * 0.75 + elan * 0.5) * cadence * (1 + swing * 1.1 * (cos(2 * PI * (bat - 0.12)) * 0.6 + pouls * 0.5));   // le monde avance à la vitesse de la chanson, plus loin quand elle est forte, et pousse sur chaque temps
     const fin = floor(now * 0.03); if (fin - caseSon > MEM) caseSon = fin - MEM; while (caseSon < fin) { caseSon++; const o = mod(caseSon, MEM) * 4; for (let q = 0; q < 4; q++) memoire[o + q] = lisse[q] * 255; }
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tS); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MEM, 1, gl.RGBA, gl.UNSIGNED_BYTE, memoire); return now * 0.03 - 1.5;
   }
@@ -291,12 +307,14 @@
   const VF = `#version 300 es
   out vec2 q; void main() { q = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(q, 0., 1.); }`;
   const FF = `#version 300 es
-  precision highp float; in vec2 q; out vec4 s; uniform mat3 uR; uniform vec2 uF; uniform vec3 uFond, uA, uB, uLa, uLb; uniform float uSol, uCoup, uT;
+  precision highp float; in vec2 q; out vec4 s; uniform mat3 uR; uniform vec2 uF; uniform vec3 uFond, uA, uB, uLa, uLb; uniform float uSol, uCoup, uT, uFort, uPas; uniform float uFx[5];
   void main() {
     vec3 d = normalize(uR * vec3(q / uF, -1.));
     vec3 c = mix(vec3(dot(uFond, vec3(.33))), uFond, .7) * (.2 + .16 * smoothstep(-.5, .7, d.y));
-    c += uA * pow(max(dot(d, uLa), 0.), 9.) * (.26 + uCoup * .08) + uB * pow(max(dot(d, uLb), 0.), 12.) * .2;
-    float ho = exp(-abs(d.y + .03) * 9.); c += uA * ho * uSol * .34; c *= mix(1., .55 + .45 * smoothstep(-.04, .02, d.y), uSol);
+    c += uA * pow(max(dot(d, uLa), 0.), 9.) * (.16 + uFort * .16 + uCoup * .12) + uB * pow(max(dot(d, uLb), 0.), 12.) * .2;
+    // cinq faisceaux doux derrière l'horizon : ils se balancent avec la mesure et s'allument tour à tour sur les temps
+    if (d.y > -.1) { float az = atan(d.x, -d.z), ha = smoothstep(-.06, .1, d.y) * exp(-d.y * 2.6); for (int i = 0; i < 5; i++) { float k = float(i) - 2., la = .035 + max(d.y, 0.) * .13, x = (az - k * .36 - (k * .3 + uPas * .16) * d.y) / la; c += mix(uA, uB, float(i) * .25) * exp(-x * x) * ha * uFx[i] * .3; } }
+    float ho = exp(-abs(d.y + .03) * 9.) ; c += uA * exp(-abs(d.y + .02) * 16.) * (.05 + uCoup * .16); c += uA * ho * uSol * .34; c *= mix(1., .55 + .45 * smoothstep(-.04, .02, d.y), uSol);
     c *= 1. - .42 * dot(q, q) * .5;
     c += (fract(sin(dot(gl_FragCoord.xy + uT, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .022;                      // le grain du film
     s = vec4(max(c, 0.), 1.);
@@ -304,46 +322,48 @@
   // ---------- le paysage : une seule grille, pliée selon le monde ----------
   const VM = `#version 300 es
   precision highp float; precision highp int;
-  layout(location=0) in vec2 a; uniform int uMonde; uniform mat3 uR; uniform vec3 uP; uniform vec2 uF; uniform float uT, uTete, uVie; uniform sampler2D uSon;
+  layout(location=0) in vec2 a; uniform int uMonde; uniform mat3 uR; uniform vec3 uP; uniform vec2 uF; uniform float uT, uTete, uVie, uBat, uSwing, uUn; uniform sampler2D uSon;
   out vec3 m; out vec2 g; out float loin, h; out vec4 son;
   float al(vec2 p) { p = fract(p * vec2(.1031, .11369)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x * 7.13); }
   float br(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(al(i), al(i + vec2(1., 0.)), f.x), mix(al(i + vec2(0., 1.)), al(i + 1.), f.x), f.y); }
   vec4 entendu(float s) { return textureLod(uSon, vec2((uTete - s * 30.) / ${MEM}., .5), 0.); }
+  float onde(float l) { float x = uBat - l / 13., f = fract(x); return (exp(-f * 6.5) * (1. - smoothstep(.75, .9, f)) + smoothstep(.9, 1., f)) * (abs(mod(floor(x + .1) - uUn, 4.)) < .5 ? 1. : .62) * uSwing * smoothstep(60., 20., l); }   // elle part de nous sur le temps et file vers l'horizon
   void main() {
     g = a; h = 0.;
     if (uMonde < 2) {                                       // les crêtes et la mer : un sol qui file vers l'horizon
       float z = floor(uP.z / .8) * .8 - (1. - a.y) * 64. + 3.2, x = (a.x - .5) * 84. * mix(1., .6, a.y) + floor(uP.x); loin = uP.z - z; son = entendu(max(loin, 0.) * .075);
-      if (uMonde == 0) { float n = br(vec2(x * .17, z * .15)) * .65 + br(vec2(x * .43 + 9., z * .37)) * .35, v = smoothstep(2., 15., abs(x - uP.x * .8)); h = v * (n * n * (3.2 + uVie * 3.4) + n * son.y * 2.6 + son.x * .7); m = vec3(x, -3.7 + h, z); }
-      else { h = (sin(x * .34 + uT * .8) + sin(z * .52 - uT * .9 + x * .12) + br(vec2(x * .5, z * .5 - uT * .5)) * 1.4) * (.1 + son.y * .16 + uVie * .05); m = vec3(x, -3.4 + h, z); }
+      if (uMonde == 0) { float n = br(vec2(x * .17, z * .15)) * .65 + br(vec2(x * .43 + 9., z * .37)) * .35, v = smoothstep(2., 15., abs(x - uP.x * .8)); h = v * (n * n * (3.2 + uVie * 3.4) + n * son.y * 2.6 + son.x * .7 + onde(loin) * .75); m = vec3(x, -3.7 + h, z); }
+      else { h = (sin(x * .34 + uT * .8) + sin(z * .52 - uT * .9 + x * .12) + br(vec2(x * .5, z * .5 - uT * .5)) * 1.4) * (.1 + son.y * .16 + uVie * .05) + onde(loin) * .3; m = vec3(x, -3.4 + h, z); }
     } else if (uMonde == 2) {                               // l'aurore : un grand voile de lumière
       float x = (a.x - .5) * 96.; son = entendu(abs(x) * .055); float c = br(vec2(x * .09 + uT * .05, uT * .06)); m = vec3(uP.x + x, -7.5 + a.y * (15. + 13. * c + son.x * 7.), uP.z - 33. + sin(x * .13 + uT * .17) * 5. + sin(x * .31 - uT * .11) * 2.); loin = 30.; h = a.y;
     } else {                                                // le courant : des fils de lumière qui passent autour de nous
-      float w = a.x * 6.2831853; loin = (1. - a.y) * 62.; son = entendu(loin * .06); float r = 9.5 + 3.4 * br(vec2(sin(w) * 1.6 + 5., cos(w) * 1.6 + loin * .05 + uT * .12)) - son.y * 1.6 - uVie; m = uP + vec3(cos(w) * r * 1.35, sin(w) * r * .8, -loin); h = a.x;
+      float w = a.x * 6.2831853; loin = (1. - a.y) * 62.; son = entendu(loin * .06); float r = 9.5 + 3.4 * br(vec2(sin(w) * 1.6 + 5., cos(w) * 1.6 + loin * .05 + uT * .12)) - son.y * 1.6 - uVie - onde(loin) * .9; m = uP + vec3(cos(w) * r * 1.35, sin(w) * r * .8, -loin); h = a.x;
     }
     vec3 v = (m - uP) * uR; gl_Position = vec4(v.xy * uF, 0., max(-v.z, .02)); if (-v.z < .05) gl_Position = vec4(v.xy * uF * 40., 0., 1.);
   }`;
   const FM = `#version 300 es
   precision highp float; precision highp int;
-  in vec3 m; in vec2 g; in float loin, h; in vec4 son; out vec4 s; uniform int uMonde; uniform float uPoids, uT, uCoup, uVie; uniform vec3 uFond, uA, uB, uEncre, uP;
+  in vec3 m; in vec2 g; in float loin, h; in vec4 son; out vec4 s; uniform int uMonde; uniform float uPoids, uT, uCoup, uVie, uBat, uSwing, uUn; uniform vec3 uFond, uA, uB, uEncre, uP;
+  float onde(float l) { float x = uBat - l / 13., f = fract(x); return (exp(-f * 6.5) * (1. - smoothstep(.75, .9, f)) + smoothstep(.9, 1., f)) * (abs(mod(floor(x + .1) - uUn, 4.)) < .5 ? 1. : .62) * uSwing * smoothstep(60., 20., l); }
   float al(vec2 p) { p = fract(p * vec2(.1031, .11369)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x * 7.13); }
   float br(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(al(i), al(i + vec2(1., 0.)), f.x), mix(al(i + vec2(0., 1.)), al(i + 1.), f.x), f.y); }
   void main() {
     if (uMonde == 0) {
       float q = m.z / 1.6, e = abs(fract(q) - .5) * 2., w = fwidth(q) * 2., t = smoothstep(1. - .05 - w * 1.3, 1. - w * .2, e) * min(1., .14 / max(w, .001) + .18), b = smoothstep(62., 22., loin) * smoothstep(1., 7., loin);
       vec3 c = mix(uA, uB, clamp(h * .22, 0., 1.)); c = mix(c, uEncre, smoothstep(2.5, 6., h) * .5); vec3 f = uFond * .1 + c * .035 * h;
-      float a = b * uPoids; s = vec4((f + c * t * (.42 + 1.15 * son.x + .16 * h)) * a, a * .94); return;
+      float a = b * uPoids; s = vec4((f + c * t * (.38 + .95 * son.x + .16 * h + 1.1 * onde(loin))) * a, a * .94); return;
     }
     if (uMonde == 1) {
       float b = smoothstep(60., 26., loin) * smoothstep(1.5, 8., loin); if (b < .01) discard; float x = m.x - uP.x, r = br(vec2(m.x * .55, m.z * 2.3 + uT * .7)) * br(vec2(m.x * 1.3 - uT * .25, m.z * 3.1 - uT * .5)), l = smoothstep(.26, .62, r);
-      float voie = exp(-x * x / (14. + loin * 1.6)); vec3 c = mix(uB * .55, uA, voie); s = vec4((uFond * .16 + uB * .035 + c * l * (.32 + voie * 1.2) * (.6 + son.x)) * b * uPoids, b * uPoids * .9); return;
+      float voie = exp(-x * x / (14. + loin * 1.6)); vec3 c = mix(uB * .55, uA, voie); s = vec4((uFond * .16 + uB * .035 + c * l * (.32 + voie * 1.2) * (.55 + .9 * son.x + 1.2 * onde(loin))) * b * uPoids, b * uPoids * .9); return;
     }
     if (uMonde == 2) {
       float x = m.x - uP.x, r = br(vec2(x * .55 + uT * .12, 1.)) * .6 + br(vec2(x * 1.7 - uT * .16, 4.)) * .4, v = smoothstep(0., .4, g.y) * pow(1. - g.y, 1.25) * 1.5, c = smoothstep(.25, .85, r);
-      s = vec4(mix(uA, uB, g.y * 1.2 - .1 + .25 * sin(x * .1)) * v * c * (.4 + .85 * son.x + .25 * uVie) * smoothstep(48., 26., abs(x)) * uPoids, 0.); return;
+      s = vec4(mix(uA, uB, g.y * 1.2 - .1 + .25 * sin(x * .1)) * v * c * (.36 + .8 * son.x + .25 * uVie + .6 * onde(abs(x) * .7)) * smoothstep(48., 26., abs(x)) * uPoids, 0.); return;
     }
     float n = g.x * 64., id = floor(n), e = abs(fract(n) - .5) * 2., w = fwidth(n) * 2., t = 1. - smoothstep(.05, .06 + w * 1.4, e); t *= min(1., .16 / max(w, .001) + .1);
     float d = smoothstep(.42, .8, br(vec2(id * 3.7, (m.z) * .16 - uT * .55))), b = smoothstep(58., 30., loin) * smoothstep(3., 11., loin);
-    s = vec4(mix(uA, uB, al(vec2(id, 3.))) * t * (.08 + d * (.38 + son.x * .95)) * b * uPoids, 0.);
+    s = vec4(mix(uA, uB, al(vec2(id, 3.))) * t * (.08 + d * (.34 + son.x * .8) + onde(loin) * .5) * b * uPoids, 0.);
   }`;
   const MONDES = { cretes: 0, mer: 1, aurore: 2, courant: 3 }, GX = 120, GY = 80; let PM = null, tS = null;
   function grille() {
@@ -354,9 +374,11 @@
     tS = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tS); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MEM, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, memoire); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
   function paysage(A, R, f, tete) {
-    gl.useProgram(PM.p); gl.bindVertexArray(ED.sol); gl.uniformMatrix3fv(PM.u.uR, false, R); gl.uniform3fv(PM.u.uP, cam.P); gl.uniform2f(PM.u.uF, ...f); gl.uniform1f(PM.u.uT, flot); gl.uniform1f(PM.u.uTete, mod(tete, MEM)); gl.uniform1f(PM.u.uVie, vie); gl.uniform1f(PM.u.uCoup, coup); gl.uniform1i(PM.u.uSon, 2);
+    gl.useProgram(PM.p); gl.bindVertexArray(ED.sol); gl.uniformMatrix3fv(PM.u.uR, false, R); gl.uniform3fv(PM.u.uP, cam.P); gl.uniform2f(PM.u.uF, ...f); gl.uniform1f(PM.u.uT, flot); gl.uniform1f(PM.u.uTete, mod(tete, MEM)); gl.uniform1f(PM.u.uVie, vie); gl.uniform1f(PM.u.uCoup, coup); gl.uniform1f(PM.u.uBat, mod(bat, 64) + 64); gl.uniform1f(PM.u.uSwing, swing); gl.uniform1f(PM.u.uUn, un); gl.uniform1i(PM.u.uSon, 2);
     gl.uniform3fv(PM.u.uFond, coul.fond); gl.uniform3fv(PM.u.uA, A.a); gl.uniform3fv(PM.u.uB, A.b); gl.uniform3fv(PM.u.uEncre, coul.encre);
     for (const [nom, w] of [...A.mondes].sort((a, b) => (MONDES[b[0]] ?? 9) - (MONDES[a[0]] ?? 9))) { if (nom === 'ville') continue; gl.uniform1i(PM.u.uMonde, MONDES[nom]); gl.uniform1f(PM.u.uPoids, doux(w)); gl.drawElements(gl.TRIANGLES, ED.sol.n, gl.UNSIGNED_SHORT, 0); }
+    // l'aurore et la ville ont un sol, une eau calme qui les reflète : rien ne flotte dans le vide
+    const sol = (A.mondes.get('aurore') || 0) + (A.mondes.get('ville') || 0); if (sol > 0.01) { gl.uniform1i(PM.u.uMonde, 1); gl.uniform1f(PM.u.uPoids, doux(sol) * 0.6); gl.drawElements(gl.TRIANGLES, ED.sol.n, gl.UNSIGNED_SHORT, 0); }
   }
   let gl = null, PG, PF, tampon, tL, tP, faits = 0, tourGL = 0; const photo = { n: 1 };
   function programme(v, f) {
@@ -425,7 +447,7 @@
     ordre.subarray(0, nb).sort(); for (let j = 0; j < nb; j++) { const o = (ordre[j] % 2048) * PAS, d = j * PAS; for (let q = 0; q < PAS; q++) trie[d + q] = buf[o + q]; }
     monterLettres(); gl.viewport(0, 0, W, H); const f = [cam.foc / asp, cam.foc], no = (v) => { const h = hypot(...v); return v.map((q) => q / h); };
     gl.disable(gl.BLEND); gl.useProgram(PF.p); gl.bindVertexArray(ED.rien); gl.uniformMatrix3fv(PF.u.uR, false, R); gl.uniform2f(PF.u.uF, ...f); gl.uniform3fv(PF.u.uFond, coul.fond); gl.uniform3fv(PF.u.uA, A.a); gl.uniform3fv(PF.u.uB, A.b);
-    gl.uniform3fv(PF.u.uLa, no([0.55 + sin(flot * 0.05) * 0.25, 0.28, -0.9])); gl.uniform3fv(PF.u.uLb, no([-0.7 + cos(flot * 0.043) * 0.2, -0.1, -0.8])); gl.uniform1f(PF.u.uSol, 0.4 * (A.mondes.get('mer') || 0)); gl.uniform1f(PF.u.uCoup, coup); gl.uniform1f(PF.u.uT, floor(reel / 42) % 97);
+    gl.uniform3fv(PF.u.uLa, no([0.55 + sin(flot * 0.05) * 0.25, 0.28, -0.9])); gl.uniform3fv(PF.u.uLb, no([-0.7 + cos(flot * 0.043) * 0.2, -0.1, -0.8])); gl.uniform1f(PF.u.uSol, 0.4 * (A.mondes.get('mer') || 0)); gl.uniform1f(PF.u.uCoup, coup); gl.uniform1fv(PF.u.uFx, faisceaux); gl.uniform1f(PF.u.uPas, sin(PI / 4 * bat) * swing); gl.uniform1f(PF.u.uFort, borne(fort * 0.75 + elan * 0.5, 0, 1.2)); gl.uniform1f(PF.u.uT, floor(reel / 42) % 97);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); paysage(A, R, f, tete);
     gl.useProgram(PG.p); gl.bindVertexArray(ED.vao); gl.bindBuffer(gl.ARRAY_BUFFER, tampon); gl.bufferSubData(gl.ARRAY_BUFFER, 0, trie, 0, nb * PAS);

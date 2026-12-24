@@ -77,7 +77,8 @@
   const bandeA = (p, t) => { let lo = 0, hi = p.bandes.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (p.bandes[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
 
   // =============================== LE TISSAGE (toujours actif, même écran fermé) ===============================
-  // « ici » : ce qui est tissé pendant cette écoute-ci. À l'écran l'étoffe repart des fils nus à chaque fois ; le total reste gardé.
+  // À l'écran, l'étoffe est cousue jusqu'où en est la chanson : jamais de trou, même ouverte en plein milieu. « ici » et « etat » gardent
+  // ce qui a vraiment été écouté.
   let ici = new Uint8Array(0);
   let sale = false, derI = -1, derT = 0, compte = -1, niveau = 0, basse = 0;
   V.ecouter('son', (s) => { niveau = Math.max(niveau * 0.8, s[0]); basse += (s[1] - basse) * 0.35; });
@@ -95,7 +96,7 @@
     ici[o] = Math.max(ici[o], Math.round(a * 255)); p.etat[o] = Math.max(p.etat[o], ici[o]);
     if (niveau > 0.002) p.son[i * SON + Math.min(SON - 1, Math.floor(V.borne((t - b.t) / Math.max(1, b.fin - b.t), 0, 0.999) * SON))] = Math.round(V.borne(Math.sqrt(niveau) * 1.6, 0.05, 1) * 255);
     derI = i; derT = t; sale = true;
-    if (R.pret) R.etat(i);
+    
   }
   setInterval(() => { if (!ET.actif) tisser(); }, 250);
   const garder = () => { const p = ET.piece; if (!p || !sale) return; sale = false; p.quand = Date.now(); ecrire(p).catch(() => { sale = true; }); };
@@ -106,7 +107,7 @@
     if (j || !p || derI < 0) { return; }
     const b = p.bandes[derI], t = L.position();
     // une pause au milieu d'une ligne : un nœud (pas à la toute fin du titre)
-    if (t > 1500 && b && t < (p.ms || Infinity) - 4000) { p.etat[derI * 4 + 2] = Math.max(1, Math.round(avance(b, t) * 255)); sale = true; if (R.pret) R.etat(derI); }
+    if (t > 1500 && b && t < (p.ms || Infinity) - 4000) { p.etat[derI * 4 + 2] = Math.max(1, Math.round(avance(b, t) * 255)); sale = true; }
     garder();
   });
   V.sur('saut', () => { derI = -1; compte = -1; });
@@ -143,7 +144,7 @@
   // uMode : 0 la trame (les fils cousus), 1 la chaîne (les fils tendus), 2 le fil qui sort du mot, 3 l'aiguille, 4 la barre du haut
   const VS = `#version 300 es
   precision highp float; precision highp int;
-  in vec2 a; uniform int uMode; uniform vec2 uC, uR, uF; uniform vec3 uP[4]; uniform float uD, uT, uB, uMonte, uFront, uRay; uniform sampler2D uCarte;
+  in vec2 a; uniform int uMode; uniform vec2 uC, uR, uF; uniform vec3 uP[4]; uniform float uD, uT, uB, uMonte, uFront, uRay;
   out vec2 v; out float cote, q, ombre, loin; out vec3 lat, pos;
   const float N = ${T}., C = 4. / ${T}., PI = 3.14159265;
   float onde(vec2 p, out float o) {
@@ -164,7 +165,7 @@
       float age = uFront - q, frais = age >= 0. ? exp(-age * 13.) : 0.;                      // le point qu'on vient de coudre fait encore une boucle, puis se serre
       return tissu(v, vec2(-frais * 1.1, .30 * cos(PI * (t * N - .5 + id)) * (1. + frais * 5.)) * C);
     }
-    if (uMode == 1) { v = vec2((id + .5) / N, t); return tissu(v, vec2(0., -.30 * cos(PI * (t * N - .5 + id)) * textureLod(uCarte, v, 0.).r) * C); }
+    if (uMode == 1) { v = vec2((id + .5) / N, t); return tissu(v, vec2(0., -.30 * cos(PI * (t * N - .5 + id)) * smoothstep(1., -1., t * N - uFront)) * C); }
     if (uMode == 4) { v = vec2(t * 1.06 - .03, -.008); return tissu(v, vec2(0.)); }
     float u = 1. - t; if (uMode == 3) return mix(uP[0], uP[1], t);
     return u * u * u * uP[0] + 3. * u * u * t * uP[1] + 3. * u * t * t * uP[2] + t * t * t * uP[3];
@@ -178,23 +179,25 @@
   const FS = `#version 300 es
   precision highp float; precision highp int;
   in vec2 v; in float cote, q, ombre, loin; in vec3 lat, pos; out vec4 s;
-  uniform int uMode; uniform sampler2D uImg, uCarte; uniform vec3 uEncre, uAccent, uTeinte; uniform vec2 uVise; uniform float uFront, uLimite, uFlux, uRang, uFort;
+  uniform int uMode; uniform sampler2D uImg; uniform vec2 uBat; uniform vec3 uEncre, uAccent, uTeinte; uniform vec2 uVise; uniform float uFront, uLimite, uFlux, uRang, uFort;
   const float N = ${T}.;
   void main() {
     float r = sqrt(max(0., 1. - cote * cote)); vec3 n = normalize(lat * cote + normalize(-pos) * r);
     float lum = .34 + .72 * max(0., dot(n, normalize(vec3(-.35, .75, .6)))), eclat = pow(max(0., dot(n, normalize(vec3(-.2, .55, .85)))), 22.), al = 1.; vec3 col;
     if (uMode == 0) {
-      float d = texelFetch(uCarte, ivec2(clamp(v.x * N, 0., N - 1.), v.y * N), 0).r;
-      if (q > uLimite || (d < .5 && !(q <= uFront && q > uFront - 1.5 / N))) discard;
+      if (q > uLimite) discard;
       float age = uFront - q; col = pow(texture(uImg, v).rgb, vec3(.8)) * .98 + .025; lum *= .93 + .07 * sin((v.x * N * 9.) + cote * 2.4);   // les brins tordus du fil
       col = col * lum * ombre * 1.12 + eclat * .07; if (age > 0.) col *= 1. + .55 * exp(-age * 3.);
+      float onde = uRang - v.y * N - uBat.x * 20.; col *= 1. + uBat.y * .6 * exp(-onde * onde * .09);                          // à chaque temps, une lueur part de l'aiguille et remonte l'étoffe
       if (q >= uVise.x && q < uVise.y) col = col * 1.25 + uAccent * .1;
     } else if (uMode == 1) {
-      float d = texture(uCarte, v).r; if (floor(v.y * N) + (mod(floor(v.y * N), 2.) < .5 ? v.x : 1. - v.x) > uLimite) d = 0.;
+      float d = 1.; if (floor(v.y * N) + (mod(floor(v.y * N), 2.) < .5 ? v.x : 1. - v.x) > uLimite) d = 0.;
       float k = smoothstep(.3, .6, d), bas = max(0., v.y * N - uRang);
-      col = mix(uEncre * .55, (pow(texture(uImg, v).rgb, vec3(.8)) + .025) * .78, k) * lum * ombre; al = mix(.34 * exp(-bas / 17.) + .035, 1., k); al *= mix(smoothstep(1., .25, abs(cote)), 1., k);
+      col = mix(uEncre * .55, (pow(texture(uImg, v).rgb, vec3(.8)) + .025) * .78, k) * lum * ombre; al = mix(.62 * exp(-bas / 5.) * smoothstep(22., 12., bas), 1., k);   // les fils nus : une frange sous l'aiguille, jamais derrière la phrase
+      al *= mix(smoothstep(1., .25, abs(cote)), 1., k);
     } else if (uMode == 2) {
-      lum *= .84 + .16 * sin((loin * 46. - uFlux) * 2.2 + cote * 2.4); col = uTeinte * lum * 1.35 + eclat * .16; al = smoothstep(0., .12, loin) * uFort * smoothstep(1., .8, abs(cote));
+      lum *= .84 + .16 * sin((loin * 46. - uFlux) * 2.2 + cote * 2.4); col = uTeinte * lum * 1.35 + eclat * .16; float perle = loin - uBat.x; col *= 1. + uBat.y * 1.1 * exp(-perle * perle * 90.);   // une perle de lumière part du mot et touche l'aiguille sur le temps
+      al = smoothstep(0., .12, loin) * uFort * smoothstep(1., .8, abs(cote));
     } else if (uMode == 3) { col = mix(uEncre, vec3(.86, .88, .93), .6) * (.3 + .85 * lum) + eclat * .9; if (loin > .05 && loin < .15 && abs(cote) < .34) col *= .12; }
     else col = mix(uEncre, uAccent, .35) * lum * .8;
     s = vec4(col * al, al);
@@ -221,7 +224,7 @@
     R.nb = pts.length / 2;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pg, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    texs = ['uImg', 'uCarte'].map((nom, i) => { const t = gl.createTexture(); gl.uniform1i(U[nom], i); return t; });
+    texs = ['uImg'].map((nom, i) => { const t = gl.createTexture(); gl.uniform1i(U[nom], i); return t; });
     gl.enable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     return true;
   };
@@ -241,60 +244,55 @@
     lier(0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t); gl.generateMipmap(gl.TEXTURE_2D); reglerTex(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);
   };
   R.charger = (p) => {
-    R.taille = [4, 4]; longueurs(p); R.carte = new Uint8Array(T * T); R.neuve = true; R.fil = null;
+    R.taille = [4, 4]; longueurs(p); R.fil = null;
     R.piece = p; R.pret = true; R.couleurs();
   };
-  R.etat = () => { R.neuve = true; };
-  // la carte des points déjà cousus, un octet par croisement
-  function carte(p) {
-    if (!R.neuve) return; R.neuve = false; let bouge = R.vierge !== p; R.vierge = p;
-    p.fil.forEach(([a, z], i) => {
-      const fin = a + (z - a) * ici[i * 4] / 255; if (fin <= a) return;
-      for (let k = Math.ceil(a * T - 0.5); k < fin * T - 0.5 || (ici[i * 4] === 255 && i === p.fil.length - 1 && k < T * T); k++) { if (k < 0 || k >= T * T) continue; const y = Math.floor(k / T), x = y % 2 ? T - 1 - k % T : k % T, o = y * T + x; if (!R.carte[o]) { R.carte[o] = 255; bouge = true; } }
-    });
-    if (bouge) { lier(1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, T, T, 0, gl.RED, gl.UNSIGNED_BYTE, R.carte); reglerTex(gl.LINEAR, gl.LINEAR); }
-  }
-
   // =============================== LA CAMÉRA ===============================
   const FOC = 1.9;   // ouverture de l'objectif
   // l'étoffe se voit toujours en entier, un peu au-dessus du milieu : la phrase chantée a sa place dessous
   const HAUT = 0.6, MILIEU = 0.41, cam = { x: 0, y: 0, d: 0, rx: -0.3, ry: 0, monte: 0 };
-  let rang = 0, pres = 0, range = 0, flux = 0, aig = { x: 1, dz: 0, z: 0, fort: 0 }, souris = [0, 0], temps = 0, raf = 0, avant = 0, derPart = -1, ouverture = 0, vise = -1;
+  let rang = 0, pres = 0, range = 0, flux = 0, aig = { x: 1, dz: 0, z: 0, fort: 0 }, souris = [0, 0], temps = 0, raf = 0, avant = 0, derPart = -1, vent = 0, ouverture = 0, vise = -1;
   const rapport = () => innerWidth / innerHeight;
   ET.cadre = () => ({ x: innerWidth / 2, y: innerHeight * MILIEU, t: innerHeight * HAUT });
+  // le rythme (rythme.js) : « bat » compte les temps, « swing » dit de combien ça bouge, selon le volume et la netteté du tempo
+  let bat = 0, swing = 0, fort = 0, haut = 0.05;
+  function battre(now, h) {
+    const B = V.rythme; bat = B.temps(now); haut = Math.max(haut * 0.9998, niveau, 0.02); fort += ((L.joue ? V.borne(niveau / haut, 0, 1) : 0) - fort) * Math.min(1, h * 2.5);
+    swing += ((L.joue ? V.borne((B.sur - 0.22) / 0.3, 0, 1) * (0.3 + 0.7 * fort) : 0) - swing) * Math.min(1, h * 2);
+  }
   function image(now) {
     if (!ET.actif) return;
     raf = requestAnimationFrame(image);
     const h = Math.min(0.05, (now - (avant || now)) / 1000); avant = now;
     if (!R.pret || !gl || R.piece !== ET.piece) return;
-    tisser();
+    tisser(); battre(now, h); const fr = bat - Math.floor(bat), coup = swing * Math.exp(-fr * 4) * Math.min(1, fr / 0.05 + 0.2);
     const p = R.piece, t = L.position(), i = Math.max(0, bandeA(p, t)), a = avance(p.bandes[i], t);
     if (document.body.classList.contains('tisse')) ouverture += h;
-    carte(p); temps += h * (L.joue ? 1 : 0.4); if (!L.joue) basse *= 0.94;
+    temps += h * (L.joue ? 1 : 0.4); if (!L.joue) basse *= 0.94;
     // où en est le fil : il avance avec les mots, sans à-coups ; à l'ouverture, ce qui est déjà chanté se recoud d'un trait
     const [fa, fz] = p.fil[i], but = Math.min(T - 0.001, fa + (fz - fa) * a), chante = fz > fa && a < 1 && L.joue, k = V.borne((ouverture - 0.2) / (0.7 + 1.6 * but / T), 0, 1), o = k * k * (3 - 2 * k);
-    rang = k < 1 ? but * o : Math.abs(but - rang) > 3 ? but : rang + (but - rang) * Math.min(1, h * 7);
+    rang = k < 1 ? but * o : rang + (but - rang) * Math.min(1, h * (Math.abs(but - rang) > 2 ? 2.4 : 7));   // un saut dans la chanson : l'étoffe se coud ou se découd d'un trait
     const fini = but > T - 0.01 && a >= 1, rg = Math.floor(rang), u = rang - rg, sens = rg % 2 ? -1 : 1, X = sens > 0 ? u : 1 - u;
     // la caméra : penchée et proche de l'aiguille quand on chante, elle recule pour montrer l'étoffe entière quand la voix se tait
     pres += ((chante || (k < 1 && but > 0) ? 1 : fini ? -0.4 : 0) - pres) * Math.min(1, h * 0.9); const pr = Math.max(0, pres), plein = R.taille[1] * FOC / (2 * HAUT), vite = Math.min(1, h * 1.5);
-    const dv = plein * (1 - 0.36 * pr); cam.d = cam.d ? cam.d + (dv - cam.d) * vite : dv;
-    cam.x += ((X - 0.5) * 4 * 0.42 * pr - cam.x) * vite; cam.y += ((0.5 - (rg + 0.5) / T) * 4 * 0.8 * pr - cam.y) * vite; cam.monte = (0.5 - MILIEU) * 2 * cam.d / FOC;
-    cam.rx += (-0.16 - 0.36 * pr - souris[1] * 0.16 + Math.sin(temps * 0.23) * 0.04 - cam.rx) * vite; cam.ry += (0.12 + 0.2 * pr + souris[0] * 0.3 + Math.sin(temps * 0.19) * 0.16 - cam.ry) * vite;
+    const dv = plein * (1 - 0.5 * pr) * (1 - fort * 0.03); cam.d = cam.d ? cam.d + (dv - cam.d) * vite : dv;
+    cam.x += ((X - 0.5) * 4 * 0.62 * pr - cam.x) * vite; cam.y += ((0.5 - (rg + 0.5) / T) * 4 * 0.94 * pr - 0.12 * pr - cam.y) * vite; cam.monte = (0.5 - MILIEU) * 2 * cam.d / FOC;
+    cam.rx += (-0.16 - 0.26 * pr - souris[1] * 0.16 + Math.sin(temps * 0.23) * 0.04 - cam.rx) * vite; cam.ry += (0.12 + 0.1 * pr + Math.sin(Math.PI / 2 * bat) * swing * 0.022 + souris[0] * 0.3 + Math.sin(temps * 0.19) * 0.16 - cam.ry) * vite;
     const fin = Math.min(1.1, devicePixelRatio || 1), W = Math.round(innerWidth * fin), H = Math.round(innerHeight * fin);
     if (toile.width !== W || toile.height !== H) { toile.width = W; toile.height = H; }
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const force = V.borne(basse, 0, 0.6) * 0.5, C = 4 / T;
-    gl.uniform2f(U.uC, cam.x, cam.y); gl.uniform1f(U.uMonte, cam.monte); gl.uniform2f(U.uR, cam.rx, cam.ry); gl.uniform1f(U.uD, cam.d); gl.uniform2f(U.uF, FOC / rapport(), FOC); gl.uniform1f(U.uT, temps); gl.uniform1f(U.uB, force);
-    gl.uniform1f(U.uFront, fini ? 999 : rang); gl.uniform1f(U.uRang, rang); gl.uniform1f(U.uLimite, k < 1 ? rang : 999); gl.uniform2f(U.uVise, ...(vise >= 0 ? p.fil[vise] : [-1, -1]));
+    const force = V.borne(basse, 0, 0.6) * 0.35 + coup * 0.22 + fort * 0.12, C = 4 / T; vent += (force - vent) * Math.min(1, h * 7);
+    gl.uniform2f(U.uC, cam.x, cam.y); gl.uniform1f(U.uMonte, cam.monte); gl.uniform2f(U.uR, cam.rx, cam.ry); gl.uniform1f(U.uD, cam.d); gl.uniform2f(U.uF, FOC / rapport(), FOC); gl.uniform1f(U.uT, temps); gl.uniform1f(U.uB, vent); gl.uniform2f(U.uBat, fr, swing * Math.min(1, fr / 0.08) * (1 - fr * 0.6));
+    gl.uniform1f(U.uFront, fini ? 999 : rang); gl.uniform1f(U.uRang, rang); gl.uniform1f(U.uLimite, fini ? 999 : rang); gl.uniform2f(U.uVise, ...(vise >= 0 ? p.fil[vise] : [-1, -1]));
     const trace = (mode, n) => { gl.uniform1i(U.uMode, mode); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, R.nb, n); };
     trace(4, 1); trace(0, T); trace(1, T);
     // l'aiguille : elle plonge derrière les fils tendus et ressort devant
     range += ((fini ? 1 : 0) - range) * Math.min(1, h * 1.6);
     if (range < 0.98) {
-      const ph = X * T * Math.PI / 4, haut = (2.1 * Math.cos(ph) * (chante || k < 1 ? 1 : 0) + (chante || k < 1 ? 0 : 5 + Math.sin(temps * 1.4) * 0.8)) * C;
-      const vis = { z: haut + range * 2.5, x: sens, dz: chante || k < 1 ? -1.55 * Math.sin(ph) * sens * sens * (sens > 0 ? 1 : -1) * 0.55 : 0.35 };
+      const ph = X * T * Math.PI / 4, haut = ((2.1 * Math.cos(ph) * (1 - swing) - 2.6 * Math.cos(2 * Math.PI * bat) * swing) * (chante || k < 1 ? 1 : 0) + (chante || k < 1 ? 0 : 5 + Math.sin(temps * 1.4) * 0.8)) * C;
+      const vis = { z: haut + range * 2.5, x: sens, dz: chante || k < 1 ? -0.85 * Math.sin(ph) * sens * (1 - swing) + 0.8 * Math.sin(2 * Math.PI * bat) * swing : 0.35 };   // elle pique pile sur le temps
       const m = Math.min(1, h * 9); aig.x += (vis.x - aig.x) * m; aig.dz += (vis.dz + (1 - Math.abs(aig.x)) * 1.2 - aig.dz) * m; aig.z += (vis.z - aig.z) * Math.min(1, h * 16);
-      const px = (X - 0.5) * 4, py = (0.5 - (rg + 0.5) / T) * 4 - 0.6 * C, g = 8 * C, chas = vue(px, py, aig.z, force), l = Math.hypot(aig.x, aig.dz) || 1, pointe = vue(px + aig.x / l * g, py - 0.1 * g, aig.z + aig.dz / l * g, force);
+      const px = (X - 0.5) * 4, py = (0.5 - (rg + 0.5) / T) * 4 - 0.6 * C, g = 10 * C, chas = vue(px, py, aig.z, vent), l = Math.hypot(aig.x, aig.dz) || 1, pointe = vue(px + aig.x / l * g, py - 0.1 * g, aig.z + aig.dz / l * g, vent);
       const col = teinte(X, (rg + 0.5) / T); aig.c = aig.c ? aig.c.map((v, n) => v + (col[n] - v) * Math.min(1, h * 6)) : col; flux += h * (chante ? 26 : 3);
       // le fil part du mot chanté, passe devant et arrive dans le chas
       const M = motVif(); if (M) { const z = -cam.d * 0.72, w = [(M[0] / innerWidth * 2 - 1) * rapport() / FOC * -z, (1 - M[1] / innerHeight * 2) / FOC * -z, z]; aig.w = aig.w && k >= 1 ? aig.w.map((v, n) => v + (w[n] - v) * Math.min(1, h * 9)) : w; }
@@ -303,13 +301,13 @@
         const w = aig.w, bal = Math.sin(temps * 1.7) * 0.12, P = [w, [w[0] + (chas[0] - w[0]) * 0.1 + bal, w[1] + 0.55, w[2] + 0.75], [chas[0] - aig.x * 0.9 + bal, chas[1] - 0.45, chas[2] + 1.15], chas];
         gl.uniform3fv(U['uP[0]'], P.flat()); gl.uniform1f(U.uRay, C * 0.5); gl.uniform3fv(U.uTeinte, aig.c); gl.uniform1f(U.uFlux, flux); gl.uniform1f(U.uFort, aig.fort); trace(2, 1);
       }
-      gl.uniform3fv(U['uP[0]'], [...chas, ...pointe, 0, 0, 0, 0, 0, 0]); gl.uniform1f(U.uRay, C * 0.62); trace(3, 1);
+      gl.uniform3fv(U['uP[0]'], [...chas, ...pointe, 0, 0, 0, 0, 0, 0]); gl.uniform1f(U.uRay, C * 0.72); trace(3, 1);
     }
     phrase(p, vise >= 0 ? vise : i, vise >= 0 ? -1 : t);
-    const part = Math.floor(partIci() * 100);
+    const part = fini ? 100 : Math.min(99, Math.floor(rang / T * 100));
     if (part !== derPart) { derPart = part; $('#etPart').textContent = part >= 100 ? 'Étoffe terminée' : `${part} % tissé`; $('#etFil').style.transform = `scaleX(${part / 100})`; }
   }
-  const partIci = () => { let q = 0; for (let k = 0; k < ici.length; k += 4) q += ici[k]; return ici.length ? q / 255 / (ici.length / 4) : 0; }; ET.ici = () => ici;
+  ET.ici = () => ici; ET.essai = () => ({ bat, swing, fort, rang, pres });
   // le même calcul que dans le dessin : un point de l'étoffe, vu de la caméra
   function vue(x, y, dz, force) {
     const am = 0.035 + force * 0.1, z = am * (Math.sin(x * 1.3 + y * 0.6 + temps * 0.8) + 0.7 * Math.sin(y * 1.7 - x * 0.5 - temps * 0.6)) + dz, X = x - cam.x, Y = y - cam.y;
