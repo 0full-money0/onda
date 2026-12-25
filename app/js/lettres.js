@@ -22,10 +22,9 @@
   const dehors = new Float64Array(C * C), dedans = new Float64Array(C * C);
   function cuire(p, txt) {
     if (cases.size >= N * N) { cases.clear(); LT.tour++; }
-    const i = cases.size; if (p !== 'forme') regler(x, p); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, C, C); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+    const i = cases.size; regler(x, p); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, C, C); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
     let e = 1;
-    if (p === 'forme') { x.setTransform(1.2, 0, 0, 1.2, MARGE, MARGE); V.forme(x, txt); }   // un objet du décor
-    else { const l = x.measureText(txt).width; e = Math.min(1, (C - 2 * MARGE) / Math.max(1, l)); x.setTransform(e, 0, 0, e, MARGE, BASE); x.fillText(txt, 0, 0); }
+    { const l = x.measureText(txt).width; e = Math.min(1, (C - 2 * MARGE) / Math.max(1, l)); x.setTransform(e, 0, 0, e, MARGE, BASE); x.fillText(txt, 0, 0); }
     const d = x.getImageData(0, 0, C, C).data;
     for (let k = 0; k < C * C; k++) { const a = d[k * 4] / 255; dehors[k] = a >= 1 ? 0 : a <= 0 ? INF : Math.max(0, 0.5 - a) ** 2; dedans[k] = a >= 1 ? INF : a <= 0 ? 0 : Math.max(0, a - 0.5) ** 2; }
     distance(dehors); distance(dedans);

@@ -1,7 +1,7 @@
 {
   "name": "volta",
   "private": true,
-  "version": "2.1.5",
+  "version": "2.1.6",
   "description": "Tes chansons en grand",
   "scripts": {
     "tauri": "tauri"

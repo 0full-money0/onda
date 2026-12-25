@@ -1,5 +1,10 @@
 # L'edit (refait de zéro le 2026-12-24, 2.1.3)
 
+> **2026-12-25 — le fond est une vraie photo, en plein écran.** Demande de l'utilisateur : « des vraies images, pas des trucs nuls en 3D, et qui prennent tout l'écran ».
+> `decors.js` devine la langue, les villes citées et le sujet ; `photos.js` donne les photos (Wikimedia Commons, choisies à la main, auteur et licence affichés).
+> Une photo par tableau, mouvement lent, plus claire quand la chanson monte, lumières sur les temps. Les mondes 3D, l'eau, les petites formes et les bandes noires décrits plus bas n'existent plus.
+
+
 Avis de l'utilisateur sur le « vol » d'avant : bien, mais trop fort, trop rapide, toujours pareil. Il le veut propre, avec des passages fluides et des effets qui suivent la musique.
 
 - **Des tableaux** : 1 à 4 phrases chantées à la suite sont posées ensemble. La caméra change de place toutes les 5 à 8 secondes, plus à chaque phrase.

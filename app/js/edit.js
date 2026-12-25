@@ -1,10 +1,10 @@
-// volta — l'edit : un clip fait avec les paroles, dans un paysage que le son dessine en direct. Une seule caméra, un seul mouvement.
+// volta — l'edit : un clip fait avec les paroles, sur de vraies photos en plein écran, liées au pays et au sujet de la chanson.
 // Le plan est dans docs/VOL.md. Les phrases et la caméra suivent l'heure de la chanson : pause, retour et saut tombent toujours juste.
 'use strict';
 (() => {
   const ED = V.edit = { actif: false };
   const L = V.lecture, $ = V.$, LT = V.lettres, racine = $('#edit');
-  racine.innerHTML = '<canvas id="edToile"></canvas><div id="edBord"></div>';
+  racine.innerHTML = '<canvas id="edToile"></canvas><p id="edCredit"></p>';
   let toile = $('#edToile');
   const { sin, cos, min, max, abs, floor, PI, exp, hypot } = Math;
   const borne = V.borne, mel = (a, b, k) => a + (b - a) * k, doux = (k) => (k = borne(k, 0, 1), k * k * (3 - 2 * k)), tresDoux = (k) => (k = borne(k, 0, 1), k * k * k * (k * (k * 6 - 15) + 10));
@@ -26,28 +26,24 @@
   const PETITS = new Set("a an the of to in on at by for and or but with my your our me you i i'm it it's is be as so de du des la le les un une et ou en au aux y ce se sa son ses ma mon mes ta ton tes que qui ne pas je tu il on nous vous ils elle j'ai c'est el los las".split(' '));
   const petit = (w) => PETITS.has(V.plier(w)) || V.plier(w).length <= 1;
   const ENTREES = ['avance', 'leve', 'ouvre', 'glisse'], PLANS = ['avance', 'arc', 'grue', 'recule'];
-  // Les mondes. Le son les dessine en direct : des crêtes qu'il soulève, une mer, une aurore, un courant de fils, une ville.
-  const MONDE_DE = { mer: 'mer', pluie: 'mer', soleil: 'mer', ciel: 'aurore', neige: 'cretes', ville: 'ville', danse: 'courant', horloge: 'courant' };
+  // Le fond est une vraie photo : celle du pays et du sujet de la chanson (decors.js, photos.js). Une par tableau.
 
   // de quoi parlent la chanson, chaque partie et chaque tableau
   function habiller(S, r, p) {
     const compter = (l) => { const m = new Map(); for (const s of l) for (const w of s.mots || []) { const th = V.themeDe(w.m); if (th) m.set(th, (m.get(th) || 0) + th.poids); } return m; };
     const tout = compter(S); for (const w of V.titrePropre(p.nom).split(/\s+/)) { const th = V.themeDe(w); if (th) tout.set(th, (tout.get(th) || 0) + 8 * th.poids); }
     const tri = (m) => [...m].sort((a, b) => b[1] - a[1]).map((x) => x[0]), chanson = tri(tout)[0] || null; ED.theme = chanson;
-    const mots = S.reduce((a, s) => a + (s.mots ? s.mots.length : 0), 0), dit = S.reduce((a, s) => a + (s.mots ? s.voix - s.t : 0), 1), en = +(localStorage.getItem('energie:' + L.cle(p)) ?? borne(mots / dit * 1000 / 4, 0, 1));
-    const neutres = en > 0.5 ? ['courant', 'cretes', 'aurore'] : ['aurore', 'cretes', 'mer'].filter((m) => m !== 'mer' || (chanson && chanson.decor === 'mer'));
-    const de = (th) => (th && MONDE_DE[th.decor]) || null, refrain = de(chanson) || prendre(r, neutres); let av = null;
-    for (const q of new Set(S.map((s) => s.part))) {   // le refrain garde le même monde toute la chanson ; les couplets en changent
-      const l = tri(compter(q.S)); q.theme = q.refrain ? l[0] || chanson : l[0] || (av && av.theme === chanson ? null : chanson);
-      // jamais deux fois de suite le même monde
-      const veut = q.refrain ? refrain : de(l[0]); q.monde = ED.mondeFixe || (veut && (!av || av.monde !== veut) ? veut : prendre(r, neutres, [refrain, av && av.monde])); av = q;
-    }
-    let der = null; for (const s of S) { let m = null; (s.mots || []).forEach((w, k) => { const th = V.themeDe(w.m); if (th && (!m || th.poids > m.th.poids)) m = { th, k, t: w.t }; }); s.touche = m; s.objet = m && m.th !== der ? m : null; if (s.objet) der = m.th; else if (s.mots) der = null; }
+    const P = [...new Set(S.map((s) => s.part))]; let av = null;
+    for (const q of P) { q.themes = tri(compter(q.S)); q.texte = q.S.map((s) => s.texte || '').join(' '); q.theme = q.refrain ? q.themes[0] || chanson : q.themes[0] || (av && av.theme === chanson ? null : chanson); av = q; }
+    // le refrain garde le même lieu toute la chanson ; les couplets vont là où leurs mots les emmènent
+    const ou = V.decors.choisir(P.map((q) => q.texte).join(' '), V.titrePropre(p.nom), P, tri(tout), r); P.forEach((q, k) => { q.lieu = ou[k]; });
+    const tas = new Map(); let avant = null; for (const s of S) { const n = s.part.lieu; let t = tas.get(n); if (!t || !t.length) { t = [...V.photos[n]].map((x) => [r(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); if (!avant) t.sort((a, b) => !!b[3] - !!a[3]); else if (t.length > 1 && t[0] === avant) t.push(t.shift()); tas.set(n, t); } s.photo = avant = t.shift(); }
+    for (const s of S) { let m = null; (s.mots || []).forEach((w, k) => { const th = V.themeDe(w.m); if (th && (!m || th.poids > m.th.poids)) m = { th, k, t: w.t }; }); s.touche = m; }
   }
 
   function decouper(par, p, graine) {
     const S = [], Ls = par ? par.lignes : [], r = de(graine), ms = p.ms || L.duree() || 0;
-    if (!par) {   // pas de paroles : la pochette, le titre et les mondes de la chanson
+    if (!par) {   // pas de paroles : la pochette, le titre et un lieu
       const total = max(ms, 30000), n = max(1, Math.round((total - 9000) / 16000)), d = (total - 9000) / n; for (let k = 0; k <= n; k++) { const fin = k < n ? (k + 1) * d : total; S.push({ t: k * d, fin, voix: fin - 1200, pause: k < n ? 'sans' : 'fin', mots: null }); }
       poserFilm(S, r, p); return S;
     }
@@ -138,10 +134,10 @@
     const d = [v[3] - v[0], v[4] - v[1], v[5] - v[2]], h = hypot(d[0], d[2]); cam.P = [v[0], v[1], v[2]]; cam.net = v[7]; cam.foc = FOC * (1 + pouls * 0.016 + (coup - pouls) * 0.01 - elan * 0.035);
     cam.Q = qMul(qMul(qAxe(0, 1, 0, Math.atan2(-d[0], -d[2])), qAxe(1, 0, 0, Math.atan2(d[1], h))), qAxe(0, 0, 1, v[6])); return pres;
   }
-  // Les mondes, les objets et les couleurs passent encore plus lentement de l'un à l'autre : 5 secondes de fondu.
+  // Les couleurs passent encore plus lentement de l'un à l'autre : 5 secondes de fondu.
   function ambiance(t) {
-    const A = { mondes: new Map(), themes: new Map(), teinte: [0, 0, 0] };
-    for (const [s, w] of presences(t, 2700)) { const p = s.part; A.mondes.set(p.monde, (A.mondes.get(p.monde) || 0) + w); if (p.theme) A.themes.set(p.theme, (A.themes.get(p.theme) || 0) + w); A.teinte[p.teinte] += w; }
+    const A = { photos: [], themes: new Map(), teinte: [0, 0, 0] };
+    for (const [s, w] of presences(t, 2700)) { const p = s.part;  if (p.theme) A.themes.set(p.theme, (A.themes.get(p.theme) || 0) + w); A.teinte[p.teinte] += w; }
     A.a = [0, 1, 2].map((q) => A.teinte.reduce((n, w, k) => n + coul.vif[k][q] * w, 0)); A.b = [0, 1, 2].map((q) => A.teinte.reduce((n, w, k) => n + coul.vif[(k + 1) % 3][q] * w, 0));
     for (const [th, w] of A.themes) if (th.rgb) { A.a = A.a.map((v, q) => mel(v, th.rgb[q], 0.3 * w)); A.b = A.b.map((v, q) => mel(v, th.rgb[q], 0.12 * w)); }
     // les mélanges de couleurs grisent : on leur rend leur éclat
@@ -171,42 +167,14 @@
       const ici = s.pause ? 0.5 : 0.35 + 0.65 * doux((chante + 200) / 400), saut = swing * 0.1 * m.S * ici * sin(PI * min(1, mod(bat - (m.u || 0) * 0.4, 1) / 0.5)) ** 2, gros = 1 + pouls * 0.022 + vif * fort * 0.05;   // à chaque temps une vague traverse la phrase, puis la ligne redevient droite ; le mot chanté est plus grand quand la chanson est forte
       const cle = dit ? teinter(A.a, s.touche.th) : A.a, base = m.c === 'accent' ? A.a : coul.encre, rgb = [0, 1, 2].map((n) => mel(base[n], cle[n], dit ? max(vif, doux(chante / 300) * 0.85) : vif * 0.7));
       for (const e of m.g) {
-        if (e.vide) continue; const lu = doux((chante - e.j * min(m.d * 0.7, 700) + 130) / 300), al = s.pause ? vu : vu * mel(mel(0.34, 1, lu), 0.5, fini);
+        if (e.vide) continue; const lu = doux((chante - e.j * min(m.d * 0.7, 700) + 130) / 300), al = s.pause ? vu : vu * mel(mel(0.56, 1, lu), 0.7, fini);
         let x = 0, y = 0, z = 0; if (ent === 'avance') z = -2.6 * q; else if (ent === 'leve') y = -0.75 * q; else if (ent === 'ouvre') x = m.X * 0.24 * q + (e.j - 0.5) * 0.4 * q; else x = 1.3 * g * q;
         z += (lu * 0.12 + vif * sin(borne((chante + 80) / 700, 0, 1) * PI) * 0.16) * m.S; const S1 = m.S * gros, h = C2 * S1; x += e.x * (gros - 1); y += saut;
         plaque(place(s, m.X + e.x + x + (cx / LT.CORPS - e.l / 2) * S1, m.Y + y + cy / LT.CORPS * S1, z), mul(s.M, h, 0, 0), mul(s.M, 0, h, 0), mul(s.M, 0, 0, -(m.p === 'fin' ? 0.02 : 0.09) * S1 * lu), [e.c.u, e.c.v, uv, uv], 0, al * voile, vif * (0.55 + 0.3 * fort + pouls * 0.5), 0, rgb);
       }
     }
   }
-  // un trait de lumière d'un point à un autre
-  function lumiere(P, M, x1, y1, x2, y2, z, alpha, vif, rgb) {
-    const dx = (x2 - x1) / 2, dy = (y2 - y1) / 2, l = hypot(dx, dy) || 1, w = 0.34, c = mul(M, (x1 + x2) / 2, (y1 + y2) / 2, z);
-    plaque([P[0] + c[0], P[1] + c[1], P[2] + c[2]], mul(M, dy / l * w, -dx / l * w, 0), mul(M, dx, dy, 0), NUL, TOUT, 6, alpha, vif, 0, rgb);
-  }
   const teinter = (g, th) => (th && th.rgb ? g.map((v, q) => mel(v, th.rgb[q], 0.72)) : g), mod = (a, n) => ((a % n) + n) % n;
-  // le mot fort dessine lentement son objet derrière la phrase, en trait fin
-  function objet(s, t, voile, A) {
-    const m = s.objet; if (!m || t < m.t - 500) return; const a = t - m.t, w = s.ws.find((q) => q.k === m.k); if (!w) return; const T = min(8.5, max(6, s.H * 1.7)), k = tresDoux((a + 500) / 2800), ici = s.part.monde === 'ville' ? 0.22 : 0.34, g = teinter(A.a, m.th);
-    for (const q of V.contour(m.th.forme)) { const f = borne((k - q.t) / q.l, 0, 1); if (f > 0) lumiere(place(s, borne(w.X * 0.5, -2, 2), 0.2, 0), s.M, q[0] * T, q[1] * T, mel(q[0], q[2], f) * T, mel(q[1], q[3], f) * T, -5, voile * ici, 0.1 + coup * 0.15, g); }
-  }
-  // les petites formes de la chanson (flocons, étoiles, cœurs…) dérivent lentement autour de la caméra
-  function champ(th, poids, A, R) {
-    const D = th.decor, nom = D === 'neige' ? 'flocon' : D === 'ciel' ? 'eclat' : D === 'mer' || D === 'pluie' ? 'goutte' : th.forme, r = de(th.forme.length * 97 + 5), g = teinter(A.a, th), v = D === 'neige' || D === 'pluie' || D === 'tombe' ? -1 : D === 'ciel' ? 0 : 1, c0 = LT.lettre('forme', nom), u = LT.C / LT.COTE;
-    for (let k = 0; k < 26; k++) {
-      const a = r(), b = r(), c = r(), d = r(), y = mod(b * 16 + flot * v * (0.35 + d * 0.5) - cam.P[1], 16) - 8, x = mod(a * 44 + sin(flot * 0.3 + k) * 0.8 + sin(PI / 2 * bat) * swing * 0.35 - cam.P[0], 44) - 22, z = mod(c * 34 - cam.P[2], 34) - 34, loin = -z;
-      const al = poids * 0.8 * doux((loin - 9) / 6) * doux((34 - loin) / 8) * doux((8 - abs(y)) / 3) * (0.35 + 0.35 * (0.5 + 0.5 * sin(flot * (0.5 + d) + a * 20))), w = (0.28 + d * 0.5) * (1 + (k + floor(bat + 0.12)) % 2 * pouls * 0.35) * LT.C / (LT.C - 2 * LT.MARGE) / 2, o = sin(flot * 0.25 + k) * 0.5, p = cos(o) * w, q = sin(o) * w;
-      plaque([cam.P[0] + x, cam.P[1] + y, cam.P[2] + z], [R[0] * p + R[3] * q, R[1] * p + R[4] * q, R[2] * p + R[5] * q], [R[3] * p - R[0] * q, R[4] * p - R[1] * q, R[5] * p - R[2] * q], NUL, [c0.u, c0.v, u, u], 0, al, coup * 0.35, k % 3 ? 0 : 1, k % 4 ? g : coul.encre);
-    }
-  }
-  // la ville : une avenue de tours en traits fins, posées sur l'eau de chaque côté de la phrase, dont la hauteur suit le son comme un égaliseur
-  function ville(poids, A) {
-    const M = [1, 0, 0, 0, 1, 0, 0, 0, 1], z0 = Math.ceil(cam.P[2] / 5);
-    for (let n = 1; n < 9; n++) for (const c of [-1, 1]) {
-      const id = (n - z0) * 2 + (c > 0 ? 1 : 0), r = de(id * 7919), z = (z0 - n) * 5, w = 2.4 + r() * 1.8, loin = cam.P[2] - z, x = c * (3.5 + r() * 4 + loin * (0.42 + r() * 0.4)), h = 3 + r() * 4 + (lisse[floor(r() * 4)] * 5 + vie * 2) * (0.5 + r()), bas = -3.45, P = [x + cam.P[0], 0, z], a = poids * 0.62 * doux((loin - 3) / 9) * (0.3 + 0.7 * doux((abs(x) / max(4, loin) - 0.45) / 0.25)), g = id % 3 ? A.a : A.b;
-      lumiere(P, M, -w / 2, bas, -w / 2, bas + h, 0, a, 0.12, g); lumiere(P, M, -w / 2, bas + h, w / 2, bas + h, 0, a, 0.2 + coup * 0.3, g); lumiere(P, M, w / 2, bas + h, w / 2, bas, 0, a, 0.12, g);
-      const k = LT.lettre('forme', 'carreau'), u = LT.C / LT.COTE; for (let e = 0; e < 7; e++) for (let f = 0; f < 3; f++) { const v = r(); if (v < 0.5 || bas + 0.9 + e * 1.1 > bas + h - 0.4) continue; plaque([P[0] + (f - 1) * w * 0.28, bas + 0.9 + e * 1.1, z], [0.36, 0, 0], [0, 0.36, 0], NUL, [k.u, k.v, u, u], 0, a * (0.3 + 0.5 * v) * (0.8 + 0.2 * sin(flot * 0.4 + v * 40)) * (1 + (mod(floor(v * 97) + floor(bat + 0.12), 4) === 0 ? 1.6 * pouls : -0.25 * swing)), 0, 0, v > 0.86 ? coul.encre : g); }
-    }
-  }
   // un passage sans voix : la pochette et le titre, posés dans le même paysage
   function disque(s, t, voile, A) {
     const k = doux((t - s.b + 900) / 1600) * voile; rectangle(s, -4.1, 0.1, -0.3, 4.8 * (1 + pouls * 0.028), 4.8 * (1 + pouls * 0.028), 0.2 + sin(PI / 2 * bat) * swing * 0.05, 1, k, 0, coul.encre, photo.n > 1 && s.i % 2 ? 1 : 0);
@@ -215,13 +183,12 @@
   // la poussière dans la lumière : elle entoure toujours la caméra
   const grains = Array.from({ length: 90 }, (_, k) => { const r = de(k + 5); return [r() * 30, r() * 18, r() * 30, 0.03 + r() * r() * 0.1, r()]; });
   function poussiere(R, A) {
-    for (const q of grains) { const c = [cam.P[0] + mod(q[0] - cam.P[0] + flot * 0.12, 30) - 15, cam.P[1] + mod(q[1] - cam.P[1] + flot * 0.2, 18) - 9, cam.P[2] + mod(q[2] - cam.P[2], 30) - 15], w = q[3] * (1 + pouls * 0.5); plaque(c, [R[0] * w, R[1] * w, R[2] * w], [R[3] * w, R[4] * w, R[5] * w], NUL, TOUT, 5, (0.3 + lisse[2] * 0.3 + pouls * 0.4) * (0.4 + q[4] * 0.6), 0, 0, q[4] > 0.6 ? A.a : coul.encre); }
+    for (const q of grains) { const c = [cam.P[0] + mod(q[0] - cam.P[0] + flot * 0.12, 30) - 15, cam.P[1] + mod(q[1] - cam.P[1] + flot * 0.2, 18) - 9, cam.P[2] + mod(q[2] - cam.P[2], 30) - 15], w = q[3] * (1 + pouls * 0.5); plaque(c, [R[0] * w, R[1] * w, R[2] * w], [R[3] * w, R[4] * w, R[5] * w], NUL, TOUT, 5, (0.14 + lisse[2] * 0.2 + pouls * 0.3) * (0.4 + q[4] * 0.6), 0, 0, q[4] > 0.6 ? A.a : coul.encre); }
   }
 
   // =============================== LE SON ===============================
-  // Les 8 dernières secondes de son, 30 mesures par seconde : niveau, basses, aigus, voix. Le paysage les lit : ce qu'on
-  // entend naît près de la caméra et s'éloigne vers l'horizon.
-  const MEM = 256, memoire = new Uint8Array(MEM * 4), lisse = [0, 0, 0, 0], haut = [0.08, 0.15, 0.08, 0.08], brut = [0, 0, 0, 0]; let caseSon = 0, vie = 0.3, flot = 0, lente = 0, coup = 0, choc = 0, libre = 0;
+  // niveau, basses, aigus, voix : chacun est lissé
+  const lisse = [0, 0, 0, 0], haut = [0.08, 0.15, 0.08, 0.08], brut = [0, 0, 0, 0]; let vie = 0.3, flot = 0, lente = 0, coup = 0, choc = 0, libre = 0;
   V.ecouter('son', (x) => {
     for (let q = 0; q < 4; q++) { haut[q] = max(haut[q] * 0.9995, x[q], 0.02); brut[q] = borne(x[q] / haut[q], 0, 1); }   // chaque mesure est comparée au plus fort entendu : doux ou fort, la chanson remplit le paysage
     if (!ED.actif) return; lente += (brut[1] - lente) * 0.07; if (brut[1] > lente * 1.3 + 0.08) choc = 1;
@@ -236,15 +203,11 @@
     swing = sur * (0.22 + 0.78 * doux(fort * 1.25)); const f = bat - floor(bat), acc = mod(floor(bat + 0.12), 4) === un ? 1 : 0.68; pouls = swing * acc * max(exp(-f * 4.2) * (1 - doux((f - 0.7) / 0.18)), doux((f - 0.86) / 0.14));
     cadence += ((sur > 0.3 && B.bpm ? borne(B.bpm / 108, 0.62, 1.5) : 1) - cadence) * (1 - exp(-dt / 2500));
   }
-  const faisceaux = new Float32Array(5);
   function ecouterSon(now, dt) {
     battre(now, dt);
-    for (let i = 0; i < 5; i++) { const but = (0.12 + lisse[[1, 3, 0, 3, 2][i]] * 0.55) * (0.35 + 0.65 * fort) * (1 - swing * 0.35) + (mod(i * 2 + floor(bat + 0.12), 5) < 2 ? pouls * 0.85 : 0) + elan * 0.25; faisceaux[i] += (but - faisceaux[i]) * (1 - exp(-dt / (but > faisceaux[i] ? 70 : 380))); }
     const k = 1 - exp(-dt / 110); for (let q = 0; q < 4; q++) { lisse[q] += ((L.joue ? brut[q] : 0) - lisse[q]) * k; } vie += ((L.joue ? brut[0] : 0.1) - vie) * (1 - exp(-dt / 2600));
     choc *= exp(-dt / 320); libre += (choc - libre) * (1 - exp(-dt / 95)); coup = max(libre * (1 - sur * 0.75), pouls);   // le temps prévu d'abord ; sans tempo net, les basses en direct
     flot += dt / 1000 * (0.4 + vie * 0.75 + elan * 0.5) * cadence * (1 + swing * 1.1 * (cos(2 * PI * (bat - 0.12)) * 0.6 + pouls * 0.5));   // le monde avance à la vitesse de la chanson, plus loin quand elle est forte, et pousse sur chaque temps
-    const fin = floor(now * 0.03); if (fin - caseSon > MEM) caseSon = fin - MEM; while (caseSon < fin) { caseSon++; const o = mod(caseSon, MEM) * 4; for (let q = 0; q < 4; q++) memoire[o + q] = lisse[q] * 255; }
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tS); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MEM, 1, gl.RGBA, gl.UNSIGNED_BYTE, memoire); return now * 0.03 - 1.5;
   }
 
   // =============================== LA CARTE GRAPHIQUE ===============================
@@ -306,79 +269,84 @@
   }`;
   const VF = `#version 300 es
   out vec2 q; void main() { q = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1.; gl_Position = vec4(q, 0., 1.); }`;
+  // La photo remplit l'écran. Elle avance lentement, respire sur les temps, s'éclaire quand la chanson monte, et s'assombrit derrière la phrase.
   const FF = `#version 300 es
-  precision highp float; in vec2 q; out vec4 s; uniform mat3 uR; uniform vec2 uF; uniform vec3 uFond, uA, uB, uLa, uLb; uniform float uSol, uCoup, uT, uFort, uPas; uniform float uFx[5];
+  precision highp float; in vec2 q; out vec4 s; uniform sampler2D uImg; uniform mediump sampler2DArray uPhotos; uniform vec3 uFond, uA; uniform vec4 uCadre; uniform float uPoids, uFort, uPouls, uT, uVraie;
   void main() {
-    vec3 d = normalize(uR * vec3(q / uF, -1.));
-    vec3 c = mix(vec3(dot(uFond, vec3(.33))), uFond, .7) * (.2 + .16 * smoothstep(-.5, .7, d.y));
-    c += uA * pow(max(dot(d, uLa), 0.), 9.) * (.16 + uFort * .16 + uCoup * .12) + uB * pow(max(dot(d, uLb), 0.), 12.) * .2;
-    // cinq faisceaux doux derrière l'horizon : ils se balancent avec la mesure et s'allument tour à tour sur les temps
-    if (d.y > -.1) { float az = atan(d.x, -d.z), ha = smoothstep(-.06, .1, d.y) * exp(-d.y * 2.6); for (int i = 0; i < 5; i++) { float k = float(i) - 2., la = .035 + max(d.y, 0.) * .13, x = (az - k * .36 - (k * .3 + uPas * .16) * d.y) / la; c += mix(uA, uB, float(i) * .25) * exp(-x * x) * ha * uFx[i] * .3; } }
-    float ho = exp(-abs(d.y + .03) * 9.) ; c += uA * exp(-abs(d.y + .02) * 16.) * (.05 + uCoup * .16); c += uA * ho * uSol * .34; c *= mix(1., .55 + .45 * smoothstep(-.04, .02, d.y), uSol);
-    c *= 1. - .42 * dot(q, q) * .5;
-    c += (fract(sin(dot(gl_FragCoord.xy + uT, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .022;                      // le grain du film
-    s = vec4(max(c, 0.), 1.);
+    vec2 u = vec2(.5) + q * vec2(.5, -.5) * uCadre.xy + uCadre.zw; vec3 c = uVraie > .5 ? texture(uImg, u).rgb : textureLod(uPhotos, vec3(u, 0.), 5.5).rgb;
+    float g = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g), c, 1.06); c = mix(c, c * c * (3. - 2. * c), .35);                 // un peu plus de contraste, comme au cinéma
+    c = mix(c, c * (uA * .7 + .45), .16) + uFond * .05 * (1. - g);                                                          // une touche des couleurs de la pochette
+    c *= .66 + .2 * uFort + .14 * uPouls; c += c * smoothstep(.55, 1., g) * uPouls * .35;                                     // les lumières de la photo battent avec la chanson
+    c *= 1. - .46 * exp(-q.x * q.x * 1.5 - q.y * q.y * 3.2); c *= 1. - .3 * smoothstep(.5, 1.9, dot(q, q));
+    c += (fract(sin(dot(gl_FragCoord.xy + uT, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .02;                            // le grain du film
+    s = vec4(max(c, 0.) * uPoids, uPoids);
   }`;
-  // ---------- le paysage : une seule grille, pliée selon le monde ----------
-  const VM = `#version 300 es
-  precision highp float; precision highp int;
-  layout(location=0) in vec2 a; uniform int uMonde; uniform mat3 uR; uniform vec3 uP; uniform vec2 uF; uniform float uT, uTete, uVie, uBat, uSwing, uUn; uniform sampler2D uSon;
-  out vec3 m; out vec2 g; out float loin, h; out vec4 son;
-  float al(vec2 p) { p = fract(p * vec2(.1031, .11369)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x * 7.13); }
-  float br(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(al(i), al(i + vec2(1., 0.)), f.x), mix(al(i + vec2(0., 1.)), al(i + 1.), f.x), f.y); }
-  vec4 entendu(float s) { return textureLod(uSon, vec2((uTete - s * 30.) / ${MEM}., .5), 0.); }
-  float onde(float l) { float x = uBat - l / 13., f = fract(x); return (exp(-f * 6.5) * (1. - smoothstep(.75, .9, f)) + smoothstep(.9, 1., f)) * (abs(mod(floor(x + .1) - uUn, 4.)) < .5 ? 1. : .62) * uSwing * smoothstep(60., 20., l); }   // elle part de nous sur le temps et file vers l'horizon
-  void main() {
-    g = a; h = 0.;
-    if (uMonde < 2) {                                       // les crêtes et la mer : un sol qui file vers l'horizon
-      float z = floor(uP.z / .8) * .8 - (1. - a.y) * 64. + 3.2, x = (a.x - .5) * 84. * mix(1., .6, a.y) + floor(uP.x); loin = uP.z - z; son = entendu(max(loin, 0.) * .075);
-      if (uMonde == 0) { float n = br(vec2(x * .17, z * .15)) * .65 + br(vec2(x * .43 + 9., z * .37)) * .35, v = smoothstep(2., 15., abs(x - uP.x * .8)); h = v * (n * n * (3.2 + uVie * 3.4) + n * son.y * 2.6 + son.x * .7 + onde(loin) * .75); m = vec3(x, -3.7 + h, z); }
-      else { h = (sin(x * .34 + uT * .8) + sin(z * .52 - uT * .9 + x * .12) + br(vec2(x * .5, z * .5 - uT * .5)) * 1.4) * (.1 + son.y * .16 + uVie * .05) + onde(loin) * .3; m = vec3(x, -3.4 + h, z); }
-    } else if (uMonde == 2) {                               // l'aurore : un grand voile de lumière
-      float x = (a.x - .5) * 96.; son = entendu(abs(x) * .055); float c = br(vec2(x * .09 + uT * .05, uT * .06)); m = vec3(uP.x + x, -7.5 + a.y * (15. + 13. * c + son.x * 7.), uP.z - 33. + sin(x * .13 + uT * .17) * 5. + sin(x * .31 - uT * .11) * 2.); loin = 30.; h = a.y;
-    } else {                                                // le courant : des fils de lumière qui passent autour de nous
-      float w = a.x * 6.2831853; loin = (1. - a.y) * 62.; son = entendu(loin * .06); float r = 9.5 + 3.4 * br(vec2(sin(w) * 1.6 + 5., cos(w) * 1.6 + loin * .05 + uT * .12)) - son.y * 1.6 - uVie - onde(loin) * .9; m = uP + vec3(cos(w) * r * 1.35, sin(w) * r * .8, -loin); h = a.x;
+  // ---------- les photos : chargées un peu avant leur tableau, rendues après ----------
+  const vraies = new Map(), LARG = 1600;
+  // Tout le travail lourd (télécharger, décoder, réduire, couper en bandes) se fait dans un fil à part : l'edit ne s'arrête jamais.
+  let ouvrier = null, noPhoto = 0; const attendues = new Map();
+  async function preparerPhoto(url, locale) {
+    const image = locale ? await (await fetch(url)).blob() : null;
+    if (!ouvrier) {
+      const f = async (e) => {
+        const { n, url, L, image } = e.data;
+        try {
+          let g = image;
+          if (!g) {   // déjà vue ? elle est gardée sur le PC (les 150 dernières)
+            const C = await caches.open('photos').catch(() => null); let r = C && await C.match(url);
+            if (!r) {
+              r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('photo ' + r.status);
+              if (C) { await C.put(url, r.clone()).catch(() => 0); const K = await C.keys(); for (const k of K.slice(0, Math.max(0, K.length - 150))) await C.delete(k); }
+            }
+            g = await r.blob();
+          }
+          const b = await createImageBitmap(g), h = Math.round(L * b.height / b.width), c = new OffscreenCanvas(L, h), x = c.getContext('2d', { alpha: false });
+          x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, L, h); b.close(); const M = [];
+          for (let k = 0; k < 8; k++) { const y = Math.floor(h * k / 8), z = Math.floor(h * (k + 1) / 8); M.push({ y, h: z - y, d: x.getImageData(0, y, L, z - y).data.buffer }); }
+          postMessage({ n, h, M }, M.map((q) => q.d));
+        } catch (x) { postMessage({ n, rate: String(x) }); }
+      };
+      ouvrier = new Worker(URL.createObjectURL(new Blob(['onmessage = ' + f], { type: 'text/javascript' })));
+      ouvrier.onmessage = (e) => { const q = attendues.get(e.data.n); attendues.delete(e.data.n); if (q) e.data.rate ? q.ko(new Error(e.data.rate)) : q.ok(e.data); };
     }
-    vec3 v = (m - uP) * uR; gl_Position = vec4(v.xy * uF, 0., max(-v.z, .02)); if (-v.z < .05) gl_Position = vec4(v.xy * uF * 40., 0., 1.);
-  }`;
-  const FM = `#version 300 es
-  precision highp float; precision highp int;
-  in vec3 m; in vec2 g; in float loin, h; in vec4 son; out vec4 s; uniform int uMonde; uniform float uPoids, uT, uCoup, uVie, uBat, uSwing, uUn; uniform vec3 uFond, uA, uB, uEncre, uP;
-  float onde(float l) { float x = uBat - l / 13., f = fract(x); return (exp(-f * 6.5) * (1. - smoothstep(.75, .9, f)) + smoothstep(.9, 1., f)) * (abs(mod(floor(x + .1) - uUn, 4.)) < .5 ? 1. : .62) * uSwing * smoothstep(60., 20., l); }
-  float al(vec2 p) { p = fract(p * vec2(.1031, .11369)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x * 7.13); }
-  float br(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(al(i), al(i + vec2(1., 0.)), f.x), mix(al(i + vec2(0., 1.)), al(i + 1.), f.x), f.y); }
-  void main() {
-    if (uMonde == 0) {
-      float q = m.z / 1.6, e = abs(fract(q) - .5) * 2., w = fwidth(q) * 2., t = smoothstep(1. - .05 - w * 1.3, 1. - w * .2, e) * min(1., .14 / max(w, .001) + .18), b = smoothstep(62., 22., loin) * smoothstep(1., 7., loin);
-      vec3 c = mix(uA, uB, clamp(h * .22, 0., 1.)); c = mix(c, uEncre, smoothstep(2.5, 6., h) * .5); vec3 f = uFond * .1 + c * .035 * h;
-      float a = b * uPoids; s = vec4((f + c * t * (.38 + .95 * son.x + .16 * h + 1.1 * onde(loin))) * a, a * .94); return;
-    }
-    if (uMonde == 1) {
-      float b = smoothstep(60., 26., loin) * smoothstep(1.5, 8., loin); if (b < .01) discard; float x = m.x - uP.x, r = br(vec2(m.x * .55, m.z * 2.3 + uT * .7)) * br(vec2(m.x * 1.3 - uT * .25, m.z * 3.1 - uT * .5)), l = smoothstep(.26, .62, r);
-      float voie = exp(-x * x / (14. + loin * 1.6)); vec3 c = mix(uB * .55, uA, voie); s = vec4((uFond * .16 + uB * .035 + c * l * (.32 + voie * 1.2) * (.55 + .9 * son.x + 1.2 * onde(loin))) * b * uPoids, b * uPoids * .9); return;
-    }
-    if (uMonde == 2) {
-      float x = m.x - uP.x, r = br(vec2(x * .55 + uT * .12, 1.)) * .6 + br(vec2(x * 1.7 - uT * .16, 4.)) * .4, v = smoothstep(0., .4, g.y) * pow(1. - g.y, 1.25) * 1.5, c = smoothstep(.25, .85, r);
-      s = vec4(mix(uA, uB, g.y * 1.2 - .1 + .25 * sin(x * .1)) * v * c * (.36 + .8 * son.x + .25 * uVie + .6 * onde(abs(x) * .7)) * smoothstep(48., 26., abs(x)) * uPoids, 0.); return;
-    }
-    float n = g.x * 64., id = floor(n), e = abs(fract(n) - .5) * 2., w = fwidth(n) * 2., t = 1. - smoothstep(.05, .06 + w * 1.4, e); t *= min(1., .16 / max(w, .001) + .1);
-    float d = smoothstep(.42, .8, br(vec2(id * 3.7, (m.z) * .16 - uT * .55))), b = smoothstep(58., 30., loin) * smoothstep(3., 11., loin);
-    s = vec4(mix(uA, uB, al(vec2(id, 3.))) * t * (.08 + d * (.34 + son.x * .8) + onde(loin) * .5) * b * uPoids, 0.);
-  }`;
-  const MONDES = { cretes: 0, mer: 1, aurore: 2, courant: 3 }, GX = 120, GY = 80; let PM = null, tS = null;
-  function grille() {
-    PM = programme(VM, FM); ED.sol = gl.createVertexArray(); gl.bindVertexArray(ED.sol); const P = [], I = [];
-    for (let y = 0; y <= GY; y++) for (let x = 0; x <= GX; x++) P.push(x / GX, y / GY); for (let y = 0; y < GY; y++) for (let x = 0; x < GX; x++) { const a = y * (GX + 1) + x; I.push(a, a + 1, a + GX + 1, a + 1, a + GX + 2, a + GX + 1); }   // du fond vers nous
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW); ED.sol.n = I.length;
-    tS = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tS); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MEM, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, memoire); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return new Promise((ok, ko) => { attendues.set(++noPhoto, { ok, ko }); ouvrier.postMessage({ n: noPhoto, url, L: LARG, image }); });
   }
-  function paysage(A, R, f, tete) {
-    gl.useProgram(PM.p); gl.bindVertexArray(ED.sol); gl.uniformMatrix3fv(PM.u.uR, false, R); gl.uniform3fv(PM.u.uP, cam.P); gl.uniform2f(PM.u.uF, ...f); gl.uniform1f(PM.u.uT, flot); gl.uniform1f(PM.u.uTete, mod(tete, MEM)); gl.uniform1f(PM.u.uVie, vie); gl.uniform1f(PM.u.uCoup, coup); gl.uniform1f(PM.u.uBat, mod(bat, 64) + 64); gl.uniform1f(PM.u.uSwing, swing); gl.uniform1f(PM.u.uUn, un); gl.uniform1i(PM.u.uSon, 2);
-    gl.uniform3fv(PM.u.uFond, coul.fond); gl.uniform3fv(PM.u.uA, A.a); gl.uniform3fv(PM.u.uB, A.b); gl.uniform3fv(PM.u.uEncre, coul.encre);
-    for (const [nom, w] of [...A.mondes].sort((a, b) => (MONDES[b[0]] ?? 9) - (MONDES[a[0]] ?? 9))) { if (nom === 'ville') continue; gl.uniform1i(PM.u.uMonde, MONDES[nom]); gl.uniform1f(PM.u.uPoids, doux(w)); gl.drawElements(gl.TRIANGLES, ED.sol.n, gl.UNSIGNED_SHORT, 0); }
-    // l'aurore et la ville ont un sol, une eau calme qui les reflète : rien ne flotte dans le vide
-    const sol = (A.mondes.get('aurore') || 0) + (A.mondes.get('ville') || 0); if (sol > 0.01) { gl.uniform1i(PM.u.uMonde, 1); gl.uniform1f(PM.u.uPoids, doux(sol) * 0.6); gl.drawElements(gl.TRIANGLES, ED.sol.n, gl.UNSIGNED_SHORT, 0); }
+  async function chargerPhoto(P) {
+    const o = { t: null, a: 1.5, pret: 0, ph: Math.random() * 6.3 }; vraies.set(P, o);
+    try {
+      const { M, h } = await preparerPhoto(V.photoUrl(P), P[3]);
+      if (!gl || vraies.get(P) !== o) return; o.a = LARG / h; o.h = h; o.M = M;
+    } catch {   // pas de réseau : la photo du lieu livrée avec l'app la remplace
+      o.rate = performance.now(); if (!P[3]) for (const s of S) if (s.photo === P) s.photo = V.photos[s.part.lieu][0];
+    }
+  }
+  // la photo entre dans la carte graphique par bandes, une par image : jamais d'à-coup
+  function monterPhoto() {
+    for (const o of vraies.values()) {
+      if (!o.M) continue; gl.activeTexture(gl.TEXTURE2);
+      if (!o.n) { o.n = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, o.n); gl.texStorage2D(gl.TEXTURE_2D, 5, gl.RGBA8, LARG, o.h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return; }
+      gl.bindTexture(gl.TEXTURE_2D, o.n); const q = o.M.shift(); if (q) { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, q.y, LARG, q.h, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(q.d)); return; }
+      gl.generateMipmap(gl.TEXTURE_2D); o.t = o.n; o.M = null; return;
+    }
+  }
+  function garnir(i) {
+    const N = new Set(); for (let k = max(0, i - 1); k <= min(S.length - 1, i + 3); k++) N.add(S[k].photo);
+    for (const [P, o] of vraies) if (!N.has(P)) { if (o.n) gl.deleteTexture(o.n); vraies.delete(P); } else if (o.rate && performance.now() - o.rate > 8000) vraies.delete(P);
+    let n = 0; for (const o of vraies.values()) if (!o.t && !o.rate) n++; for (const P of N) if (n < 2 && !vraies.has(P)) { n++; chargerPhoto(P); }
+  }
+  let credit = null;
+  function fond(t, A, dt) {
+    gl.useProgram(PF.p); gl.bindVertexArray(ED.rien); const u = PF.u; gl.uniform3fv(u.uFond, coul.fond); gl.uniform3fv(u.uA, A.a); gl.uniform1f(u.uFort, borne(fort * 0.8 + elan * 0.5, 0, 1.2)); gl.uniform1f(u.uPouls, coup); gl.uniform1f(u.uT, floor(reel / 42) % 97); gl.uniform1i(u.uImg, 2); gl.uniform1i(u.uPhotos, 1); gl.activeTexture(gl.TEXTURE2);
+    const poser = (tex, a, w, x, y, z) => { gl.uniform1f(u.uVraie, tex ? 1 : 0); if (tex) gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform4f(u.uCadre, min(1, asp / a) / z, min(1, a / asp) / z, x, y); gl.uniform1f(u.uPoids, w); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    let couvert = 0, chef = null, haut = 0; const L2 = [...presences(t, 900)].sort((a, b) => a[0].i - b[0].i);
+    if (L2.some(([s]) => { const o = vraies.get(s.photo); return !o || !o.t || o.pret < 1; })) poser(null, 1, 1, 0, 0, 1.15);
+    for (const [s, w] of L2) {
+      const o = vraies.get(s.photo); couvert += w; if (!o || !o.t) continue; o.pret = min(1, o.pret + dt / 900);
+      const m = t / 8000 + o.ph, z = 1.135 + sin(m) * 0.045 + pouls * 0.012 + elan * 0.02, marge = 0.5 - 0.5 / z;   // le mouvement suit la photo, pas le tableau : deux tableaux de suite sur la même photo ne la dédoublent pas
+     
+      poser(o.t, o.a, doux(w / couvert) * doux(o.pret), cos(m * 0.8) * marge * 0.55 + sin(PI / 2 * bat) * swing * 0.0025, sin(m * 0.6) * marge * 0.3, z); if (w * o.pret > max(haut, 0.3)) { haut = w; chef = s.photo; }
+    }
+    if (chef !== credit) { credit = chef; $('#edCredit').textContent = chef ? `Photo : ${chef[1]}, ${chef[2]}` : ''; }
   }
   let gl = null, PG, PF, tampon, tL, tP, faits = 0, tourGL = 0; const photo = { n: 1 };
   function programme(v, f) {
@@ -389,8 +357,8 @@
   function allumerGL() {
     if (gl) return true;
     gl = toile.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return false;
-    try { PG = programme(VS, FS); PF = programme(VF, FF); grille(); } catch (e) { V.erreurs.push(e.message); gl = null; return false; }
-    toile.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; ED.arreter(true); const n = toile.cloneNode(); toile.replaceWith(n); toile = n; }, { once: true });
+    try { PG = programme(VS, FS); PF = programme(VF, FF); } catch (e) { V.erreurs.push(e.message); gl = null; return false; }
+    toile.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; vraies.clear(); ED.arreter(true); const n = toile.cloneNode(); toile.replaceWith(n); toile = n; }, { once: true });
     ED.vao = gl.createVertexArray(); ED.rien = gl.createVertexArray(); gl.bindVertexArray(ED.vao); tampon = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tampon); gl.bufferData(gl.ARRAY_BUFFER, trie.byteLength, gl.DYNAMIC_DRAW);
     [[3, 0], [3, 3], [3, 6], [3, 9], [4, 12], [4, 16], [4, 20]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, PAS * 4, o * 4); gl.vertexAttribDivisor(i, 1); });
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -435,21 +403,17 @@
     // une carte graphique qui peine : on dessine un peu moins fin, plutôt que de saccader
     lourd = dt > 21 ? lourd + 1 : max(0, lourd - 0.5); if (lourd > 40 && qualite > 0.7) { qualite -= 0.15; lourd = 0; }
     const W = Math.round(innerWidth * qualite), H = Math.round(innerHeight * qualite); if (toile.width !== W || toile.height !== H) { toile.width = W; toile.height = H; } asp = W / H;
-    const t = ED.fige ?? L.position(), i = sceneA(t), tete = ecouterSon(now, dt); dernier = t;
+    const t = ED.fige ?? L.position(), i = sceneA(t); ecouterSon(now, dt); garnir(i); monterPhoto(); dernier = t;
     if (i !== der) { der = i; ED.scene = i; for (const q of S) if (abs(q.i - i) > 3) q.pret = false; }
     composer(S[i]); if (S[i + 1] && !S[i + 1].pret && avancerLettres(S[i + 1])) composer(S[i + 1]);
     const pres = filmer(t, reel), A = ambiance(t), R = qMat(cam.Q); avantCam = [-R[6], -R[7], -R[8]]; nb = 0; if (reel < 2200) cam.foc *= mel(0.86, 1, sortie(reel / 2200));
-    for (const [s, p] of pres) { const v = doux(p * 2.1); composer(s); if (s.pause) disque(s, t, v, A); else objet(s, t, v, A); ecrire(s, t, v, A); }
-    for (const [th, w] of A.themes) champ(th, w, A, R); if (A.mondes.has('ville')) ville(doux(A.mondes.get('ville')), A); poussiere(R, A);
-    if (A.mondes.has('mer')) { const w = doux(A.mondes.get('mer')), q = 5 + lisse[1] * 0.5; plaque([cam.P[0], cam.P[1] + 0.6, cam.P[2] - 42], [q * 2, 0, 0], [0, q * 2, 0], NUL, TOUT, 4, w, 0.25 + vie * 0.2, 0, A.a); }   // l'astre au-dessus de l'eau
+    for (const [s, p] of pres) { const v = doux(p * 2.1); composer(s); if (s.pause) disque(s, t, v, A); ecrire(s, t, v, A); }
+    poussiere(R, A);
     // du plus loin au plus proche
     for (let k = 0; k < nb; k++) ordre[k] = Math.round((80 - prof[k]) * 1000) * 2048 + k;   // la distance et le rang dans un seul nombre : un tri natif, sans rien allouer
     ordre.subarray(0, nb).sort(); for (let j = 0; j < nb; j++) { const o = (ordre[j] % 2048) * PAS, d = j * PAS; for (let q = 0; q < PAS; q++) trie[d + q] = buf[o + q]; }
-    monterLettres(); gl.viewport(0, 0, W, H); const f = [cam.foc / asp, cam.foc], no = (v) => { const h = hypot(...v); return v.map((q) => q / h); };
-    gl.disable(gl.BLEND); gl.useProgram(PF.p); gl.bindVertexArray(ED.rien); gl.uniformMatrix3fv(PF.u.uR, false, R); gl.uniform2f(PF.u.uF, ...f); gl.uniform3fv(PF.u.uFond, coul.fond); gl.uniform3fv(PF.u.uA, A.a); gl.uniform3fv(PF.u.uB, A.b);
-    gl.uniform3fv(PF.u.uLa, no([0.55 + sin(flot * 0.05) * 0.25, 0.28, -0.9])); gl.uniform3fv(PF.u.uLb, no([-0.7 + cos(flot * 0.043) * 0.2, -0.1, -0.8])); gl.uniform1f(PF.u.uSol, 0.4 * (A.mondes.get('mer') || 0)); gl.uniform1f(PF.u.uCoup, coup); gl.uniform1fv(PF.u.uFx, faisceaux); gl.uniform1f(PF.u.uPas, sin(PI / 4 * bat) * swing); gl.uniform1f(PF.u.uFort, borne(fort * 0.75 + elan * 0.5, 0, 1.2)); gl.uniform1f(PF.u.uT, floor(reel / 42) % 97);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); paysage(A, R, f, tete);
+    monterLettres(); gl.viewport(0, 0, W, H); const f = [cam.foc / asp, cam.foc];
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fond(t, A, dt);
     gl.useProgram(PG.p); gl.bindVertexArray(ED.vao); gl.bindBuffer(gl.ARRAY_BUFFER, tampon); gl.bufferSubData(gl.ARRAY_BUFFER, 0, trie, 0, nb * PAS);
     gl.uniformMatrix3fv(PG.u.uR, false, R); gl.uniform3fv(PG.u.uP, cam.P); gl.uniform2f(PG.u.uF, ...f); gl.uniform1f(PG.u.uNet, cam.net); gl.uniform3fv(PG.u.uFond, coul.fond); gl.uniform1i(PG.u.uLettres, 0); gl.uniform1i(PG.u.uPhotos, 1); gl.uniform1f(PG.u.uGlisse, 9);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6 * COUCHES, nb); ED.plaques = nb; ED.qualite = qualite;
@@ -461,7 +425,6 @@
   function preparer(par, p) {
     const n = ++prepare, faire = [], vus = new Set(), noter = (q, txt) => { for (const c of LT.couper(txt)) if (c.trim() && !vus.has(q + c)) { vus.add(q + c); if (!LT.connue(q, c)) faire.push([q, c]); } };
     noter('titre', V.titrePropre(p.nom)); noter('fin', p.artiste || ''); for (const l of par.lignes) for (const w of l.mots || []) noter('titre', w.m);
-    const F = new Set(['eclat', 'flocon', 'carreau']); for (const w of [...V.titrePropre(p.nom).split(/\s+/), ...par.lignes.flatMap((l) => (l.mots || []).map((q) => q.m))]) { const th = V.themeDe(w); if (th) F.add(th.forme); } for (const f of F) if (!LT.connue('forme', f)) faire.unshift(['forme', f]);
     const suite = () => { if (n !== prepare || !faire.length) return; const x = faire.shift(); LT.lettre(...x); setTimeout(suite, 24); }; setTimeout(suite, 1500);
   }
 
@@ -473,7 +436,7 @@
     if (pourquoi === 'suite' && ED.actif) cancelAnimationFrame(raf); else ED.arreter(); if (!allumerGL()) { if (pourquoi === 'touche') V.dire('L\'edit a besoin de WebGL 2, que cette carte graphique ne propose pas.'); return false; }
     if (V.etoffe) V.etoffe.fermer(); V.feuille.fermer();
     ED.actif = true; ED.piste = p; ED.paroles = bon ? par : null; couleurs(); images(p);
-    ED.graine = ED.graineFixe ?? floor(Math.random() * 1e9); S = ED.scenes = decouper(par, p, ED.graine); der = -1; avant = 0; lourd = 0; reel = 0; ED.fige = null; V.fond.pause = true; racine.classList.remove('noir');
+    ED.graine = ED.graineFixe ?? floor(Math.random() * 1e9); S = ED.scenes = decouper(par, p, ED.graine); credit = null; der = -1; avant = 0; lourd = 0; reel = 0; ED.fige = null; V.fond.pause = true; racine.classList.remove('noir');
     document.body.classList.add('veille'); racine.setAttribute('aria-hidden', 'false'); raf = requestAnimationFrame(image); return true;
   };
   ED.arreter = () => {

@@ -1,0 +1,280 @@
+# Les photos de l'edit
+
+Toutes viennent de Wikimedia Commons, sous licence libre ou dans le domaine public. volta les affiche recadrées et assombries, avec le nom de l'auteur et la licence.
+
+- rome : [Rom (IT), Kolosseum -- 2024 -- 0610.jpg](https://commons.wikimedia.org/wiki/File:Rom_(IT),_Kolosseum_--_2024_--_0610.jpg), Anil Öztas, CC BY 4.0
+- rome : [Saint Peter's Basilica, Sant'Angelo bridge, by night, Rome, Italy.jpg](https://commons.wikimedia.org/wiki/File:Saint_Peter%27s_Basilica,_Sant%27Angelo_bridge,_by_night,_Rome,_Italy.jpg), Jebulon, CC0
+- rome : [Sant'Angelo bridge, dusk, Rome, Italy.jpg](https://commons.wikimedia.org/wiki/File:Sant%27Angelo_bridge,_dusk,_Rome,_Italy.jpg), Jebulon, CC0
+- rome : [Ponte Vittorio Emanuele II San Pietro, Rome, Italy.jpg](https://commons.wikimedia.org/wiki/File:Ponte_Vittorio_Emanuele_II_San_Pietro,_Rome,_Italy.jpg), Jebulon, CC BY-SA 3.0
+- rome : [Colosseum in Rome-April 2007-1- copie 2B.jpg](https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome-April_2007-1-_copie_2B.jpg), Diliff, CC BY-SA 2.5
+- rome : [Castel Sant'Angelo at dusk, Rome, Italy.jpg](https://commons.wikimedia.org/wiki/File:Castel_Sant%27Angelo_at_dusk,_Rome,_Italy.jpg), Jebulon, CC0
+- rome : [Rome - Castel and Ponte Sant'Angelo by night 0966.jpg](https://commons.wikimedia.org/wiki/File:Rome_-_Castel_and_Ponte_Sant%27Angelo_by_night_0966.jpg), NormanB, CC BY-SA 3.0
+- rome : [Doors of Colosseum (new and old).jpg](https://commons.wikimedia.org/wiki/File:Doors_of_Colosseum_(new_and_old).jpg), Livioandronico2013, CC BY-SA 4.0
+- venise : [Tramonto su San Marco Venezia 2.jpg](https://commons.wikimedia.org/wiki/File:Tramonto_su_San_Marco_Venezia_2.jpg), Wolfgang Moroder, CC BY-SA 3.0
+- venise : [Canal Grande Chiesa della Salute e Dogana dal ponte dell Accademia.jpg](https://commons.wikimedia.org/wiki/File:Canal_Grande_Chiesa_della_Salute_e_Dogana_dal_ponte_dell_Accademia.jpg), Wolfgang Moroder, CC BY-SA 3.0
+- venise : [Ponte di Rialto Venice 1.jpg](https://commons.wikimedia.org/wiki/File:Ponte_di_Rialto_Venice_1.jpg), kallerna, CC BY-SA 4.0
+- venise : [Canal Grande and Ponte di Rialto, Venice - September 2017.jpg](https://commons.wikimedia.org/wiki/File:Canal_Grande_and_Ponte_di_Rialto,_Venice_-_September_2017.jpg), Martin Falbisoner, CC BY-SA 4.0
+- venise : [View in Venice from Ponte Ruga Bella.jpg](https://commons.wikimedia.org/wiki/File:View_in_Venice_from_Ponte_Ruga_Bella.jpg), Wolfgang Moroder, CC BY-SA 3.0
+- venise : [Dogana da mar e Santa Maria della Salute in Venice 2013.jpg](https://commons.wikimedia.org/wiki/File:Dogana_da_mar_e_Santa_Maria_della_Salute_in_Venice_2013.jpg), Wolfgang Moroder, CC BY-SA 3.0
+- venise : [Bridge of Sighs sea facade night 2.jpg](https://commons.wikimedia.org/wiki/File:Bridge_of_Sighs_sea_facade_night_2.jpg), kallerna, CC BY-SA 4.0
+- venise : [Santa Maria della Salute from Hotel Monaco nightview.jpg](https://commons.wikimedia.org/wiki/File:Santa_Maria_della_Salute_from_Hotel_Monaco_nightview.jpg), Wolfgang Moroder, CC BY-SA 3.0
+- venise : [Ponte di Rialto facciata ovest di sera.jpg](https://commons.wikimedia.org/wiki/File:Ponte_di_Rialto_facciata_ovest_di_sera.jpg), Wolfgang Moroder, CC BY-SA 3.0
+- venise : [Venice Carnival - Masked Lovers (2010).jpg](https://commons.wikimedia.org/wiki/File:Venice_Carnival_-_Masked_Lovers_(2010).jpg), Frank Kovalchek from Anchorage, Alaska, , CC BY 2.0
+- venise : [Rialto Gondoliers.jpg](https://commons.wikimedia.org/wiki/File:Rialto_Gondoliers.jpg), Saffron Blaze, CC BY-SA 3.0
+- amalfi : [Positano, Italia, 2023-03-26, DD 14.jpg](https://commons.wikimedia.org/wiki/File:Positano,_Italia,_2023-03-26,_DD_14.jpg), Diego Delso, CC BY-SA 4.0
+- amalfi : [Amalfi, Italia, 2023-03-26, DD 28.jpg](https://commons.wikimedia.org/wiki/File:Amalfi,_Italia,_2023-03-26,_DD_28.jpg), Diego Delso, CC BY-SA 4.0
+- amalfi : [Amalfi, Italia, 2023-03-26, DD 27.jpg](https://commons.wikimedia.org/wiki/File:Amalfi,_Italia,_2023-03-26,_DD_27.jpg), Diego Delso, CC BY-SA 4.0
+- amalfi : [Duomo (Amalfi) 01.jpg](https://commons.wikimedia.org/wiki/File:Duomo_(Amalfi)_01.jpg), Bernard Gagnon, CC BY 4.0
+- amalfi : [Positano, Italia, 2023-03-26, DD 13.jpg](https://commons.wikimedia.org/wiki/File:Positano,_Italia,_2023-03-26,_DD_13.jpg), Diego Delso, CC BY-SA 4.0
+- amalfi : [Positano, Italia, 2023-03-26, DD 12.jpg](https://commons.wikimedia.org/wiki/File:Positano,_Italia,_2023-03-26,_DD_12.jpg), Diego Delso, CC BY-SA 4.0
+- amalfi : [Capri Centre Belvedere.jpg](https://commons.wikimedia.org/wiki/File:Capri_Centre_Belvedere.jpg), Paolo Costa Baldi, CC BY 3.0
+- amalfi : [Hera temple II - Paestum - Poseidonia - July 13th 2013 - 04.jpg](https://commons.wikimedia.org/wiki/File:Hera_temple_II_-_Paestum_-_Poseidonia_-_July_13th_2013_-_04.jpg), Norbert Nagel, CC BY-SA 3.0
+- toscane : [Cypress tree alley at sunset in Asciano, Tuscany.jpg](https://commons.wikimedia.org/wiki/File:Cypress_tree_alley_at_sunset_in_Asciano,_Tuscany.jpg), Eric Kilby, CC BY-SA 2.0
+- toscane : [Wle Calafuria 11.jpg](https://commons.wikimedia.org/wiki/File:Wle_Calafuria_11.jpg), Anna.Massini, CC BY-SA 4.0
+- toscane : [Tuscan Landscape 5.JPG](https://commons.wikimedia.org/wiki/File:Tuscan_Landscape_5.JPG), Martin Falbisoner, CC BY-SA 3.0
+- toscane : [Tuscan Landscape 4.JPG](https://commons.wikimedia.org/wiki/File:Tuscan_Landscape_4.JPG), Martin Falbisoner, CC BY-SA 3.0
+- toscane : [Torre-Mozza Toscana.jpg](https://commons.wikimedia.org/wiki/File:Torre-Mozza_Toscana.jpg), Paolo Querci, CC BY-SA 3.0
+- toscane : [Tuscan Landscape 6.JPG](https://commons.wikimedia.org/wiki/File:Tuscan_Landscape_6.JPG), Martin Falbisoner, CC BY-SA 3.0
+- toscane : [Sunrise in Crete dell'Orcia.jpg](https://commons.wikimedia.org/wiki/File:Sunrise_in_Crete_dell%27Orcia.jpg), Ciorophotoproject, CC BY-SA 4.0
+- toscane : [In Val d'Orcia.jpg](https://commons.wikimedia.org/wiki/File:In_Val_d%27Orcia.jpg), JP Vets, CC BY-SA 4.0
+- toscane : [Endless hills of Pienza1.jpg](https://commons.wikimedia.org/wiki/File:Endless_hills_of_Pienza1.jpg), Tom Ek, CC BY-SA 2.0
+- toscane : [Tuscan landscape with lonely tree.jpg](https://commons.wikimedia.org/wiki/File:Tuscan_landscape_with_lonely_tree.jpg), Eric Kilby, CC BY-SA 2.0
+- naples : [Naples from the Castello Sant Elmo with Abbazia San Martino the port and the Vesuv.jpg](https://commons.wikimedia.org/wiki/File:Naples_from_the_Castello_Sant_Elmo_with_Abbazia_San_Martino_the_port_and_the_Vesuv.jpg), Wolfgang Moroder, CC BY-SA 3.0
+- naples : [Vesuvio e nave a Napoli.jpg](https://commons.wikimedia.org/wiki/File:Vesuvio_e_nave_a_Napoli.jpg), PaestumPaestum, CC BY-SA 4.0
+- naples : [Museo Capodimonte Napoli facciata Ovest.jpg](https://commons.wikimedia.org/wiki/File:Museo_Capodimonte_Napoli_facciata_Ovest.jpg), Wolfgang Moroder, CC BY-SA 3.0
+- naples : [Nave Fidelis di lato a Napoli.jpg](https://commons.wikimedia.org/wiki/File:Nave_Fidelis_di_lato_a_Napoli.jpg), PaestumPaestum, CC BY-SA 4.0
+- paris : [Eiffel Tower and Pont Alexandre III at night.jpg](https://commons.wikimedia.org/wiki/File:Eiffel_Tower_and_Pont_Alexandre_III_at_night.jpg), Getfunky Paris, CC BY 2.0
+- paris : [Pont de Bir-Hakeim at night, Paris 3 February 2019.jpg](https://commons.wikimedia.org/wiki/File:Pont_de_Bir-Hakeim_at_night,_Paris_3_February_2019.jpg), Pierre Blaché from Paris, France, CC0
+- paris : [Arc de Triomphe de l'Étoile at night vertical fix.jpg](https://commons.wikimedia.org/wiki/File:Arc_de_Triomphe_de_l%27%C3%89toile_at_night_vertical_fix.jpg), Wilfredo Rodríguez (Wilfredor), CC0
+- paris : [Notre Dame Paris front facade lower.jpg](https://commons.wikimedia.org/wiki/File:Notre_Dame_Paris_front_facade_lower.jpg), Benh LIEU SONG, CC BY-SA 3.0
+- paris : [Restaurants, Place du Tertre, Paris 30 September 2019.jpg](https://commons.wikimedia.org/wiki/File:Restaurants,_Place_du_Tertre,_Paris_30_September_2019.jpg), Pierre Blaché from Paris, France, CC0
+- paris : [Paris - The Eiffel Tower in spring - 2307.jpg](https://commons.wikimedia.org/wiki/File:Paris_-_The_Eiffel_Tower_in_spring_-_2307.jpg), Jorge Royan, CC BY-SA 3.0
+- paris : [Eiffel Tower in 2022 02.jpg](https://commons.wikimedia.org/wiki/File:Eiffel_Tower_in_2022_02.jpg), Maksim Sokolov (maxergon.com), CC BY-SA 4.0
+- provence : [Arles - 2017-05-24 - Roman Amphitheatre - 3804.jpg](https://commons.wikimedia.org/wiki/File:Arles_-_2017-05-24_-_Roman_Amphitheatre_-_3804.jpg), PierreSelim, CC BY 3.0
+- provence : [Street in Les Baux-de-Provence cf01.jpg](https://commons.wikimedia.org/wiki/File:Street_in_Les_Baux-de-Provence_cf01.jpg), Christian Ferrer, CC BY-SA 4.0
+- provence : [Provence, Gordes (PRO 02.45 0957).jpg](https://commons.wikimedia.org/wiki/File:Provence,_Gordes_(PRO_02.45_0957).jpg), Michael.F.H.Barth, CC BY-SA 4.0
+- provence : [Bauduen Sainte-Croix.JPG](https://commons.wikimedia.org/wiki/File:Bauduen_Sainte-Croix.JPG), Ianaré Sévi, CC BY-SA 3.0
+- provence : [005b Greater flamingos courtship display in the Camargue during mating season Photo by Giles Laurent.jpg](https://commons.wikimedia.org/wiki/File:005b_Greater_flamingos_courtship_display_in_the_Camargue_during_mating_season_Photo_by_Giles_Laurent.jpg), Giles Laurent, CC BY-SA 4.0
+- provence : [Luberon Le Désert Blanc 3.jpg](https://commons.wikimedia.org/wiki/File:Luberon_Le_D%C3%A9sert_Blanc_3.jpg), Tesla Delacroix, CC BY-SA 4.0
+- provence : [Tourrettes-sur-Loup BW 2011-06-08 13-45-29.JPG](https://commons.wikimedia.org/wiki/File:Tourrettes-sur-Loup_BW_2011-06-08_13-45-29.JPG), Berthold Werner, CC BY-SA 3.0
+- bretagne : [Phare de Ploumanac'h 04.jpg](https://commons.wikimedia.org/wiki/File:Phare_de_Ploumanac%27h_04.jpg), Stephan Sprinz, CC BY 4.0
+- bretagne : [Phare du Paon (Île-de-Bréhat) (1).jpg](https://commons.wikimedia.org/wiki/File:Phare_du_Paon_(%C3%8Ele-de-Br%C3%A9hat)_(1).jpg), Gzen92, CC BY-SA 4.0
+- bretagne : [Moonbeam - Brest 2008-10.jpg](https://commons.wikimedia.org/wiki/File:Moonbeam_-_Brest_2008-10.jpg), Ludovic Péron, CC BY-SA 3.0
+- bretagne : [2025-07-21-Kermorvan lighthouse-4111.jpg](https://commons.wikimedia.org/wiki/File:2025-07-21-Kermorvan_lighthouse-4111.jpg), Superbass, CC BY-SA 4.0
+- bretagne : [Pointe Saint Mathieu - Phare.jpg](https://commons.wikimedia.org/wiki/File:Pointe_Saint_Mathieu_-_Phare.jpg), JackyM59, CC BY-SA 4.0
+- bretagne : [2025-07-28-rue du Petit-Fort (Dinan)-4472.jpg](https://commons.wikimedia.org/wiki/File:2025-07-28-rue_du_Petit-Fort_(Dinan)-4472.jpg), Superbass, CC BY-SA 4.0
+- bretagne : [2022-07-23-Créac’h-Gallic -0821.jpg](https://commons.wikimedia.org/wiki/File:2022-07-23-Cr%C3%A9ac%E2%80%99h-Gallic_-0821.jpg), Superbass, CC BY-SA 4.0
+- bretagne : [Plouarzel - Trézien - Plage.jpg](https://commons.wikimedia.org/wiki/File:Plouarzel_-_Tr%C3%A9zien_-_Plage.jpg), JackyM59, CC BY-SA 4.0
+- andalousie : [Granada - View from Mirador de San Nicolás - 01.jpg](https://commons.wikimedia.org/wiki/File:Granada_-_View_from_Mirador_de_San_Nicol%C3%A1s_-_01.jpg), Benjamin Smith, CC BY-SA 4.0
+- andalousie : [View from Balcón de Europa in Nerja 2014.jpg](https://commons.wikimedia.org/wiki/File:View_from_Balc%C3%B3n_de_Europa_in_Nerja_2014.jpg), Tuxyso, CC BY-SA 3.0
+- andalousie : [Alhambra from Generalife.jpg](https://commons.wikimedia.org/wiki/File:Alhambra_from_Generalife.jpg), Jebulon, Public domain
+- andalousie : [Alhambra from Generalife 1 Grenade.jpg](https://commons.wikimedia.org/wiki/File:Alhambra_from_Generalife_1_Grenade.jpg), Jebulon, CC0
+- andalousie : [Fountain patio de los Leones Alhambra Granada Spain.jpg](https://commons.wikimedia.org/wiki/File:Fountain_patio_de_los_Leones_Alhambra_Granada_Spain.jpg), Jebulon, CC0
+- andalousie : [Granada - Alhambra - View of Generalife from Jardines del Partal.jpg](https://commons.wikimedia.org/wiki/File:Granada_-_Alhambra_-_View_of_Generalife_from_Jardines_del_Partal.jpg), Benjamin Smith, CC BY-SA 4.0
+- andalousie : [Roofs, Patio de los Leones, Alhambra, Granada, Spain.jpg](https://commons.wikimedia.org/wiki/File:Roofs,_Patio_de_los_Leones,_Alhambra,_Granada,_Spain.jpg), Jebulon, CC0
+- tropiques : [AvMalecon-LaHabanaCuba-04735.jpg](https://commons.wikimedia.org/wiki/File:AvMalecon-LaHabanaCuba-04735.jpg), Ezarate This is a retouched picture, whi, CC BY-SA 4.0
+- tropiques : [Cuba - Cayo Coco.jpg](https://commons.wikimedia.org/wiki/File:Cuba_-_Cayo_Coco.jpg), Didier Baertschiger, CC BY-SA 2.0
+- tropiques : [Varaderobeach1.JPG](https://commons.wikimedia.org/wiki/File:Varaderobeach1.JPG), J, CC BY-SA 3.0
+- tropiques : [Parque en Casco Historico. Trinidad.JPG](https://commons.wikimedia.org/wiki/File:Parque_en_Casco_Historico._Trinidad.JPG), Ivan2010, CC BY-SA 3.0
+- tropiques : [Havelock Island, Mangrove tree on the beach, Andaman Islands.jpg](https://commons.wikimedia.org/wiki/File:Havelock_Island,_Mangrove_tree_on_the_beach,_Andaman_Islands.jpg), Vyacheslav Argenberg, CC BY 4.0
+- rio : [Contrasts of Rio de Janeiro - Rocinha, Ipanema, and Mountains at Sunrise.jpg](https://commons.wikimedia.org/wiki/File:Contrasts_of_Rio_de_Janeiro_-_Rocinha,_Ipanema,_and_Mountains_at_Sunrise.jpg), Donatas Dabravolskas, CC BY-SA 4.0
+- rio : [Germany and Argentina face off in the final of the World Cup 2014 -2014-07-13 (5).jpg](https://commons.wikimedia.org/wiki/File:Germany_and_Argentina_face_off_in_the_final_of_the_World_Cup_2014_-2014-07-13_(5).jpg), Danilo Borges/copa2014.gov.br Licença Cr, CC BY 3.0
+- rio : [Sugarloaf Sunrise 2.jpg](https://commons.wikimedia.org/wiki/File:Sugarloaf_Sunrise_2.jpg), Donatas Dabravolskas, CC BY-SA 4.0
+- rio : [Top Down View of Copacabana Mosaic and Palm Trees 3.jpg](https://commons.wikimedia.org/wiki/File:Top_Down_View_of_Copacabana_Mosaic_and_Palm_Trees_3.jpg), Donatas Dabravolskas, CC BY-SA 4.0
+- rio : [Sweet Bread Mountain.jpg](https://commons.wikimedia.org/wiki/File:Sweet_Bread_Mountain.jpg), Donatas Dabravolskas, CC BY-SA 4.0
+- rio : [Sugarloaf Cable Car viewed from Rio de Janeiro, Brazil.jpg](https://commons.wikimedia.org/wiki/File:Sugarloaf_Cable_Car_viewed_from_Rio_de_Janeiro,_Brazil.jpg), Wilfredo Rodríguez (Wilfredor), CC0
+- rio : [Bell 206L-4 LongRanger IV over Botafogo Bay, Rio de Janeiro.jpg](https://commons.wikimedia.org/wiki/File:Bell_206L-4_LongRanger_IV_over_Botafogo_Bay,_Rio_de_Janeiro.jpg), Wilfredo Rodríguez (Wilfredor), CC0
+- rio : [Rio de Janeiro skyline and Sugarloaf Mountain at sunset, Brazil 3.jpg](https://commons.wikimedia.org/wiki/File:Rio_de_Janeiro_skyline_and_Sugarloaf_Mountain_at_sunset,_Brazil_3.jpg), Wilfredo Rodríguez (Wilfredor), CC0
+- newyork : [2024-11-17-Lower Manhattan-0593.jpg](https://commons.wikimedia.org/wiki/File:2024-11-17-Lower_Manhattan-0593.jpg), Superbass, CC BY-SA 4.0
+- newyork : [Brooklyn Bridge August 2017.jpg](https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge_August_2017.jpg), Arild Vågen, CC BY-SA 4.0
+- newyork : [Lower Manhattan from Jersey City July 2014 002.jpg](https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_July_2014_002.jpg), King of Hearts, CC BY-SA 3.0
+- newyork : [Lower Manhattan from Jersey City September 2020 panorama.jpg](https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_September_2020_panorama.jpg), King of Hearts, CC BY-SA 4.0
+- newyork : [Lower Manhattan from Jersey City November 2016 002.jpg](https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_November_2016_002.jpg), King of Hearts, CC BY-SA 4.0
+- newyork : [New York City at night HDR.jpg](https://commons.wikimedia.org/wiki/File:New_York_City_at_night_HDR.jpg), Paulo Barcellos Jr, CC BY-SA 2.0
+- newyork : [Queensboro Bridge New York October 2016 003.jpg](https://commons.wikimedia.org/wiki/File:Queensboro_Bridge_New_York_October_2016_003.jpg), King of Hearts, CC BY-SA 4.0
+- newyork : [Midtown Manhattan from Weehawken September 2021 HDR.jpg](https://commons.wikimedia.org/wiki/File:Midtown_Manhattan_from_Weehawken_September_2021_HDR.jpg), King of Hearts, CC BY-SA 4.0
+- californie : [Hollywood Sign.jpg](https://commons.wikimedia.org/wiki/File:Hollywood_Sign.jpg), Thomas Wolf, www.foto-tw.de, CC BY-SA 3.0
+- californie : [Skyscraper Los Angeles Downtown 2013.jpg](https://commons.wikimedia.org/wiki/File:Skyscraper_Los_Angeles_Downtown_2013.jpg), Tuxyso, CC BY-SA 3.0
+- californie : [Bowling Balls Beach 2.jpg](https://commons.wikimedia.org/wiki/File:Bowling_Balls_Beach_2.jpg), Brocken Inaglory, CC BY-SA 3.0
+- californie : [Bixby Creek Bridge, California, USA - May 2013.jpg](https://commons.wikimedia.org/wiki/File:Bixby_Creek_Bridge,_California,_USA_-_May_2013.jpg), Diliff, CC BY-SA 3.0
+- californie : [Mavericks Surf Contest 2010b.jpg](https://commons.wikimedia.org/wiki/File:Mavericks_Surf_Contest_2010b.jpg), Shalom Jacobovitz, CC BY-SA 3.0
+- californie : [McClures Beach, Point Reyes National Seashore.jpg](https://commons.wikimedia.org/wiki/File:McClures_Beach,_Point_Reyes_National_Seashore.jpg), Frank Schulenburg, CC BY-SA 4.0
+- londres : [Hammersmith Bridge 1, London, UK - April 2012.jpg](https://commons.wikimedia.org/wiki/File:Hammersmith_Bridge_1,_London,_UK_-_April_2012.jpg), Diliff, CC BY-SA 3.0
+- londres : [Albert Bridge at night, London, UK - Diliff.jpg](https://commons.wikimedia.org/wiki/File:Albert_Bridge_at_night,_London,_UK_-_Diliff.jpg), Diliff, CC BY-SA 3.0
+- londres : [Admiralty Arch at Dusk, London, UK - Diliff.jpg](https://commons.wikimedia.org/wiki/File:Admiralty_Arch_at_Dusk,_London,_UK_-_Diliff.jpg), Diliff, CC BY-SA 3.0
+- londres : [St James's Park Lake – East from the Blue Bridge - 2012-10-06.jpg](https://commons.wikimedia.org/wiki/File:St_James%27s_Park_Lake_%E2%80%93_East_from_the_Blue_Bridge_-_2012-10-06.jpg), Colin, CC BY-SA 3.0
+- londres : [More London Office Development at Dusk, London, UK - Diliff.jpg](https://commons.wikimedia.org/wiki/File:More_London_Office_Development_at_Dusk,_London,_UK_-_Diliff.jpg), Diliff, CC BY-SA 3.0
+- londres : [London Skyline from Waterloo Bridge, London, UK - Diliff.jpg](https://commons.wikimedia.org/wiki/File:London_Skyline_from_Waterloo_Bridge,_London,_UK_-_Diliff.jpg), Diliff, CC BY-SA 3.0
+- japon : [Wooden and bamboo facades of dwellings with sudare in a cobbled street of Gion, perspective effect with vanishing point, Kyoto, Japan.jpg](https://commons.wikimedia.org/wiki/File:Wooden_and_bamboo_facades_of_dwellings_with_sudare_in_a_cobbled_street_of_Gion,_perspective_effect_with_vanishing_point,_Kyoto,_Japan.jpg), auteur inconnu, CC BY-SA 4.0
+- japon : [Founder's Hall gate of Higashi-Honganji Temple, with water reflection, Kyoto, Japan.jpg](https://commons.wikimedia.org/wiki/File:Founder%27s_Hall_gate_of_Higashi-Honganji_Temple,_with_water_reflection,_Kyoto,_Japan.jpg), Basile Morin, CC BY-SA 4.0
+- japon : [Togetsu-kyō bridge at golden hour, Kyoto, Japan.jpg](https://commons.wikimedia.org/wiki/File:Togetsu-ky%C5%8D_bridge_at_golden_hour,_Kyoto,_Japan.jpg), Basile Morin, CC BY-SA 4.0
+- japon : [Sunlight through clouds and view of Ginkaku-ji Temple from above, Kyoto, Japan.jpg](https://commons.wikimedia.org/wiki/File:Sunlight_through_clouds_and_view_of_Ginkaku-ji_Temple_from_above,_Kyoto,_Japan.jpg), Basile Morin, CC BY-SA 4.0
+- japon : [Kimono Forest at night, Arashiyama Station, Arashiyama, Kyoto, Japan.jpg](https://commons.wikimedia.org/wiki/File:Kimono_Forest_at_night,_Arashiyama_Station,_Arashiyama,_Kyoto,_Japan.jpg), Yasumichi Morita (designer) Basile Morin, CC BY-SA 4.0
+- japon : [Four ladies wearing a yukata in front of the North Gate of Kiyomizu-dera temple Kyoto Japan.jpg](https://commons.wikimedia.org/wiki/File:Four_ladies_wearing_a_yukata_in_front_of_the_North_Gate_of_Kiyomizu-dera_temple_Kyoto_Japan.jpg), Basile Morin, CC BY-SA 4.0
+- japon : [Himeji Castle, November 2016 -02.jpg](https://commons.wikimedia.org/wiki/File:Himeji_Castle,_November_2016_-02.jpg), Martin Falbisoner, CC BY-SA 4.0
+- japon : [Nagoya Castle(Larger).jpg](https://commons.wikimedia.org/wiki/File:Nagoya_Castle(Larger).jpg), Base64, CC BY-SA 3.0
+- japon : [View towards Mount Fuji from Arakurayama Sengen Park in Fujiyoshida, Yamanashi, Japan, 2024 May - 2.jpg](https://commons.wikimedia.org/wiki/File:View_towards_Mount_Fuji_from_Arakurayama_Sengen_Park_in_Fujiyoshida,_Yamanashi,_Japan,_2024_May_-_2.jpg), Ximonic (Simo Räsänen), CC BY-SA 4.0
+- tokyo : [Colorful neon street signs in Kabukichō, Shinjuku, Tokyo.jpg](https://commons.wikimedia.org/wiki/File:Colorful_neon_street_signs_in_Kabukich%C5%8D,_Shinjuku,_Tokyo.jpg), Basile Morin, CC BY-SA 4.0
+- tokyo : [Tokyo Metro and JR East at Ochanomizu, Tokyo.jpg](https://commons.wikimedia.org/wiki/File:Tokyo_Metro_and_JR_East_at_Ochanomizu,_Tokyo.jpg), Kabelleger / David Gubler, CC BY-SA 4.0
+- tokyo : [Wooden footbridge in Shinjuku Gyoen National Garden, Tokyo, Japan, a sunny day with blue sky.jpg](https://commons.wikimedia.org/wiki/File:Wooden_footbridge_in_Shinjuku_Gyoen_National_Garden,_Tokyo,_Japan,_a_sunny_day_with_blue_sky.jpg), Basile Morin, CC BY-SA 4.0
+- tokyo : [Illuminated facade of a restaurant serving traditional food with fresh vegetables in Chiyoda, Tokyo.jpg](https://commons.wikimedia.org/wiki/File:Illuminated_facade_of_a_restaurant_serving_traditional_food_with_fresh_vegetables_in_Chiyoda,_Tokyo.jpg), Basile Morin, CC BY-SA 4.0
+- tokyo : [Footbridge over a pond in Shinjuku Gyoen National Garden and NTT DoCoMo Yoyogi Building, Tokyo, Japan.jpg](https://commons.wikimedia.org/wiki/File:Footbridge_over_a_pond_in_Shinjuku_Gyoen_National_Garden_and_NTT_DoCoMo_Yoyogi_Building,_Tokyo,_Japan.jpg), Basile Morin, CC BY-SA 4.0
+- tokyo : [Marunouchi Central Plaza with blue sky, Tokyo station and Shin-Marunouchi Building, panoramic view from JP Tower, Tokyo, Japan.jpg](https://commons.wikimedia.org/wiki/File:Marunouchi_Central_Plaza_with_blue_sky,_Tokyo_station_and_Shin-Marunouchi_Building,_panoramic_view_from_JP_Tower,_Tokyo,_Japan.jpg), Basile Morin, CC BY-SA 4.0
+- medina : [2018 01 (Blue) - Chaouen.jpg](https://commons.wikimedia.org/wiki/File:2018_01_(Blue)_-_Chaouen.jpg), Fbrandao.1963, CC BY-SA 4.0
+- medina : [Lámparas, Djemaa el Fna -- 2014 -- Marrakech, Marruecos.jpg](https://commons.wikimedia.org/wiki/File:L%C3%A1mparas,_Djemaa_el_Fna_--_2014_--_Marrakech,_Marruecos.jpg), I.Barrios &amp; J.Ligero, CC BY-SA 3.0
+- medina : [Tajines in a pottery shop in Morocco.jpg](https://commons.wikimedia.org/wiki/File:Tajines_in_a_pottery_shop_in_Morocco.jpg), Jafri Ali, CC BY-SA 4.0
+- medina : [Kasbah Amridil enterance, Marocco (قصبة امريديل).jpg](https://commons.wikimedia.org/wiki/File:Kasbah_Amridil_enterance,_Marocco_(%D9%82%D8%B5%D8%A8%D8%A9_%D8%A7%D9%85%D8%B1%D9%8A%D8%AF%D9%8A%D9%84).jpg), Petar Milošević, CC BY-SA 4.0
+- medina : [Patrón geométrico islámico -- 2014 -- Museo de Marrakech, Marruecos.jpg](https://commons.wikimedia.org/wiki/File:Patr%C3%B3n_geom%C3%A9trico_isl%C3%A1mico_--_2014_--_Museo_de_Marrakech,_Marruecos.jpg), J.Ligero &amp; I.Barrios, CC BY-SA 3.0
+- medina : [Medina of Fes, Marocco.jpg](https://commons.wikimedia.org/wiki/File:Medina_of_Fes,_Marocco.jpg), Petar Milošević, CC BY-SA 4.0
+- medina : [Sculpted calligraphy on the walls, Ben Youssef Madrasa, Marrakech, 2008.jpg](https://commons.wikimedia.org/wiki/File:Sculpted_calligraphy_on_the_walls,_Ben_Youssef_Madrasa,_Marrakech,_2008.jpg), DimiTalen, CC0
+- neige : [Trees in ICM on Myrstigen hiking trail, Brastad 2.jpg](https://commons.wikimedia.org/wiki/File:Trees_in_ICM_on_Myrstigen_hiking_trail,_Brastad_2.jpg), W.carter, CC BY-SA 4.0
+- neige : [Snowy road Sosonka 2013 G1.jpg](https://commons.wikimedia.org/wiki/File:Snowy_road_Sosonka_2013_G1.jpg), George Chernilevsky, Public domain
+- neige : [Forest road Slavne 2017 G8.jpg](https://commons.wikimedia.org/wiki/File:Forest_road_Slavne_2017_G8.jpg), George Chernilevsky, Public domain
+- neige : [New snow on birch crowns in Tuntorp 3.jpg](https://commons.wikimedia.org/wiki/File:New_snow_on_birch_crowns_in_Tuntorp_3.jpg), W.carter, CC BY-SA 4.0
+- neige : [Baspa Valley under snow, Kinnaur, Himachal Pradesh, India.jpg](https://commons.wikimedia.org/wiki/File:Baspa_Valley_under_snow,_Kinnaur,_Himachal_Pradesh,_India.jpg), UnpetitproleX, CC BY-SA 4.0
+- neige : [Flowers in snow 2022 G4.jpg](https://commons.wikimedia.org/wiki/File:Flowers_in_snow_2022_G4.jpg), George Chernilevsky, CC BY 4.0
+- neige : [2017-02-12 (35) Tree at Groß-Brandgraben near Bichlberg in Kirchberg an der Pielach.jpg](https://commons.wikimedia.org/wiki/File:2017-02-12_(35)_Tree_at_Gro%C3%9F-Brandgraben_near_Bichlberg_in_Kirchberg_an_der_Pielach.jpg), User:GT1976, CC BY-SA 4.0
+- neige : [Aspen Mountain ski area aspen trees FIS chair.jpg](https://commons.wikimedia.org/wiki/File:Aspen_Mountain_ski_area_aspen_trees_FIS_chair.jpg), Wolfgang Moroder, CC BY-SA 3.0
+- neige : [Beeston MMB 83 Marlborough Road.jpg](https://commons.wikimedia.org/wiki/File:Beeston_MMB_83_Marlborough_Road.jpg), mattbuck (category), CC BY-SA 3.0
+- foret : [Beskid Mały Mountains (PL).jpg](https://commons.wikimedia.org/wiki/File:Beskid_Ma%C5%82y_Mountains_(PL).jpg), Pudelek, CC BY 3.0
+- foret : [Dülmen, Naturschutzgebiet -Am Enteborn- -- 2014 -- 0202.jpg](https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Naturschutzgebiet_-Am_Enteborn-_--_2014_--_0202.jpg), Dietmar Rabich, CC BY-SA 4.0
+- foret : [Dülmen, Börnste, Waldweg -- 2015 -- 4649.jpg](https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_B%C3%B6rnste,_Waldweg_--_2015_--_4649.jpg), Dietmar Rabich, CC BY-SA 4.0
+- foret : [21-224-5054 NNP Synevyr RB 18.jpg](https://commons.wikimedia.org/wiki/File:21-224-5054_NNP_Synevyr_RB_18.jpg), Rbrechko, CC BY-SA 4.0
+- foret : [Marshfield Pond October 2021 003.jpg](https://commons.wikimedia.org/wiki/File:Marshfield_Pond_October_2021_003.jpg), King of Hearts, CC BY-SA 4.0
+- foret : [S-charl, Clemgia zijrivier van de Inn. 12-10-2024. (d.j.b) 04.jpg](https://commons.wikimedia.org/wiki/File:S-charl,_Clemgia_zijrivier_van_de_Inn._12-10-2024._(d.j.b)_04.jpg), Dominicus Johannes Bergsma, CC BY-SA 4.0
+- foret : [Fanal (Madeira, Portugal), Lorbeerwald -- 2025 -- 1532.jpg](https://commons.wikimedia.org/wiki/File:Fanal_(Madeira,_Portugal),_Lorbeerwald_--_2025_--_1532.jpg), Dietmar Rabich, CC BY-SA 4.0
+- foret : [Tarvasjõgi.jpg](https://commons.wikimedia.org/wiki/File:Tarvasj%C3%B5gi.jpg), Ireen Trummer, CC BY-SA 3.0
+- ocean : [Sunset with keelboats, Warnemünde.jpg](https://commons.wikimedia.org/wiki/File:Sunset_with_keelboats,_Warnem%C3%BCnde.jpg), Radomianin, CC BY-SA 4.0
+- ocean : [Long Spit Sea of Azov2.jpg](https://commons.wikimedia.org/wiki/File:Long_Spit_Sea_of_Azov2.jpg), AlixSaz, CC BY-SA 4.0
+- ocean : [Baltic Sea view from Schmiedeberg hill in Rerik, 2025-06-23.jpg](https://commons.wikimedia.org/wiki/File:Baltic_Sea_view_from_Schmiedeberg_hill_in_Rerik,_2025-06-23.jpg), Radomianin, CC BY-SA 4.0
+- ocean : [Sunset on the Aresquiers beach.jpg](https://commons.wikimedia.org/wiki/File:Sunset_on_the_Aresquiers_beach.jpg), Christian Ferrer, CC BY 4.0
+- ocean : [Three palm trees during the sunset, Ayia Marina Chrysochous, Paphos District, Cyprus 02.jpg](https://commons.wikimedia.org/wiki/File:Three_palm_trees_during_the_sunset,_Ayia_Marina_Chrysochous,_Paphos_District,_Cyprus_02.jpg), Michal Klajban, CC BY-SA 4.0
+- ocean : [Andaman Sea, Andaman Islands.jpg](https://commons.wikimedia.org/wiki/File:Andaman_Sea,_Andaman_Islands.jpg), Vyacheslav Argenberg, CC BY 4.0
+- ocean : [Kuantan - waves breaking over rocks at Teluk Cempedak - May 2024.jpg](https://commons.wikimedia.org/wiki/File:Kuantan_-_waves_breaking_over_rocks_at_Teluk_Cempedak_-_May_2024.jpg), Dominic Nelson, CC BY-SA 4.0
+- ocean : [Sunset, Kuta, Bali, Indonesia, 20220825 1802 0893.jpg](https://commons.wikimedia.org/wiki/File:Sunset,_Kuta,_Bali,_Indonesia,_20220825_1802_0893.jpg), Jakub Hałun, CC BY-SA 4.0
+- ville : [2018 - Magstræde street in evening.jpg](https://commons.wikimedia.org/wiki/File:2018_-_Magstr%C3%A6de_street_in_evening.jpg), Moahim, CC BY-SA 4.0
+- ville : [New York City at night HDR.jpg](https://commons.wikimedia.org/wiki/File:New_York_City_at_night_HDR.jpg), Paulo Barcellos Jr, CC BY-SA 2.0
+- ville : [Skyline of the Central Business District of Singapore with Esplanade Bridge in the evening.jpg](https://commons.wikimedia.org/wiki/File:Skyline_of_the_Central_Business_District_of_Singapore_with_Esplanade_Bridge_in_the_evening.jpg), Basile Morin, CC BY-SA 4.0
+- ville : [Skylines of the Central Business District, Singapore at dusk.jpg](https://commons.wikimedia.org/wiki/File:Skylines_of_the_Central_Business_District,_Singapore_at_dusk.jpg), Basile Morin, CC BY-SA 4.0
+- ville : [1 taipei sunrise panorama dxr edit pangen 141215 1.jpg](https://commons.wikimedia.org/wiki/File:1_taipei_sunrise_panorama_dxr_edit_pangen_141215_1.jpg), Chensiyuan, edit by DXR, CC BY-SA 4.0
+- ville : [2018 - May - Salzach River at night in Salzburg.jpg](https://commons.wikimedia.org/wiki/File:2018_-_May_-_Salzach_River_at_night_in_Salzburg.jpg), Max Dawncat, CC BY 2.0
+- ville : [Canal of Sète at dusk cf01.jpg](https://commons.wikimedia.org/wiki/File:Canal_of_S%C3%A8te_at_dusk_cf01.jpg), Christian Ferrer, CC BY 4.0
+- ville : [Esztergom by night 01 - Simor János utca.jpg](https://commons.wikimedia.org/wiki/File:Esztergom_by_night_01_-_Simor_J%C3%A1nos_utca.jpg), Pudelek, CC BY-SA 4.0
+- ville : [Hong Kong skyscrapers in a night of typhoon.jpg](https://commons.wikimedia.org/wiki/File:Hong_Kong_skyscrapers_in_a_night_of_typhoon.jpg), Wilfredo Rodríguez (Wilfredor), CC0
+- route : [Amboy (California, USA), Hist. Route 66 -- 2012 -- 1.jpg](https://commons.wikimedia.org/wiki/File:Amboy_(California,_USA),_Hist._Route_66_--_2012_--_1.jpg), Dietmar Rabich, CC BY-SA 4.0
+- route : [A591 road, Lake District - June 2009 Edit 1.jpg](https://commons.wikimedia.org/wiki/File:A591_road,_Lake_District_-_June_2009_Edit_1.jpg), Diliff, CC BY-SA 3.0
+- route : [Fv55 road at Sognefjellet, 2013 June.jpg](https://commons.wikimedia.org/wiki/File:Fv55_road_at_Sognefjellet,_2013_June.jpg), Ximonic (Simo Räsänen), CC BY-SA 3.0
+- route : [National road 970 and river Teno near Gistugurra, Utsjoki, Lapland, Finland, 2021 September.jpg](https://commons.wikimedia.org/wiki/File:National_road_970_and_river_Teno_near_Gistugurra,_Utsjoki,_Lapland,_Finland,_2021_September.jpg), Ximonic (Simo Räsänen), CC BY-SA 4.0
+- route : [Darcha Padum Road Below Shinku La Lahaul Oct22 A7C 03533.jpg](https://commons.wikimedia.org/wiki/File:Darcha_Padum_Road_Below_Shinku_La_Lahaul_Oct22_A7C_03533.jpg), Timothy A, CC BY-SA 4.0
+- route : [Padum Road Shingo La Zanskar Oct22 A7C 03574.jpg](https://commons.wikimedia.org/wiki/File:Padum_Road_Shingo_La_Zanskar_Oct22_A7C_03574.jpg), Timothy A, CC BY-SA 4.0
+- fete : [Feu d'artifice 2016-07-14 Loire Tours 2.jpg](https://commons.wikimedia.org/wiki/File:Feu_d%27artifice_2016-07-14_Loire_Tours_2.jpg), Antoine Montulé, CC BY-SA 4.0
+- fete : [Berlin Central Station opening (2006).jpg](https://commons.wikimedia.org/wiki/File:Berlin_Central_Station_opening_(2006).jpg), Jochen Teufel, CC BY-SA 3.0
+- fete : [Australia Day 2013 Perth 28.jpg](https://commons.wikimedia.org/wiki/File:Australia_Day_2013_Perth_28.jpg), Kaoz69, CC BY-SA 3.0
+- fete : [2014-01-01 00-20-06 feux-artifices-belfort.jpg](https://commons.wikimedia.org/wiki/File:2014-01-01_00-20-06_feux-artifices-belfort.jpg), Thomas Bresson, CC BY 3.0
+- fete : [Fogos GFDL103.JPG](https://commons.wikimedia.org/wiki/File:Fogos_GFDL103.JPG), Luis Miguel Bugallo Sánchez, CC BY-SA 3.0
+- fete : [Pitten - Firework (01).jpg](https://commons.wikimedia.org/wiki/File:Pitten_-_Firework_(01).jpg), Steindy, CC BY-SA 3.0
+- chateau : [Schweriner Schloss 02 (MK).jpg](https://commons.wikimedia.org/wiki/File:Schweriner_Schloss_02_(MK).jpg), Mathias Krumbholz, CC BY-SA 3.0
+- chateau : [Schloss Moyland Panorama, 1.jpg](https://commons.wikimedia.org/wiki/File:Schloss_Moyland_Panorama,_1.jpg), Rainer Lippert, bearbeitet durch Alchemi, CC0
+- chateau : [Schloss-Borbeck-Komplettansicht-Sonnenuntergang-2012.jpg](https://commons.wikimedia.org/wiki/File:Schloss-Borbeck-Komplettansicht-Sonnenuntergang-2012.jpg), Tuxyso, CC BY-SA 3.0
+- chateau : [Inzlingen - Inzlinger Wasserschloss - Gesamtansicht.jpg](https://commons.wikimedia.org/wiki/File:Inzlingen_-_Inzlinger_Wasserschloss_-_Gesamtansicht.jpg), Taxiarchos228, FAL
+- chateau : [Burg Eltz am frühen Morgen.jpg](https://commons.wikimedia.org/wiki/File:Burg_Eltz_am_fr%C3%BChen_Morgen.jpg), Johannes Dörrstock, CC BY-SA 4.0
+- chateau : [Neuschwanstein Castle 2024-02.jpg](https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_2024-02.jpg), Wilfredo Rodríguez (Wilfredor), CC0
+- chateau : [46-233-0009 Svirzh Castle RB.jpg](https://commons.wikimedia.org/wiki/File:46-233-0009_Svirzh_Castle_RB.jpg), Rbrechko, CC BY-SA 4.0
+- fleurs : [Field of Iceland poppies in the flower garden near Cheomseongdae Observatory in Gyeongju South Korea.jpg](https://commons.wikimedia.org/wiki/File:Field_of_Iceland_poppies_in_the_flower_garden_near_Cheomseongdae_Observatory_in_Gyeongju_South_Korea.jpg), Basile Morin, CC BY-SA 4.0
+- fleurs : [Delosperma cooperi (Délosperma rose) - 97.jpg](https://commons.wikimedia.org/wiki/File:Delosperma_cooperi_(D%C3%A9losperma_rose)_-_97.jpg), Medium69, CC BY-SA 4.0
+- fleurs : [Iceland Poppy Papaver nudicaule 'Champagne Bubbles' Orange Center.jpg](https://commons.wikimedia.org/wiki/File:Iceland_Poppy_Papaver_nudicaule_%27Champagne_Bubbles%27_Orange_Center.jpg), and, CC BY-SA 3.0
+- fleurs : [Meadow in the Smoky Mountains (41923p).jpg](https://commons.wikimedia.org/wiki/File:Meadow_in_the_Smoky_Mountains_(41923p).jpg), Rhododendrites, CC BY-SA 4.0
+- pluie : [Isaac Lake during golden hour, moments before a storm (DSCF2631).jpg](https://commons.wikimedia.org/wiki/File:Isaac_Lake_during_golden_hour,_moments_before_a_storm_(DSCF2631).jpg), Trougnouf, CC BY 4.0
+- pluie : [Purple rain on roof.jpg](https://commons.wikimedia.org/wiki/File:Purple_rain_on_roof.jpg), W.carter, CC0
+- pluie : [Rain over Beinn Eich, Luss Hills, Scotland.jpg](https://commons.wikimedia.org/wiki/File:Rain_over_Beinn_Eich,_Luss_Hills,_Scotland.jpg), Michal Klajban, CC BY-SA 4.0
+- pluie : [Landscape with stormy clouds and a pirogue on the Mekong at golden hour in Si Phan Don.jpg](https://commons.wikimedia.org/wiki/File:Landscape_with_stormy_clouds_and_a_pirogue_on_the_Mekong_at_golden_hour_in_Si_Phan_Don.jpg), Basile Morin, CC BY-SA 4.0
+- pluie : [Rain over Holma marina.jpg](https://commons.wikimedia.org/wiki/File:Rain_over_Holma_marina.jpg), W.carter, CC0
+- pluie : [New Zealand bush during the rain, Mt Oxford area, Canterbury, New Zealand.jpg](https://commons.wikimedia.org/wiki/File:New_Zealand_bush_during_the_rain,_Mt_Oxford_area,_Canterbury,_New_Zealand.jpg), Michal Klajban, CC BY-SA 4.0
+- soleil : [Sunset 2007-1.jpg](https://commons.wikimedia.org/wiki/File:Sunset_2007-1.jpg), Alvesgaspar, CC BY-SA 3.0
+- soleil : [Early light heron fishing.jpg](https://commons.wikimedia.org/wiki/File:Early_light_heron_fishing.jpg), Herbythyme, CC BY-SA 4.0
+- soleil : [A foggy winter morning.jpg](https://commons.wikimedia.org/wiki/File:A_foggy_winter_morning.jpg), Abdul Momin, CC BY-SA 4.0
+- soleil : [Sugarloaf Sunrise 2.jpg](https://commons.wikimedia.org/wiki/File:Sugarloaf_Sunrise_2.jpg), Donatas Dabravolskas, CC BY-SA 4.0
+- soleil : [Wschód słońca nad Kanałem Łączańskim w Brzeźnicy, 20211009 0711 3152.jpg](https://commons.wikimedia.org/wiki/File:Wsch%C3%B3d_s%C5%82o%C5%84ca_nad_Kana%C5%82em_%C5%81%C4%85cza%C5%84skim_w_Brze%C5%BAnicy,_20211009_0711_3152.jpg), Jakub Hałun, CC BY-SA 4.0
+- soleil : [Brighton West Pier, England - Oct 2007.jpg](https://commons.wikimedia.org/wiki/File:Brighton_West_Pier,_England_-_Oct_2007.jpg), Diliff, CC BY-SA 3.0
+- soleil : [Colorful sky with orange and pink clouds reflecting in the water of a paddy field at dusk in Don Det Laos.jpg](https://commons.wikimedia.org/wiki/File:Colorful_sky_with_orange_and_pink_clouds_reflecting_in_the_water_of_a_paddy_field_at_dusk_in_Don_Det_Laos.jpg), Basile Morin, CC BY-SA 4.0
+- coeur : [Fisherman at Muzhappilangad Beach.jpg](https://commons.wikimedia.org/wiki/File:Fisherman_at_Muzhappilangad_Beach.jpg), Shagil Kannur, CC BY-SA 4.0
+- coeur : [Casal de turistas caminha em uma duna, enquanto o dia morre nos Lençóis Maranhenses (edited).jpg](https://commons.wikimedia.org/wiki/File:Casal_de_turistas_caminha_em_uma_duna,_enquanto_o_dia_morre_nos_Len%C3%A7%C3%B3is_Maranhenses_(edited).jpg), Original: Julio Cesar Goncalves Corrêa D, CC BY-SA 4.0
+- coeur : [Clifton Beach 4.jpg](https://commons.wikimedia.org/wiki/File:Clifton_Beach_4.jpg), JJ Harrison (https://www.jjharrison.com., CC BY-SA 3.0
+- coeur : [Silhouette of a fisherman standing on his pirogue at sunset with orange clouds in Don Det Si Phan Don Laos.jpg](https://commons.wikimedia.org/wiki/File:Silhouette_of_a_fisherman_standing_on_his_pirogue_at_sunset_with_orange_clouds_in_Don_Det_Si_Phan_Don_Laos.jpg), Basile Morin, CC BY-SA 4.0
+- coeur : [Early light heron fishing.jpg](https://commons.wikimedia.org/wiki/File:Early_light_heron_fishing.jpg), Herbythyme, CC BY-SA 4.0
+- coeur : [A foggy winter morning.jpg](https://commons.wikimedia.org/wiki/File:A_foggy_winter_morning.jpg), Abdul Momin, CC BY-SA 4.0
+- coeur : [Sunset with keelboats, Warnemünde.jpg](https://commons.wikimedia.org/wiki/File:Sunset_with_keelboats,_Warnem%C3%BCnde.jpg), Radomianin, CC BY-SA 4.0
+- coeur : [Eiffel Tower and Pont Alexandre III at night.jpg](https://commons.wikimedia.org/wiki/File:Eiffel_Tower_and_Pont_Alexandre_III_at_night.jpg), Getfunky Paris, CC BY 2.0
+- orage : [Port and lighthouse overnight storm with lightning in Port-la-Nouvelle.jpg](https://commons.wikimedia.org/wiki/File:Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg), Maxime Raynal from France, CC BY 2.0
+- orage : [Lightning cloud to cloud (aka).jpg](https://commons.wikimedia.org/wiki/File:Lightning_cloud_to_cloud_(aka).jpg), André Karwath aka Aka, CC BY-SA 2.5
+- orage : [Lightning 14.07.2009 20-42-33.JPG](https://commons.wikimedia.org/wiki/File:Lightning_14.07.2009_20-42-33.JPG), Hansueli Krapf, CC BY-SA 3.0
+- orage : [Lightning Pritzerbe 01 (MK).jpg](https://commons.wikimedia.org/wiki/File:Lightning_Pritzerbe_01_(MK).jpg), Mathias Krumbholz, CC BY-SA 3.0
+- orage : [004 2018 05 14 Extremes Wetter.jpg](https://commons.wikimedia.org/wiki/File:004_2018_05_14_Extremes_Wetter.jpg), Friedrich Haag, CC BY-SA 4.0
+- orage : [Coup de foudre et bateaux amarrées aux cotes de la Galite.jpg](https://commons.wikimedia.org/wiki/File:Coup_de_foudre_et_bateaux_amarr%C3%A9es_aux_cotes_de_la_Galite.jpg), Atef Ouni, CC BY-SA 4.0
+- orage : [2015-08-07 23-13-18 orage.jpg](https://commons.wikimedia.org/wiki/File:2015-08-07_23-13-18_orage.jpg), Thomas Bresson, CC BY 3.0
+- orage : [Молния на Каменной могиле.jpg](https://commons.wikimedia.org/wiki/File:%D0%9C%D0%BE%D0%BB%D0%BD%D0%B8%D1%8F_%D0%BD%D0%B0_%D0%9A%D0%B0%D0%BC%D0%B5%D0%BD%D0%BD%D0%BE%D0%B9_%D0%BC%D0%BE%D0%B3%D0%B8%D0%BB%D0%B5.jpg), Anatoliy Volkov, CC BY-SA 4.0
+- orage : [2019-07-26 21-46-13 orage-Belfort.jpg](https://commons.wikimedia.org/wiki/File:2019-07-26_21-46-13_orage-Belfort.jpg), Thomas Bresson, CC BY 4.0
+- oiseaux : [090 Wild Black-headed gull in flight at Lake Geneva during sunset Photo by Giles Laurent.jpg](https://commons.wikimedia.org/wiki/File:090_Wild_Black-headed_gull_in_flight_at_Lake_Geneva_during_sunset_Photo_by_Giles_Laurent.jpg), Giles Laurent, CC BY-SA 4.0
+- oiseaux : [Black-headed Gulls, London.jpg](https://commons.wikimedia.org/wiki/File:Black-headed_Gulls,_London.jpg), Gerry Lynch, CC BY 2.5
+- oiseaux : [092 Wild Mute swan in flight at Lake Geneva during golden hour of sunset Photo by Giles Laurent.jpg](https://commons.wikimedia.org/wiki/File:092_Wild_Mute_swan_in_flight_at_Lake_Geneva_during_golden_hour_of_sunset_Photo_by_Giles_Laurent.jpg), Giles Laurent, CC BY-SA 4.0
+- oiseaux : [002 Greater flamingo taking off in the Camargue Photo by Giles Laurent.jpg](https://commons.wikimedia.org/wiki/File:002_Greater_flamingo_taking_off_in_the_Camargue_Photo_by_Giles_Laurent.jpg), Giles Laurent, CC BY-SA 4.0
+- oiseaux : [Greylag geese (Anser anser) in flight Biebrzanski 2.jpg](https://commons.wikimedia.org/wiki/File:Greylag_geese_(Anser_anser)_in_flight_Biebrzanski_2.jpg), Charles J, CC BY-SA 4.0
+- oiseaux : [Seagull July 2013-3.jpg](https://commons.wikimedia.org/wiki/File:Seagull_July_2013-3.jpg), Alvesgaspar, CC BY-SA 3.0
+- oiseaux : [Mute swan (Cygnus olor) taking off.jpg](https://commons.wikimedia.org/wiki/File:Mute_swan_(Cygnus_olor)_taking_off.jpg), Charles J, CC BY-SA 4.0
+- avion : [Noctilucent-clouds-msu-6817.jpg](https://commons.wikimedia.org/wiki/File:Noctilucent-clouds-msu-6817.jpg), Matthias Süßen, CC BY-SA 4.0
+- avion : [Munich Airport plane handling at sunset.jpg](https://commons.wikimedia.org/wiki/File:Munich_Airport_plane_handling_at_sunset.jpg), Richard Bartz, Munich Makro Freak, CC BY-SA 2.5
+- avion : [Blue and orange clouds over the Mekong with a pirogue running in the water at sunset in Don Det Laos.jpg](https://commons.wikimedia.org/wiki/File:Blue_and_orange_clouds_over_the_Mekong_with_a_pirogue_running_in_the_water_at_sunset_in_Don_Det_Laos.jpg), Basile Morin, CC BY-SA 4.0
+- avion : [Colorful sky with orange and pink clouds reflecting in the water of a paddy field at dusk in Don Det Laos.jpg](https://commons.wikimedia.org/wiki/File:Colorful_sky_with_orange_and_pink_clouds_reflecting_in_the_water_of_a_paddy_field_at_dusk_in_Don_Det_Laos.jpg), Basile Morin, CC BY-SA 4.0
+- temps : [Bytom IV LO zegar 2022.jpg](https://commons.wikimedia.org/wiki/File:Bytom_IV_LO_zegar_2022.jpg), Adrian Tync, CC BY-SA 4.0
+- temps : [Basilica of Our Lady of the Valley clock.jpg](https://commons.wikimedia.org/wiki/File:Basilica_of_Our_Lady_of_the_Valley_clock.jpg), Wilfredo Rodríguez (Wilfredor), CC0
+- temps : [Kirchtum(uhr) Klosters-Platz.jpg](https://commons.wikimedia.org/wiki/File:Kirchtum(uhr)_Klosters-Platz.jpg), JoachimKohler-HB, CC BY-SA 4.0
+- temps : [Hackescher Markt November 2013.jpg](https://commons.wikimedia.org/wiki/File:Hackescher_Markt_November_2013.jpg), Arild Vågen, CC BY-SA 3.0
+- temps : [Cologne Main Station May 2015.JPG](https://commons.wikimedia.org/wiki/File:Cologne_Main_Station_May_2015.JPG), Martin Falbisoner, CC BY-SA 4.0
+- temps : [Lemonnier premetro station rails tunnel in Brussels, BE (DSCF5655).jpg](https://commons.wikimedia.org/wiki/File:Lemonnier_premetro_station_rails_tunnel_in_Brussels,_BE_(DSCF5655).jpg), Trougnouf (Benoit Brummer), CC BY 4.0
+- lune : [Full moon partially obscured by atmosphere.jpg](https://commons.wikimedia.org/wiki/File:Full_moon_partially_obscured_by_atmosphere.jpg), NASA, Public domain
+- lune : [Super moon over City of London from Tate Modern 2018-01-31 6.jpg](https://commons.wikimedia.org/wiki/File:Super_moon_over_City_of_London_from_Tate_Modern_2018-01-31_6.jpg), Colin, CC BY-SA 4.0
+- lune : [The Edge of Two Worlds (art002e009285).jpg](https://commons.wikimedia.org/wiki/File:The_Edge_of_Two_Worlds_(art002e009285).jpg), NASA Johnson Space Center / NASA, Public domain
+- lune : [A New View of the Moon.jpg](https://commons.wikimedia.org/wiki/File:A_New_View_of_the_Moon.jpg), NASA, Public domain
+- lune : [Solar annular eclipse of January 15, 2010 in Jinan, China.jpg](https://commons.wikimedia.org/wiki/File:Solar_annular_eclipse_of_January_15,_2010_in_Jinan,_China.jpg), A013231, CC BY-SA 3.0
+- lune : [Dülmen, Hausdülmen, Mondaufgang -- 2016 -- 4088.jpg](https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Hausd%C3%BClmen,_Mondaufgang_--_2016_--_4088.jpg), Dietmar Rabich, CC BY-SA 4.0
+- lune : [Dülmen, Hausdülmen, Mond über Schmalo -- 2020 -- 6307.jpg](https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Hausd%C3%BClmen,_Mond_%C3%BCber_Schmalo_--_2020_--_6307.jpg), Dietmar Rabich, CC BY-SA 4.0
+- brume : [Sunrise in the fog 7723.jpg](https://commons.wikimedia.org/wiki/File:Sunrise_in_the_fog_7723.jpg), Dori, CC BY-SA 3.0
+- brume : [Komargorod pond 2013 G3.jpg](https://commons.wikimedia.org/wiki/File:Komargorod_pond_2013_G3.jpg), George Chernilevsky, Public domain
+- brume : [Forested hills in Lysekil in fog - B&W.jpg](https://commons.wikimedia.org/wiki/File:Forested_hills_in_Lysekil_in_fog_-_B%26W.jpg), W.carter, CC BY-SA 4.0
+- brume : [Dülmen, Kirchspiel, Börnste, Felder und Bäume -- 2017 -- 3220-6.jpg](https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Kirchspiel,_B%C3%B6rnste,_Felder_und_B%C3%A4ume_--_2017_--_3220-6.jpg), Dietmar Rabich, CC BY-SA 4.0
+- brume : [Desna river Vinn meadow 2016 G9.jpg](https://commons.wikimedia.org/wiki/File:Desna_river_Vinn_meadow_2016_G9.jpg), George Chernilevsky, Public domain
+- brume : [Foggy sunrise in High Fläming Nature Park1.jpg](https://commons.wikimedia.org/wiki/File:Foggy_sunrise_in_High_Fl%C3%A4ming_Nature_Park1.jpg), KARL-SEBASTIAN SCHULTE, CC BY 2.0
+- brume : [Desna Sosonka 2026 G9.jpg](https://commons.wikimedia.org/wiki/File:Desna_Sosonka_2026_G9.jpg), George Chernilevsky, CC BY 4.0
+- brume : [Малая Истра июньским утром.jpg](https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B0%D0%BB%D0%B0%D1%8F_%D0%98%D1%81%D1%82%D1%80%D0%B0_%D0%B8%D1%8E%D0%BD%D1%8C%D1%81%D0%BA%D0%B8%D0%BC_%D1%83%D1%82%D1%80%D0%BE%D0%BC.jpg), Boris Levakov 47, CC BY-SA 4.0
+- papillon : [20220615 Plebejus idas 02.jpg](https://commons.wikimedia.org/wiki/File:20220615_Plebejus_idas_02.jpg), Flocci Nivis, CC BY 4.0
+- papillon : [Green garden lizard (Calotes calotes) juvenile and common jezebel (Delias eucharis) female.jpg](https://commons.wikimedia.org/wiki/File:Green_garden_lizard_(Calotes_calotes)_juvenile_and_common_jezebel_(Delias_eucharis)_female.jpg), Charles J, CC BY-SA 4.0
+- papillon : [Butterfly Green-underside Blue - Glaucopsyche alexis 01.jpg](https://commons.wikimedia.org/wiki/File:Butterfly_Green-underside_Blue_-_Glaucopsyche_alexis_01.jpg), Zeynel Cebeci, CC BY-SA 4.0
+- maison : [2025-07-28-rue du Petit-Fort (Dinan)-4472.jpg](https://commons.wikimedia.org/wiki/File:2025-07-28-rue_du_Petit-Fort_(Dinan)-4472.jpg), Superbass, CC BY-SA 4.0
+- maison : [Alberobello, Italy 04.jpg](https://commons.wikimedia.org/wiki/File:Alberobello,_Italy_04.jpg), Bernard Gagnon, CC0
+- maison : [Lagangarbh cottage with Buachaille Etive Mòr.jpg](https://commons.wikimedia.org/wiki/File:Lagangarbh_cottage_with_Buachaille_Etive_M%C3%B2r.jpg), Colin, CC BY-SA 4.0
+- maison : [Endless hills of Pienza1.jpg](https://commons.wikimedia.org/wiki/File:Endless_hills_of_Pienza1.jpg), Tom Ek, CC BY-SA 2.0
+- maison : [Provence, Gordes (PRO 02.45 0957).jpg](https://commons.wikimedia.org/wiki/File:Provence,_Gordes_(PRO_02.45_0957).jpg), Michael.F.H.Barth, CC BY-SA 4.0
+- or : [Las Vegas (Nevada, USA), The Strip -- 2012 -- 6232.jpg](https://commons.wikimedia.org/wiki/File:Las_Vegas_(Nevada,_USA),_The_Strip_--_2012_--_6232.jpg), Dietmar Rabich, CC BY-SA 4.0
+- or : [Mirage Las Vegas December 2013.jpg](https://commons.wikimedia.org/wiki/File:Mirage_Las_Vegas_December_2013.jpg), King of Hearts, CC BY-SA 3.0
+- or : [Las Vegas-5603 (The Venetian).jpg](https://commons.wikimedia.org/wiki/File:Las_Vegas-5603_(The_Venetian).jpg), Frank Schulenburg, CC BY-SA 4.0
+- or : [Las Vegas Strip from Resorts World February 2023 HDR 1.jpg](https://commons.wikimedia.org/wiki/File:Las_Vegas_Strip_from_Resorts_World_February_2023_HDR_1.jpg), King of Hearts, CC BY-SA 4.0
+- or : [Bellagio Las Vegas.jpg](https://commons.wikimedia.org/wiki/File:Bellagio_Las_Vegas.jpg), Clément Bardot, CC BY-SA 3.0
+- or : [Las Vegas (Nevada, USA), The Venetian -- 2012 -- 6339.jpg](https://commons.wikimedia.org/wiki/File:Las_Vegas_(Nevada,_USA),_The_Venetian_--_2012_--_6339.jpg), Dietmar Rabich, CC BY-SA 4.0
+- etoiles : [Pedra Azul Milky Way.jpg](https://commons.wikimedia.org/wiki/File:Pedra_Azul_Milky_Way.jpg), EduardoMSNeves, CC BY-SA 4.0
+- etoiles : [Milky Way IR Spitzer.jpg](https://commons.wikimedia.org/wiki/File:Milky_Way_IR_Spitzer.jpg), Credit: NASA/JPL-Caltech/S, Public domain
+- etoiles : [Guisard - Milky Way.jpg](https://commons.wikimedia.org/wiki/File:Guisard_-_Milky_Way.jpg), ESO/S, CC BY 4.0
+- etoiles : [Center of the Milky Way Galaxy IV – Composite.jpg](https://commons.wikimedia.org/wiki/File:Center_of_the_Milky_Way_Galaxy_IV_%E2%80%93_Composite.jpg), NASA/JPL-Caltech/ESA/CXC/STScI, Public domain
+- etoiles : [In the photo there is one Perseid, Milky Way and Andromega galaxy and light pollution on the horizon - Luhasoo bog in Estonia.jpg](https://commons.wikimedia.org/wiki/File:In_the_photo_there_is_one_Perseid,_Milky_Way_and_Andromega_galaxy_and_light_pollution_on_the_horizon_-_Luhasoo_bog_in_Estonia.jpg), Martin Mark, CC BY-SA 4.0
+- etoiles : [Aurora borealis over Eielson Air Force Base, Alaska.jpg](https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg), Senior Airman Joshua Strang, Public domain
+- etoiles : [Virmalised 15.09.2017 - Aurora Borealis 15.09.2017 copy.jpg](https://commons.wikimedia.org/wiki/File:Virmalised_15.09.2017_-_Aurora_Borealis_15.09.2017_copy.jpg), Kristian Pikner, CC BY-SA 4.0
+- etoiles : [039 Northern lights over Mývatn (Iceland) Photo by Giles Laurent.jpg](https://commons.wikimedia.org/wiki/File:039_Northern_lights_over_M%C3%BDvatn_(Iceland)_Photo_by_Giles_Laurent.jpg), Giles Laurent, CC BY-SA 4.0
+- etoiles : [G5 aurora over Tuntorp, Lysekil Municipality 15.jpg](https://commons.wikimedia.org/wiki/File:G5_aurora_over_Tuntorp,_Lysekil_Municipality_15.jpg), W.carter, CC BY-SA 4.0
+- etoiles : [Comet C 2025 A6 Lemmon and Northen lights in Maarja-Magdaleena.jpg](https://commons.wikimedia.org/wiki/File:Comet_C_2025_A6_Lemmon_and_Northen_lights_in_Maarja-Magdaleena.jpg), FoxBill, CC BY 4.0
+- etoiles : [Auroras in Estonia.jpg](https://commons.wikimedia.org/wiki/File:Auroras_in_Estonia.jpg), Tarvo Kuus, CC BY-SA 4.0
+- etoiles : [Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg](https://commons.wikimedia.org/wiki/File:Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg), NASA, ESA, and The Hubble Heritage Team , Public domain
+- feu : [Brügge (B), St.-Salvator-Kathedrale -- 2018 -- 8562.jpg](https://commons.wikimedia.org/wiki/File:Br%C3%BCgge_(B),_St.-Salvator-Kathedrale_--_2018_--_8562.jpg), Dietmar Rabich, CC BY-SA 4.0
+- feu : [Etna eruption seen from the International Space Station.jpg](https://commons.wikimedia.org/wiki/File:Etna_eruption_seen_from_the_International_Space_Station.jpg), NASA, Public domain
+- feu : [Thurston Lava Tube, Big Island.jpg](https://commons.wikimedia.org/wiki/File:Thurston_Lava_Tube,_Big_Island.jpg), Frank Schulenburg, CC BY-SA 3.0
+- feu : [Wschód słońca nad Kanałem Łączańskim w Brzeźnicy, 20211009 0711 3152.jpg](https://commons.wikimedia.org/wiki/File:Wsch%C3%B3d_s%C5%82o%C5%84ca_nad_Kana%C5%82em_%C5%81%C4%85cza%C5%84skim_w_Brze%C5%BAnicy,_20211009_0711_3152.jpg), Jakub Hałun, CC BY-SA 4.0
+- feu : [Sunset 2007-1.jpg](https://commons.wikimedia.org/wiki/File:Sunset_2007-1.jpg), Alvesgaspar, CC BY-SA 3.0
+- feu : [2014-01-01 00-20-06 feux-artifices-belfort.jpg](https://commons.wikimedia.org/wiki/File:2014-01-01_00-20-06_feux-artifices-belfort.jpg), Thomas Bresson, CC BY 3.0

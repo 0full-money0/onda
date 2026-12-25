@@ -70,8 +70,8 @@ Si une autre application joue de la musique, volta affiche le titre, la pochette
 
 Quand tu ne touches plus à rien (après 20 secondes, réglable), ou dès que tu appuies sur `E`, volta crée un **clip avec les paroles**. Une seule caméra glisse doucement d'un groupe de phrases au suivant, et chaque lettre s'éclaire quand elle est chantée.
 
-- **Un paysage dessiné par le son** : ce que tu entends soulève des crêtes, une mer, une aurore, des fils de lumière ou une ville, puis s'éloigne vers l'horizon.
-- **En lien avec les paroles** : les mots de la chanson choisissent le décor, les couleurs et les petits objets (étoiles, flocons, bateaux…).
+- **De vraies photos, en plein écran** : une par passage, choisies à la main parmi des photos libres. Elles bougent lentement et s'éclairent avec la musique.
+- **En lien avec la chanson** : la langue, les villes citées et le sujet des paroles choisissent les photos. Une chanson italienne t'emmène à Rome, à Venise ou sur la côte amalfitaine.
 - **D'une chanson à l'autre** : quand une chanson en suit une autre, l'edit reste affiché.
 - **Un montage retiré au hasard** à chaque écoute.
 
@@ -186,7 +186,7 @@ volta est conçu pour rester fluide sur une petite carte graphique : sur le PC d
 
 - **Aucun mot de passe** ne passe par volta : tu te connectes sur la page officielle de ta plateforme.
 - **Tout reste sur ton ordinateur** : ta bibliothèque, tes réglages et ton historique ne sont envoyés nulle part. volta n'a ni compte, ni statistiques, ni pistage.
-- Pour fonctionner, volta interroge seulement : ta plateforme, LRCLIB et Kugou (les paroles), Deezer (la photo de l'artiste) et YouTube (le clip muet).
+- Pour fonctionner, volta interroge seulement : ta plateforme, LRCLIB et Kugou (les paroles), Deezer (la photo de l'artiste), Wikimedia Commons (les photos de l'edit, [liste et auteurs](docs/PHOTOS.md)) et YouTube (le clip muet).
 
 ---
 
