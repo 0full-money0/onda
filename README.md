@@ -86,9 +86,9 @@ Quand tu ne touches plus à rien (après 20 secondes, réglable), ou dès que tu
 
 ## L'Étoffe
 
-Pendant que tu écoutes, volta **coud la pochette en 3D, avec le fil des paroles**. Le fil sort du mot chanté, passe dans l'aiguille et se coud, rang après rang. Quand personne ne chante, l'aiguille attend. Un passage sauté laisse un trou, et un clic sur le tissu te ramène à cette phrase. Tes étoffes sont gardées sur le mur. Touche `T`.
+Pendant que tu écoutes, volta **tisse la pochette en 3D, avec les paroles elles-mêmes**. Chaque phrase est écrite à la main avec un seul fil. Dès qu'un mot est chanté, ses lettres se défont et ce fil part dans l'étoffe. Quand personne ne chante, le tissage attend. Un passage sauté laisse un trou, et un clic sur le tissu te ramène à cette phrase. Tes étoffes sont gardées sur le mur. Touche `T`.
 
-![Une étoffe en train de se coudre : le fil sort du mot chanté](docs/volta-etoffe.jpg)
+![Une étoffe en train de se tisser : les lettres de la phrase deviennent le fil](docs/volta-etoffe.jpg)
 
 ---
 
